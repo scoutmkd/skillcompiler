@@ -1,0 +1,16 @@
+#!/bin/sh
+# "Decision: Dn" trailers must be well formed, come last, and be in the work log.
+
+fail() { echo "commit-msg: $1" >&2; exit 1; }
+
+awk '
+	/^#/ { next }
+	/^Decision:/ { seen = 1; if ($0 !~ /^Decision: D[0-9]+$/) bad = 1; next }
+	seen && NF { bad = 1 }
+	END { exit bad }
+' "$1" || fail "Decision lines must look like 'Decision: D4' and end the message"
+
+for id in $(sed -n 's/^Decision: \(D[0-9][0-9]*\)$/\1/p' "$1"); do
+	git show :.worklog/README.md | grep -q "^### $id\." ||
+		fail "$id is not in .worklog/README.md"
+done

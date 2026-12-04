@@ -1,0 +1,105 @@
+# Design
+
+## Product
+Turn existing experience into readiness for the next opportunity. A developer
+states a goal (job text, project, target stack or objective), reviews the
+extracted requirements, proves or skips what they already know, and follows a
+learning path that recompiles when evidence or requirements change, explaining
+each change. Developer-controlled: no hiring or ranking decisions.
+
+## Scope
+- P0: profiles (no login), goals, requirement extraction and review, gaps from
+  the skill graph plus custom skills, ordered path, completion, assessment-driven
+  recompilation with a diff, minimal deadline mode, live LLM and fallback.
+- P1: transfer notes, path history, generated multiple-choice probes.
+- P2: bridge cards, export, goal comparison.
+- Excluded: code execution, authentication, scraping, CV or repository import,
+  RAG, chat, hosting, automated hiring decisions.
+- Two assessment formats: multiple choice (scored by key) and short written
+  answer (scored against a rubric).
+
+## Architecture
+Go, `net/http`, `html/template`, SQLite via `database/sql`, plain SQL. No SPA,
+ORM or agent framework. HTMX only if a concrete interaction needs it.
+
+    assets.go            embeds the unchanged skills.json
+    cmd/skillcompiler    configuration and startup
+    internal/taxonomy    skill graph and typed overlay
+    internal/learning    domain types and rules (pure)
+    internal/assess      probes and scoring (later)
+    internal/llm         Groq client, extraction schema, fault injection
+    internal/store       SQLite
+    internal/app         use cases and fallback choice
+    internal/web         handlers, templates, CSS
+
+## Skill graph
+`skills.json` is never edited. `parent_id` is hierarchy only, not a
+prerequisite. `internal/taxonomy/overlay.json` adds custom skills, aliases and
+prerequisites (later: transfers and effort), validated at startup.
+
+## Requirements
+Skill, concept and practice level (0 none, 1 aware, 2 working, 3 proficient),
+importance (`must`, `nice`, `not_required`, `unconfirmed`), origin (`explicit`,
+`inferred`, `manual`), source quote, alternative group ("Java or Go").
+A quote found in the text is necessary, not proof of support: the user reviews.
+
+## Evidence
+Facts per (skill, aspect) stay separate and are folded in evidence order,
+ignoring retracted records:
+
+| Evidence | Effect |
+|---|---|
+| Self-report L | Claimed = L |
+| Pass at L | Supported = max(Supported, L); nothing above L; closes fails and mixed at or below L |
+| Fail at L | Opens a contradiction at L (keep the lowest); never deletes a pass |
+| Mixed at L | L is inconclusive; nothing else changes |
+| Completion at L | Completed = max(Completed, L); never raises Supported |
+| Repeat of an attempted probe set | Recorded, does not count |
+
+Keyed probe (3 items): 3 pass, 2 mixed, 0-1 fail. Rubric: all required criteria
+pass, fewer than half fail, otherwise mixed.
+
+Status for target T, first match (F = lowest open fail at or below T):
+
+| # | Condition | Status | Path |
+|---|---|---|---|
+| 1 | F, then a completion >= T | Awaiting re-check | verify |
+| 2 | F and Supported >= F | Conflicting | verify |
+| 3 | F | Gap shown | learn from min(F-1, best known level) |
+| 4 | Supported >= T | Supported | none |
+| 5 | Inconclusive <= T | Inconclusive | verify if claimed or completed >= T, else learn |
+| 6 | Completed >= T | Completed, not assessed | verify (must-haves) |
+| 7 | Claimed >= T | Self-reported | verify (must-haves) |
+| 8 | otherwise | Partial or missing | learn from best known level |
+
+Done entries come from completion records, so later assessments never remove
+them. Verify steps close only through assessment and block nothing.
+
+Required tests: claim 3 + pass 1 supports 1; pass 2 then fail 1 conflicts and
+keeps the pass; fail 3 leaves target 2 supported; claim 3 + fail 2 adds a learn
+step; completion never raises Supported; completion then fail keeps Done and adds
+work; fail then completion awaits re-check; later pass resolves; mixed keeps
+support; retraction; repeats ignored; input order irrelevant.
+
+## Path
+Requirements that are confirmed (`must` or `nice`) become steps; an alternative
+group is satisfied by any member. Expand hard prerequisites, compute effort from
+the level gap, order topologically with a deterministic tie-break. Deadline mode:
+capacity = weekly minutes x days left / 7; add whole prerequisite closures,
+must-haves first, never shrinking estimates; report the shortfall. Diffs and
+reasons are templated by code, never written by the model.
+
+## LLM
+One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
+JSON schema (all fields required, no extra properties, no numeric limits), then
+validation in code. One deadline per user action, at most one retry. Refusal,
+truncation, malformed or invalid output rejects the whole result and falls back.
+Input is saved before any call. Without a key the app uses keyword matching and
+labels it. `SKILLCOMPILER_LLM_FAULT` injects failures through the HTTP transport.
+Imported text is untrusted data: it goes only in the user message, the model has
+no tools, and it never writes evidence or status.
+
+## Verification
+Unit tests for rules, fake-server tests for the client, an HTTP walk-through
+without a key, opt-in live test, CI (race detector on Linux, tests on Windows),
+and review by the read-only reviewer agent at milestones.
