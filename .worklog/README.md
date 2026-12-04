@@ -48,6 +48,18 @@
 - **Commits:** to be filled in
 - **Looking back:** not reviewed yet.
 
+### D4. Extracted requirements are proposals the user can correct
+
+- **When:** day 1
+- **Area:** data
+- **Context:** naming a technology does not make it required ("Python is not required", "Java or Go").
+- **Options considered:** every mention is a requirement; must or nice only; add `not_required`, `unconfirmed`, alternative groups and a checked source quote.
+- **Choice:** the third. An invented quote downgrades the item to inferred.
+- **Why:** honest uncertainty and user control. Trade-off: a found quote still does not prove support, so review stays necessary.
+- **Agent's role:** proposed quote checking; the owner corrected the plan, saying quotes are not sufficient and naming the negation and alternative cases.
+- **Commits:** to be filled in
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.
