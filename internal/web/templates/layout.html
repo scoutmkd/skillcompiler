@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · SkillCompiler</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">SkillCompiler</a>
+      {{if .Mode.Fault}}
+        <span class="mode danger">Fault injection: {{.Mode.Fault}}</span>
+      {{else if .Mode.Live}}
+        <span class="mode ok">Live AI: {{.Mode.Model}}</span>
+      {{else}}
+        <span class="mode warn">No API key: fallback mode</span>
+      {{end}}
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    {{if .Error}}<p class="alert danger" role="alert">{{.Error}}</p>{{end}}
+    {{template "content" .}}
+  </main>
+</body>
+</html>

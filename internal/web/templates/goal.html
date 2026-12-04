@@ -1,0 +1,86 @@
+{{define "content"}}
+{{$goal := .View.Goal}}
+<h1>{{$goal.Title}}</h1>
+
+{{if eq $goal.Source "live"}}
+  <p class="alert ok"><strong>Live AI result.</strong> Check each item: a quote shows the words are in your text, not that they support the requirement.</p>
+{{else if eq $goal.Source "fallback"}}
+  <p class="alert warn"><strong>Fallback result, not AI.</strong> Keyword matching cannot understand "not required" or "either of". Set the importance of each item yourself.</p>
+{{else}}
+  <p class="alert warn">This goal has not been analysed yet.</p>
+{{end}}
+{{if $goal.Note}}<p class="alert" role="status">{{$goal.Note}}</p>{{end}}
+
+{{if and .Mode.Live (ne $goal.Source "live")}}
+  <form method="post" action="/goals/{{$goal.ID}}/extract">
+    <button type="submit">Try live analysis</button>
+  </form>
+{{end}}
+
+<details class="card">
+  <summary>Your description</summary>
+  <pre>{{$goal.Text}}</pre>
+</details>
+
+<h2>Requirements</h2>
+{{if not .View.Requirements}}<p class="hint">No requirements yet. Add one below.</p>{{end}}
+<ul class="requirements">
+  {{range .View.Requirements}}
+  <li class="card">
+    <div class="head">
+      <h3>{{.Name}}</h3>
+      <span class="tag importance-{{.Importance}}">{{importanceLabel .Importance}}</span>
+      <span class="tag">{{.Origin}}</span>
+      {{if .AltGroup}}<span class="tag">alternative group {{.AltGroup}}</span>{{end}}
+      {{if .Touched}}<span class="tag">edited by you</span>{{end}}
+    </div>
+    {{if .Quote}}<blockquote>{{.Quote}}</blockquote>{{end}}
+
+    <form class="row" method="post" action="/goals/{{$goal.ID}}/requirements/{{.ID}}">
+      <label>Importance
+        <select name="importance">
+          {{$current := .Importance}}
+          {{range importances}}<option value="{{.}}" {{if eq . $current}}selected{{end}}>{{importanceLabel .}}</option>{{end}}
+        </select>
+      </label>
+      <label>Concept
+        <select name="concept">
+          {{$concept := .Concept}}
+          {{range levels}}<option value="{{printf "%d" .}}" {{if eq . $concept}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label>Practice
+        <select name="practice">
+          {{$practice := .Practice}}
+          {{range levels}}<option value="{{printf "%d" .}}" {{if eq . $practice}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <button type="submit">Save<span class="sr"> {{.Name}}</span></button>
+    </form>
+    <form method="post" action="/goals/{{$goal.ID}}/requirements/{{.ID}}/remove">
+      <button type="submit" class="link">Remove<span class="sr"> {{.Name}}</span></button>
+    </form>
+  </li>
+  {{end}}
+</ul>
+
+<section class="card">
+  <h2>Add a requirement</h2>
+  <form class="row" method="post" action="/goals/{{$goal.ID}}/requirements">
+    <label>Skill
+      <input name="skill" list="skills" maxlength="60" required>
+    </label>
+    <datalist id="skills">{{range .Skills}}<option value="{{.Name}}"></option>{{end}}</datalist>
+    <label>Importance
+      <select name="importance">{{range importances}}<option value="{{.}}">{{importanceLabel .}}</option>{{end}}</select>
+    </label>
+    <label>Concept
+      <select name="concept">{{range levels}}<option value="{{printf "%d" .}}" {{if eq (printf "%d" .) "2"}}selected{{end}}>{{.}}</option>{{end}}</select>
+    </label>
+    <label>Practice
+      <select name="practice">{{range levels}}<option value="{{printf "%d" .}}" {{if eq (printf "%d" .) "2"}}selected{{end}}>{{.}}</option>{{end}}</select>
+    </label>
+    <button type="submit">Add</button>
+  </form>
+</section>
+{{end}}

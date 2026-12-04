@@ -84,6 +84,18 @@
 - **Commits:** to be filled in
 - **Looking back:** not reviewed yet.
 
+### D7. Server-rendered HTML, no JavaScript yet
+
+- **When:** day 1
+- **Area:** UI
+- **Context:** the product needs review and correction screens, and the owner reads no Go.
+- **Options considered:** single-page app; command line; `html/template` with forms, with or without HTMX.
+- **Choice:** `html/template`, form posts that redirect, one embedded stylesheet.
+- **Why:** one language and one binary, automatic escaping, a strict content policy. Trade-off: full page reloads and no progress indicator while the model answers.
+- **Agent's role:** challenged the suggested HTMX as not needed yet and proposed deferring it; the owner approved the plan.
+- **Commits:** to be filled in
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.
