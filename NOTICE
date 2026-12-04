@@ -1,0 +1,17 @@
+SkillCompiler
+
+Files from the competition starter kit
+https://github.com/proxify-hackathons/go-beyond-your-stack-starter
+(commit e7d4a6e97c91c90fc458fd1dc63b0005f56b37df):
+
+  skills.json
+  docs/starter-kit/README.md
+  docs/starter-kit/STACK_TIERS.md
+  docs/starter-kit/worklog-template.md
+  the structure of .worklog/README.md
+
+They are copied as the starter kit's instructions ask. The starter kit states no
+licence, so they remain the property of their authors and are NOT covered by this
+repository's LICENSE.
+
+Third-party Go modules keep their own licences.

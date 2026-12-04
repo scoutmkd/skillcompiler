@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Files copied from the starter kit stay byte-for-byte as supplied.
+skills.json -text
+docs/starter-kit/** -text

@@ -1,0 +1,23 @@
+# Credentials
+.env
+.env.*
+!.env.example
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+# Build and test output
+/skillcompiler
+*.exe
+*.test
+*.out
+
+# Local agent settings and raw session logs
+.claude/settings.local.json
+*.jsonl
+
+# Editors
+.vscode/
+.idea/
