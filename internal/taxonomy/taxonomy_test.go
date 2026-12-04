@@ -1,0 +1,109 @@
+package taxonomy
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/scoutmkd/skillcompiler"
+)
+
+func loadReal(t *testing.T) *Taxonomy {
+	t.Helper()
+	tax, err := Load(skillcompiler.SkillsJSON)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return tax
+}
+
+func TestLoadSuppliedGraph(t *testing.T) {
+	tax := loadReal(t)
+
+	var supplied, custom int
+	for _, s := range tax.Skills() {
+		if s.Custom {
+			custom++
+		} else {
+			supplied++
+		}
+	}
+	if supplied != 100 {
+		t.Errorf("supplied skills = %d, want 100", supplied)
+	}
+	if custom == 0 {
+		t.Error("expected overlay skills")
+	}
+	fastAPI, ok := tax.Resolve("fastapi")
+	if !ok || fastAPI.Parent != "px:75" {
+		t.Errorf("Resolve(fastapi) = %+v, %v", fastAPI, ok)
+	}
+}
+
+func TestMentions(t *testing.T) {
+	tax := loadReal(t)
+
+	tests := []struct {
+		name, text string
+		want       []string
+	}{
+		{"whole words only", "We use JavaScript daily.", []string{"JavaScript"}},
+		{"longest name wins", "Design a REST API.", []string{"Design", "REST API"}},
+		{"punctuated names", "C#, C++, .NET Core and Node.js.", []string{"C#", "C++", ".NET Core", "Node.js"}},
+		{"aliases", "Postgres and k8s, plus Airflow", []string{"PostgreSQL", "Kubernetes", "Apache Airflow"}},
+		{"Go the language", "Services written in Go.", []string{"Golang"}},
+		{"go the verb", "You will go far.", nil},
+		{"inside another word", "NoSQLish PythonicStyle", nil},
+		{"non-ASCII neighbours", "naïve éPython Python…", []string{"Python"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			for _, m := range tax.Mentions(tt.text) {
+				got = append(got, m.Skill.Name)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("Mentions(%q) = %q, want %q", tt.text, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoadRejectsBadOverlay(t *testing.T) {
+	graph := []byte(`[{"id":1,"name":"A","parent_id":null},{"id":2,"name":"B","parent_id":null}]`)
+
+	tests := []struct {
+		name, overlay, wantErr string
+	}{
+		{"unknown field", `{"version":1,"prereqs":[]}`, "unknown field"},
+		{"unknown skill", `{"version":1,"aliases":[{"skill":"px:9","names":["n"]}]}`, "unknown skill"},
+		{"ambiguous alias", `{"version":1,"aliases":[{"skill":"px:1","names":["B"]}]}`, "used by both"},
+		{"cycle", `{"version":1,"prerequisites":[
+			{"skill":"px:1","requires":"px:2","level":1,"why":""},
+			{"skill":"px:2","requires":"px:1","level":1,"why":""}]}`, "cycle"},
+		{"self", `{"version":1,"prerequisites":[{"skill":"px:1","requires":"px:1","level":1,"why":""}]}`, "cycle"},
+		{"level", `{"version":1,"prerequisites":[{"skill":"px:1","requires":"px:2","level":4,"why":""}]}`, "out of range"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := load(graph, []byte(tt.overlay))
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("err = %v, want it to contain %q", err, tt.wantErr)
+			}
+			if tt.wantErr == "cycle" && !errors.Is(err, ErrCycle) {
+				t.Errorf("err = %v, want ErrCycle", err)
+			}
+		})
+	}
+}
+
+func TestCustomSkill(t *testing.T) {
+	s, ok := CustomSkill("Apache  Kafka!")
+	if !ok || s.ID != "x:apache-kafka" || !s.Custom {
+		t.Errorf("CustomSkill = %+v, %v", s, ok)
+	}
+	if _, ok := CustomSkill("  --  "); ok {
+		t.Error("a name without letters or digits must be rejected")
+	}
+}

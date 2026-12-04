@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "skills": [
+    { "id": "x:apache-airflow", "name": "Apache Airflow" }
+  ],
+  "aliases": [
+    { "skill": "px:14", "names": ["Postgres", "psql"] },
+    { "skill": "px:68", "names": ["SQL Server", "MS SQL"] },
+    { "skill": "px:33", "names": ["NodeJS"] },
+    { "skill": "px:9", "names": ["React", "ReactJS"] },
+    { "skill": "px:13", "names": ["Docker Compose"] },
+    { "skill": "px:88", "names": ["k8s"] },
+    { "skill": "px:377", "names": ["REST APIs", "RESTful"] },
+    { "skill": "px:130", "names": ["Power BI", "PowerBI"] },
+    { "skill": "px:52", "names": ["Go"], "caseSensitive": true },
+    { "skill": "px:91", "names": ["C Sharp"] },
+    { "skill": "px:430", "names": ["Fast API"] },
+    { "skill": "x:apache-airflow", "names": ["Airflow"] }
+  ],
+  "prerequisites": [
+    { "skill": "px:430", "requires": "px:75", "level": 2, "why": "FastAPI applications are written in Python." },
+    { "skill": "px:173", "requires": "px:75", "level": 1, "why": "Pandas is a Python library." },
+    { "skill": "x:apache-airflow", "requires": "px:75", "level": 2, "why": "Airflow pipelines are defined in Python." },
+    { "skill": "px:14", "requires": "px:92", "level": 1, "why": "PostgreSQL work assumes basic SQL." }
+  ]
+}

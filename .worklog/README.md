@@ -36,6 +36,18 @@
 - **Commits:** to be filled in
 - **Looking back:** not reviewed yet.
 
+### D3. A typed overlay beside the unchanged skill graph
+
+- **When:** day 1
+- **Area:** data
+- **Context:** `parent_id` mixes dialect, runtime and category links, and there are no prerequisites or aliases.
+- **Options considered:** edit skills.json; treat parent as prerequisite; keep it untouched and add a validated overlay.
+- **Choice:** the overlay, decoded strictly and checked at startup for unknown IDs and cycles.
+- **Why:** the supplied data stays traceable and relationships are explicit. Trade-off: only a few skills are curated, and those edges are judgments.
+- **Agent's role:** analysed the graph with a script during discovery and proposed the overlay; the owner required the original file to stay unchanged.
+- **Commits:** to be filled in
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.
