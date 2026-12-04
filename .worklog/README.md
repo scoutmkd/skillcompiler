@@ -72,6 +72,18 @@
 - **Commits:** to be filled in
 - **Looking back:** not reviewed yet.
 
+### D6. One free provider over plain HTTP, with failures treated as normal
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the owner wanted no API spending and preferred Gemini's free tier.
+- **Options considered:** Anthropic (paid); Gemini free tier; Groq free tier; local Ollama.
+- **Choice:** Groq, `openai/gpt-oss-120b`, strict JSON schema, `net/http`, one retry at most, faults injected at the transport.
+- **Why:** no cost, and strict schema output. Gemini's terms allow only paid services for API clients offered to users in the EEA, Switzerland or UK. Trade-off: no Go SDK, and tight free limits not yet measured.
+- **Agent's role:** first proposed Anthropic; the owner overruled on cost. The agent checked terms, found the Gemini clause and recommended Groq; the owner chose it.
+- **Commits:** to be filled in
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

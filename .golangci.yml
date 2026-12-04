@@ -13,6 +13,8 @@ linters:
       exclude-functions:
         # Iteration errors are checked through rows.Err.
         - (*database/sql.Rows).Close
+        # A response body that was only read has nothing to report on close.
+        - (io.ReadCloser).Close
 formatters:
   enable:
     - gofmt
