@@ -60,6 +60,18 @@
 - **Commits:** to be filled in
 - **Looking back:** not reviewed yet.
 
+### D5. SQLite without a C compiler, plain SQL
+
+- **When:** day 1
+- **Area:** data
+- **Context:** judges must run the app from a clone with as little setup as possible.
+- **Options considered:** mattn/go-sqlite3 (needs cgo); modernc.org/sqlite with database/sql; an ORM; JSON files.
+- **Choice:** modernc.org/sqlite, plain SQL, versioned by `PRAGMA user_version`.
+- **Why:** no C toolchain, transactions, and SQL the owner can review. Trade-off: a large pure-Go dependency tree and no migration tool.
+- **Agent's role:** proposed it in the plan, which the owner approved, and wrote the store and its tests.
+- **Commits:** to be filled in
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

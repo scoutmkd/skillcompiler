@@ -8,6 +8,11 @@ linters:
     - misspell
     - rowserrcheck
     - sqlclosecheck
+  settings:
+    errcheck:
+      exclude-functions:
+        # Iteration errors are checked through rows.Err.
+        - (*database/sql.Rows).Close
 formatters:
   enable:
     - gofmt
