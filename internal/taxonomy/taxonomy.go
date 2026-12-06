@@ -38,6 +38,24 @@ type Prerequisite struct {
 	Why      string `json:"why"`
 }
 
+// Transfer says knowledge of From carries over to To for one aspect, up to
+// MaxLevel. It shortens the learning needed; it never counts as assessed
+// proficiency.
+type Transfer struct {
+	From     ID     `json:"from"`
+	To       ID     `json:"to"`
+	Aspect   string `json:"aspect"` // "concept" or "practice"
+	MaxLevel int    `json:"max_level"`
+	Why      string `json:"why"`
+}
+
+// Effort scales the estimated learning time of one skill. Percent is relative
+// to the default of 100.
+type Effort struct {
+	Skill   ID  `json:"skill"`
+	Percent int `json:"percent"`
+}
+
 type alias struct {
 	Skill         ID       `json:"skill"`
 	Names         []string `json:"names"`
@@ -52,6 +70,8 @@ type overlay struct {
 	} `json:"skills"`
 	Aliases       []alias        `json:"aliases"`
 	Prerequisites []Prerequisite `json:"prerequisites"`
+	Transfers     []Transfer     `json:"transfers"`
+	Effort        []Effort       `json:"effort"`
 }
 
 // Taxonomy is the loaded graph. It is read-only after Load and safe to share
@@ -62,6 +82,9 @@ type Taxonomy struct {
 	byName        map[string]ID // lower-cased name or alias
 	terms         []term        // longest first, used by Mentions
 	prerequisites []Prerequisite
+	needs         map[ID][]Prerequisite // by dependent skill, sorted
+	transfers     map[ID][]Transfer     // by target skill, sorted
+	effort        map[ID]int
 }
 
 // Load parses the supplied graph together with the built-in overlay.
@@ -135,7 +158,72 @@ func load(skillsJSON, overlayData []byte) (*Taxonomy, error) {
 		return nil, err
 	}
 	t.prerequisites = extra.Prerequisites
+	t.needs = map[ID][]Prerequisite{}
+	for _, p := range extra.Prerequisites {
+		t.needs[p.Skill] = append(t.needs[p.Skill], p)
+	}
+	for _, list := range t.needs {
+		slices.SortFunc(list, func(a, b Prerequisite) int { return strings.Compare(string(a.Requires), string(b.Requires)) })
+	}
+	if err := t.loadTransfersAndEffort(extra); err != nil {
+		return nil, err
+	}
 	return t, nil
+}
+
+func (t *Taxonomy) loadTransfersAndEffort(extra overlay) error {
+	t.transfers = map[ID][]Transfer{}
+	for _, tr := range extra.Transfers {
+		_, okFrom := t.byID[tr.From]
+		_, okTo := t.byID[tr.To]
+		switch {
+		case !okFrom || !okTo:
+			return fmt.Errorf("transfer %s to %s: unknown skill", tr.From, tr.To)
+		case tr.From == tr.To:
+			return fmt.Errorf("transfer %s to itself", tr.From)
+		case tr.Aspect != "concept" && tr.Aspect != "practice":
+			return fmt.Errorf("transfer %s to %s: unknown aspect %q", tr.From, tr.To, tr.Aspect)
+		case tr.MaxLevel < 1 || tr.MaxLevel > 3:
+			return fmt.Errorf("transfer %s to %s: level %d out of range", tr.From, tr.To, tr.MaxLevel)
+		}
+		t.transfers[tr.To] = append(t.transfers[tr.To], tr)
+	}
+	for _, list := range t.transfers {
+		slices.SortFunc(list, func(a, b Transfer) int {
+			return strings.Compare(string(a.From)+a.Aspect, string(b.From)+b.Aspect)
+		})
+	}
+
+	t.effort = map[ID]int{}
+	for _, e := range extra.Effort {
+		if _, ok := t.byID[e.Skill]; !ok {
+			return fmt.Errorf("effort for unknown skill %s", e.Skill)
+		}
+		if _, dup := t.effort[e.Skill]; dup {
+			return fmt.Errorf("effort for %s is listed twice", e.Skill)
+		}
+		if e.Percent < 50 || e.Percent > 300 {
+			return fmt.Errorf("effort for %s: %d%% is outside 50 to 300", e.Skill, e.Percent)
+		}
+		t.effort[e.Skill] = e.Percent
+	}
+	return nil
+}
+
+// Prerequisites returns what a skill needs first, sorted by required skill.
+// The caller must not modify the slice.
+func (t *Taxonomy) Prerequisites(id ID) []Prerequisite { return t.needs[id] }
+
+// Transfers returns the knowledge that carries over to a skill, sorted. The
+// caller must not modify the slice.
+func (t *Taxonomy) Transfers(to ID) []Transfer { return t.transfers[to] }
+
+// EffortPercent scales learning time for a skill; 100 is the default.
+func (t *Taxonomy) EffortPercent(id ID) int {
+	if p, ok := t.effort[id]; ok {
+		return p
+	}
+	return 100
 }
 
 func pxID(n int) ID { return ID("px:" + strconv.Itoa(n)) }

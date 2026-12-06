@@ -65,6 +65,9 @@ const (
 	Manual   Origin = "manual"
 )
 
+// MaxAltGroup is the highest alternative-group number the interface offers.
+const MaxAltGroup = 9
+
 // Requirement is one skill a goal asks for.
 type Requirement struct {
 	Skill      taxonomy.ID

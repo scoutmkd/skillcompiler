@@ -84,6 +84,13 @@ func TestLoadRejectsBadOverlay(t *testing.T) {
 			{"skill":"px:2","requires":"px:1","level":1,"why":""}]}`, "cycle"},
 		{"self", `{"version":1,"prerequisites":[{"skill":"px:1","requires":"px:1","level":1,"why":""}]}`, "cycle"},
 		{"level", `{"version":1,"prerequisites":[{"skill":"px:1","requires":"px:2","level":4,"why":""}]}`, "out of range"},
+		{"transfer unknown skill", `{"version":1,"transfers":[{"from":"px:1","to":"px:9","aspect":"concept","max_level":1,"why":""}]}`, "unknown skill"},
+		{"transfer to itself", `{"version":1,"transfers":[{"from":"px:1","to":"px:1","aspect":"concept","max_level":1,"why":""}]}`, "to itself"},
+		{"transfer aspect", `{"version":1,"transfers":[{"from":"px:1","to":"px:2","aspect":"both","max_level":1,"why":""}]}`, "unknown aspect"},
+		{"transfer level", `{"version":1,"transfers":[{"from":"px:1","to":"px:2","aspect":"practice","max_level":0,"why":""}]}`, "out of range"},
+		{"effort unknown skill", `{"version":1,"effort":[{"skill":"px:9","percent":100}]}`, "unknown skill"},
+		{"effort twice", `{"version":1,"effort":[{"skill":"px:1","percent":100},{"skill":"px:1","percent":120}]}`, "twice"},
+		{"effort range", `{"version":1,"effort":[{"skill":"px:1","percent":500}]}`, "outside 50 to 300"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -105,5 +112,25 @@ func TestCustomSkill(t *testing.T) {
 	}
 	if _, ok := CustomSkill("  --  "); ok {
 		t.Error("a name without letters or digits must be rejected")
+	}
+}
+
+func TestTransfersAndEffort(t *testing.T) {
+	tax := loadReal(t)
+
+	got := tax.Transfers("px:52") // Go
+	if len(got) == 0 {
+		t.Fatal("expected transfers into Go")
+	}
+	for _, tr := range got {
+		if tr.To != "px:52" || tr.From == tr.To {
+			t.Errorf("transfer %+v is not into Go", tr)
+		}
+	}
+	if !slices.IsSortedFunc(got, func(a, b Transfer) int { return strings.Compare(string(a.From)+a.Aspect, string(b.From)+b.Aspect) }) {
+		t.Error("transfers must come in a fixed order")
+	}
+	if tax.EffortPercent("px:88") != 150 || tax.EffortPercent("px:75") != 100 {
+		t.Errorf("effort = %d, %d", tax.EffortPercent("px:88"), tax.EffortPercent("px:75"))
 	}
 }

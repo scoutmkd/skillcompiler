@@ -22,5 +22,30 @@
     { "skill": "px:173", "requires": "px:75", "level": 1, "why": "Pandas is a Python library." },
     { "skill": "x:apache-airflow", "requires": "px:75", "level": 2, "why": "Airflow pipelines are defined in Python." },
     { "skill": "px:14", "requires": "px:92", "level": 1, "why": "PostgreSQL work assumes basic SQL." }
+  ],
+  "transfers": [
+    { "from": "px:56", "to": "px:52", "aspect": "concept", "max_level": 2, "why": "Static typing, interfaces and concurrency ideas carry over from Java to Go." },
+    { "from": "px:52", "to": "px:56", "aspect": "concept", "max_level": 2, "why": "Static typing, interfaces and concurrency ideas carry over from Go to Java." },
+    { "from": "px:56", "to": "px:91", "aspect": "concept", "max_level": 2, "why": "C# and Java share most object-oriented ideas." },
+    { "from": "px:91", "to": "px:56", "aspect": "concept", "max_level": 2, "why": "C# and Java share most object-oriented ideas." },
+    { "from": "px:14", "to": "px:5", "aspect": "concept", "max_level": 2, "why": "Relational modelling and query ideas carry over between PostgreSQL and MySQL." },
+    { "from": "px:5", "to": "px:14", "aspect": "concept", "max_level": 2, "why": "Relational modelling and query ideas carry over between MySQL and PostgreSQL." },
+    { "from": "px:14", "to": "px:5", "aspect": "practice", "max_level": 1, "why": "Everyday queries carry over; administration and dialect details do not." },
+    { "from": "px:5", "to": "px:14", "aspect": "practice", "max_level": 1, "why": "Everyday queries carry over; administration and dialect details do not." },
+    { "from": "px:9", "to": "px:10", "aspect": "concept", "max_level": 2, "why": "Component-based UI ideas carry over from React to Vue." },
+    { "from": "px:10", "to": "px:9", "aspect": "concept", "max_level": 2, "why": "Component-based UI ideas carry over from Vue to React." },
+    { "from": "px:57", "to": "px:58", "aspect": "concept", "max_level": 2, "why": "Python web framework ideas such as routing and templates carry over." },
+    { "from": "px:58", "to": "px:57", "aspect": "concept", "max_level": 2, "why": "Python web framework ideas such as routing and templates carry over." },
+    { "from": "px:13", "to": "px:88", "aspect": "concept", "max_level": 1, "why": "Container ideas are the starting point for Kubernetes." },
+    { "from": "px:17", "to": "px:103", "aspect": "concept", "max_level": 2, "why": "Cloud service models carry over between AWS and Azure." },
+    { "from": "px:103", "to": "px:17", "aspect": "concept", "max_level": 2, "why": "Cloud service models carry over between Azure and AWS." }
+  ],
+  "effort": [
+    { "skill": "px:88", "percent": 150 },
+    { "skill": "px:152", "percent": 120 },
+    { "skill": "px:385", "percent": 200 },
+    { "skill": "px:71", "percent": 150 },
+    { "skill": "px:92", "percent": 80 },
+    { "skill": "px:233", "percent": 70 }
   ]
 }

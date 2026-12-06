@@ -34,13 +34,28 @@ const (
 	SourceFallback Source = "fallback"
 )
 
-// Goal is an objective and the text that describes it.
+// Goal is an objective and the text that describes it. It belongs to exactly
+// one profile for its whole life.
 type Goal struct {
 	ID        int64
+	ProfileID int64
 	Kind      GoalKind
 	Title     string
 	Text      string
 	Source    Source
 	Note      string // what happened during the last extraction
 	CreatedAt time.Time
+
+	// Revision counts changes to the requirements. The developer confirms one
+	// revision at a time; any later change makes the confirmation out of date.
+	Revision     int
+	Confirmed    bool
+	ConfirmedRev int
 }
+
+// NeedsConfirmation reports whether the requirements have never been confirmed
+// or have changed since they were.
+func (g Goal) NeedsConfirmation() bool { return !g.Confirmed || g.ConfirmedRev != g.Revision }
+
+// Edited reports whether a confirmation exists but the requirements changed after it.
+func (g Goal) Edited() bool { return g.Confirmed && g.ConfirmedRev != g.Revision }

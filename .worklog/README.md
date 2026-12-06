@@ -96,6 +96,66 @@
 - **Commits:** 6c21b0e
 - **Looking back:** not reviewed yet.
 
+### D8. Profiles with an explicit migration, no accounts
+
+- **When:** day 3
+- **Area:** data
+- **Context:** gaps need to know whose knowledge is compared. Milestone 1 databases hold goals with no owner.
+- **Options considered:** one implicit user; profiles chosen by URL with no login; accounts. For old data: drop it, or attach it.
+- **Choice:** profiles without login. Schema 2 attaches saved goals to one "Imported profile"; the database itself refuses a goal without a profile or a move to another profile. Imported goals are not marked confirmed.
+- **Why:** keeps saved work and avoids account management. Trade-off: anyone with access to the app sees every profile.
+- **Agent's role:** designed and tested the migration against a database built from the first schema. The owner's brief required a tested migration and no authentication.
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
+### D9. Append-only evidence folded in code
+
+- **When:** day 3
+- **Area:** data
+- **Context:** claiming, passing a check and finishing learning are different facts and must not overwrite each other.
+- **Options considered:** one level column per skill; a status field updated in place; an append-only log folded on read.
+- **Choice:** the log, per profile, skill and aspect (concept or practice), with the fold and status rules of DESIGN.md. Retractions are records; triggers refuse UPDATE and DELETE. Gaps and the path read only the fold.
+- **Why:** history and contradictions stay visible and order-independent. Trade-off: every read folds the log, fine at this size.
+- **Agent's role:** implemented the DESIGN.md rules and its "required tests" list unchanged. One conservative addition: a re-check is due only when learning followed every open failure.
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
+### D10. Requirements are confirmed by the developer, revision by revision
+
+- **When:** day 3
+- **Area:** product
+- **Context:** the AI and the keyword fallback only propose. Unreviewed proposals must not drive a path.
+- **Options considered:** treat proposals as final; confirm each item; confirm the whole set.
+- **Choice:** whole-set confirmation of a revision counter that every requirement change increments. Confirming is refused while any item is unconfirmed, and marks all items as the developer's own so a model retry cannot replace them.
+- **Why:** one explicit step, simple invalidation. Trade-off: any edit needs a new confirmation.
+- **Agent's role:** designed it from the owner's brief ("AI output is a proposal").
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
+### D11. Alternatives are resolved in the open
+
+- **When:** day 3
+- **Area:** product
+- **Context:** "Java or Go" must not demand both, and must not silently pick one.
+- **Options considered:** require all; pick the cheapest silently; satisfied first, then the developer's choice, then a labelled suggestion only if clearly cheapest, else ask.
+- **Choice:** the last. Related knowledge in the overlay (transfers) shortens learning and is labelled with its basis; it never counts as assessed.
+- **Why:** no unnecessary learning and no hidden choice. Trade-off: equal effort leaves the group pending until chosen.
+- **Agent's role:** designed the rule from the brief's requirement not to choose silently. The transfer edges are the agent's judgement, not sourced data.
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
+### D12. Refuse unexpected Host headers
+
+- **When:** day 3
+- **Area:** security
+- **Context:** the app has no login, so a web page could reach it through DNS rebinding.
+- **Options considered:** accept any host; check the Origin header only; allow-list host names.
+- **Choice:** allow `localhost`, `127.0.0.1`, `::1`, the configured listen host and `SKILLCOMPILER_ALLOWED_HOSTS`; others get 403. The port is not checked.
+- **Why:** rebinding keeps the attacker's name in Host. Trade-off: a proxy under another name needs configuring.
+- **Agent's role:** implemented it; the owner's brief named the gap, recorded earlier in STATUS.md.
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.
