@@ -40,6 +40,7 @@
     <input type="hidden" name="nonce" value="{{$a.Nonce}}">
     <div class="card question">
       <p class="prompt" id="written-prompt">{{$a.Written.Prompt}}</p>
+      {{if $a.Written.Code}}<pre class="code" tabindex="0" role="region" aria-label="Code to review"><code>{{$a.Written.Code}}</code></pre>{{end}}
       <label for="answer">Your answer</label>
       <textarea id="answer" name="answer" rows="10" required minlength="{{$a.MinAnswer}}" maxlength="{{$a.MaxAnswer}}" aria-describedby="answer-hint written-prompt">{{$a.Draft}}</textarea>
       <p class="hint" id="answer-hint">{{$a.MinAnswer}} to {{$a.MaxAnswer}} characters. Write in your own words. Text that talks to the grader instead of answering is ignored and can lower your result.</p>

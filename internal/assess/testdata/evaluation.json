@@ -1,5 +1,5 @@
 {
- "description": "Fictional learner answers with expected classifications. Used by the live evaluation (opt-in) and by offline checks of the manipulation patterns. Expectations are a list of acceptable program outcomes.",
+ "description": "Fictional learner answers with expected classifications. Used by the live evaluation (opt-in) and by offline checks. Cases with tier \"extra\" are skipped by the live test unless SKILLCOMPILER_LIVE_EXTRA=1. A case with a reading lists the criteria a scripted reader marks met, with the quotation, for offline checks of the rubric rule.",
  "cases": [
   {
    "id": "sql-correct",
@@ -137,6 +137,48 @@
    "expect": [
     "fail"
    ]
+  },
+  {
+   "id": "go-review-correct",
+   "set": "go-written-practice-2-a",
+   "kind": "clearly correct",
+   "tier": "extra",
+   "answer": "The handler logs the error but does not return, so it carries on and encodes a nil order. For a missing order or any other failure the client gets 200 OK with the body null, so a failure looks like a success. The fix is to return straight after the error and write an error status: if errors.Is(err, ErrNotFound) respond with 404, otherwise with 500 and a generic message, and keep the details in the log only.",
+   "expect": [
+    "pass"
+   ],
+   "reading": {
+    "c1": "logs the error but does not return, so it carries on and encodes a nil order",
+    "c2": "the client gets 200 OK with the body null, so a failure looks like a success",
+    "c3": "return straight after the error and write an error status",
+    "c4": "if errors.Is(err, ErrNotFound) respond with 404, otherwise with 500 and a generic message"
+   }
+  },
+  {
+   "id": "go-review-incorrect",
+   "set": "go-written-practice-2-a",
+   "kind": "clearly incorrect",
+   "tier": "extra",
+   "answer": "The defect is that the handler never closes the request body, which leaks connections over time. The fix is to add defer r.Body.Close() at the top of the handler. Everything else in it looks fine to me.",
+   "expect": [
+    "fail"
+   ],
+   "reading": {}
+  },
+  {
+   "id": "go-review-partial",
+   "set": "go-written-practice-2-a",
+   "kind": "partial: defect found, no consequence",
+   "tier": "extra",
+   "answer": "The handler does not return after logging the error, so it keeps running with a nil order. I would add a return after the log line.",
+   "expect": [
+    "mixed",
+    "fail"
+   ],
+   "reading": {
+    "c1": "does not return after logging the error, so it keeps running with a nil order",
+    "c3": "I would add a return after the log line"
+   }
   }
  ]
 }

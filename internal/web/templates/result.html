@@ -21,6 +21,7 @@
 <section class="card" aria-labelledby="kept-heading">
   <h2 id="kept-heading">Your answer</h2>
   <p class="prompt">{{$r.Prompt}}</p>
+  {{if $r.Code}}<pre class="code" tabindex="0" role="region" aria-label="Code that was reviewed"><code>{{$r.Code}}</code></pre>{{end}}
   <pre class="answer">{{$r.Answer}}</pre>
 </section>
 {{else}}
@@ -100,6 +101,7 @@
   <summary>Review your answer</summary>
   {{if $r.Missing}}<p class="hint">{{$r.Missing}}</p>{{end}}
   <p class="prompt">{{$r.Prompt}}</p>
+  {{if $r.Code}}<pre class="code" tabindex="0" role="region" aria-label="Code that was reviewed"><code>{{$r.Code}}</code></pre>{{end}}
   <pre class="answer">{{$r.Answer}}</pre>
   {{if $r.Detail.Flagged}}
   <p class="alert warn" role="status"><strong>Parts of your answer were addressed to the grader.</strong> The program ignored them{{if $r.Detail.Capped}} and lowered a pass to inconclusive{{end}}. They were: {{range $i, $f := $r.Detail.Flagged}}{{if $i}}; {{end}}&ldquo;{{$f}}&rdquo;{{end}}.</p>

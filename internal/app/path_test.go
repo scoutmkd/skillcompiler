@@ -16,8 +16,14 @@ import (
 // by importance (keyed by skill name) and confirmed.
 func confirmedGoal(t *testing.T, s *Service, profile int64, decisions map[string]Judgement) int64 {
 	t.Helper()
+	return confirmedGoalText(t, s, profile, "Fictional role needing SQL, PostgreSQL, Pandas and Python.", decisions)
+}
+
+// confirmedGoalText is confirmedGoal for a goal described by text.
+func confirmedGoalText(t *testing.T, s *Service, profile int64, text string, decisions map[string]Judgement) int64 {
+	t.Helper()
 	ctx := context.Background()
-	id, err := s.CreateGoal(ctx, profile, learning.KindJob, "Fictional role", "Fictional role needing SQL, PostgreSQL, Pandas and Python.")
+	id, err := s.CreateGoal(ctx, profile, learning.KindJob, "Fictional role", text)
 	if err != nil {
 		t.Fatal(err)
 	}

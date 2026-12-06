@@ -44,7 +44,18 @@ type WrittenSet struct {
 	Level    learning.Level
 	Title    string
 	Prompt   string
+	Code     string // code to review, shown with the prompt; never run
 	Criteria []Criterion
+}
+
+// Limitation says what this written assessment is and is not. A code-review
+// question adds that a short snippet is a narrow sample of the skill.
+func (w WrittenSet) Limitation() string {
+	text := WrittenLimitation(w.Aspect)
+	if w.Code != "" {
+		text += " The code is only shown to you and is never run. Reviewing one short snippet is a narrow sample: it does not establish production-level expertise."
+	}
+	return text
 }
 
 // WrittenLimitation says what a written assessment is and is not.
@@ -73,6 +84,7 @@ type rawWritten struct {
 	Title    string         `json:"title"`
 	Format   string         `json:"format"`
 	Prompt   string         `json:"prompt"`
+	Code     string         `json:"code"`
 	Criteria []rawCriterion `json:"criteria"`
 }
 
@@ -123,7 +135,7 @@ func (b *Bank) loadWritten(fsys fs.FS) error {
 func convertWritten(r rawWritten) (WrittenSet, error) {
 	set := WrittenSet{
 		ID: r.ID, Version: r.Version, Skill: taxonomy.ID(r.Skill), Aspect: learning.Aspect(r.Aspect),
-		Level: learning.Level(r.Level), Title: r.Title, Prompt: r.Prompt,
+		Level: learning.Level(r.Level), Title: r.Title, Prompt: r.Prompt, Code: r.Code,
 	}
 	switch {
 	case strings.TrimSpace(set.ID) == "" || strings.ContainsAny(set.ID, " /"):

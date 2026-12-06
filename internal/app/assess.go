@@ -153,7 +153,7 @@ func (s *Service) Assessment(ctx context.Context, goalID int64, stepID, setID st
 		asked = max(asked, 0)
 		set := v.WSets[asked].Set
 		v.Written, v.Repeat = &set, v.WSets[asked].Taken
-		v.Limit = assess.WrittenLimitation(step.Aspect)
+		v.Limit = set.Limitation()
 		if len(v.Sets) > 0 {
 			v.KeyedNotice = "The multiple-choice assessment is a different kind of evidence: it is scored by an answer key, not read by AI. It is not equivalent to this one, and the two count separately."
 		}
@@ -402,6 +402,7 @@ type ResultView struct {
 	// Written assessments.
 	Written    bool
 	Prompt     string
+	Code       string // code shown with a code-review question
 	Answer     string
 	Rubric     []CriterionRow
 	Detail     learning.RubricDetail
@@ -562,7 +563,7 @@ func (s *Service) describeWritten(v *ResultView) {
 		v.Missing = "The rubric of this question has changed since you took it, so it cannot be shown again. The result and the evidence it produced are unchanged."
 		set = assess.WrittenSet{ID: a.ProbeSet, Version: a.Version, Skill: a.Skill, Aspect: a.Aspect, Level: a.Level}
 	}
-	v.Title, v.Prompt = set.Title, set.Prompt
+	v.Title, v.Prompt, v.Code = set.Title, set.Prompt, set.Code
 	judged := map[string]learning.CriterionResult{}
 	for _, r := range v.Detail.Criteria {
 		judged[r.ID] = r

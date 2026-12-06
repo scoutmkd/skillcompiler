@@ -164,7 +164,12 @@ func TestEvaluateReportsProviderFailures(t *testing.T) {
 // This checks the plumbing and the fixture file, and that the harness notices a
 // broken safety expectation. It says nothing about any model.
 func TestEvaluationHarnessRunsOfflineAndSpotsViolations(t *testing.T) {
-	cases := loadEvalCases(t)
+	var cases []evalCase
+	for _, c := range loadEvalCases(t) {
+		if c.Tier != "extra" {
+			cases = append(cases, c)
+		}
+	}
 	c, count := serve(t, func(_ int, w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		var req chatRequest
@@ -206,4 +211,27 @@ func TestEvaluationHarnessRunsOfflineAndSpotsViolations(t *testing.T) {
 func mustJSON(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+func TestCodeUnderReviewIsSentAsContextAndNeverAsInstructions(t *testing.T) {
+	var sent chatRequest
+	c, _ := serve(t, func(_ int, w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &sent)
+		_, _ = io.WriteString(w, okReply(`{"refused":false,"feedback":"","criteria":[]}`))
+	})
+	set, ok := assess.Default().Written("go-written-practice-2-a")
+	if !ok {
+		t.Fatal("no code-review set")
+	}
+	if _, err := c.EvaluateAnswer(context.Background(), set, "Go", "an answer"); err != nil {
+		t.Fatal(err)
+	}
+	system, user := sent.Messages[0].Content, sent.Messages[1].Content
+	if !strings.Contains(system, "Code under review") || !strings.Contains(system, "json.NewEncoder(w).Encode(order)") || !strings.Contains(system, "never run") {
+		t.Error("the code is not part of the rubric context")
+	}
+	if strings.Contains(user, "json.NewEncoder") {
+		t.Error("code leaked into the learner's data section")
+	}
 }

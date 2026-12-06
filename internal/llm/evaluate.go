@@ -71,7 +71,11 @@ func (c *Client) EvaluateAnswer(ctx context.Context, set assess.WrittenSet, skil
 	var system strings.Builder
 	system.WriteString(evaluationRules)
 	fmt.Fprintf(&system, "\nSkill: %s. Aspect: %s. Level: %d (%s).\n", skillName, set.Aspect, int(set.Level), set.Level)
-	fmt.Fprintf(&system, "Question put to the learner: %s\n\nRubric:\n", set.Prompt)
+	fmt.Fprintf(&system, "Question put to the learner: %s\n", set.Prompt)
+	if set.Code != "" {
+		fmt.Fprintf(&system, "Code under review (shown to the learner, never run):\n%s\n", set.Code)
+	}
+	system.WriteString("\nRubric:\n")
 	for _, k := range set.Criteria {
 		fmt.Fprintf(&system, "- id %s. Understanding: %s Satisfied when: %s\n", k.ID, k.Understanding, k.Satisfied)
 	}

@@ -234,7 +234,7 @@ func ExplainWritten(set WrittenSet, skillName string, met, total int, outcome le
 	where := fmt.Sprintf("%s, %s aspect, level %d (%s)", skillName, set.Aspect, int(set.Level), set.Level)
 	st := Statement{
 		Headline: fmt.Sprintf("%d of %d points met", met, total),
-		Limit:    WrittenLimitation(set.Aspect),
+		Limit:    set.Limitation(),
 	}
 	if outcome == learning.OutcomeUnscored {
 		st.Headline = "Could not be scored"

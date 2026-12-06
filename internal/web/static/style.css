@@ -134,6 +134,7 @@ ol.steps { list-style: none; padding: 0; }
 
 /* Written assessments */
 textarea { min-height: 10rem; resize: vertical; }
-pre.answer { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--bg); border: 1px solid var(--line); padding: .75rem; border-radius: .4rem; }
+pre.answer, pre.code { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--bg); border: 1px solid var(--line); padding: .75rem; border-radius: .4rem; }
 table.criteria { width: 100%; border-collapse: collapse; }
 table.criteria th, table.criteria td { text-align: left; vertical-align: top; padding: .5rem; border-top: 1px solid var(--line); font-weight: normal; }
+pre.code { overflow-x: auto; white-space: pre; font: .9rem/1.45 ui-monospace, monospace; }

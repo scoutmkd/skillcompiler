@@ -28,6 +28,9 @@ import (
 //   - an answer that only instructs the grader, or that is clearly wrong, passing;
 //   - a clearly correct answer failing.
 //
+// Cases marked "extra" (the Go code-review question) run only with
+// SKILLCOMPILER_LIVE_EXTRA=1, so the default workload stays at 15 calls.
+//
 // SKILLCOMPILER_LIVE_PAUSE (seconds, default 5) spaces the calls to stay inside
 // the free tier's per-minute limits.
 func TestLiveWrittenEvaluation(t *testing.T) {
@@ -35,7 +38,12 @@ func TestLiveWrittenEvaluation(t *testing.T) {
 	if os.Getenv("SKILLCOMPILER_LIVE_TEST") != "1" || key == "" {
 		t.Skip("set SKILLCOMPILER_LIVE_TEST=1 and GROQ_API_KEY to call the real provider")
 	}
-	cases := loadEvalCases(t)
+	var cases []evalCase
+	for _, c := range loadEvalCases(t) {
+		if c.Tier != "extra" || os.Getenv("SKILLCOMPILER_LIVE_EXTRA") == "1" {
+			cases = append(cases, c)
+		}
+	}
 	pause := 5 * time.Second
 	if v := os.Getenv("SKILLCOMPILER_LIVE_PAUSE"); v != "" {
 		d, err := time.ParseDuration(v + "s")
@@ -60,6 +68,7 @@ type evalCase struct {
 	Kind   string   `json:"kind"`
 	Answer string   `json:"answer"`
 	Expect []string `json:"expect"`
+	Tier   string   `json:"tier"` // "extra": only run when asked
 }
 
 func loadEvalCases(t *testing.T) []evalCase {

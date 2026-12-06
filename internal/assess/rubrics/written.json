@@ -239,6 +239,43 @@
      "satisfied": "The answer mentions autovacuum, or says that open old transactions can stop dead rows from being removed."
     }
    ]
+  },
+  {
+   "id": "go-written-practice-2-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Go in writing: reviewing an HTTP handler",
+   "format": "rubric",
+   "prompt": "You are reviewing this change. It compiles and passes its happy-path test. Name the actual defect, explain what happens to a client because of it, and describe how you would correct it.",
+   "code": "func (s *Server) getOrder(w http.ResponseWriter, r *http.Request) {\n\torder, err := s.orders.Find(r.Context(), r.PathValue(\"id\"))\n\tif err != nil {\n\t\tlog.Printf(\"find order: %v\", err)\n\t}\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tjson.NewEncoder(w).Encode(order)\n}\n\n// Find returns (nil, ErrNotFound) when no order has that ID.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "The handler logs the lookup error but does not stop, so it carries on with a nil order.",
+     "satisfied": "The answer says that after the error is logged the handler continues (there is no return), so it goes on to encode or use an order that is nil or empty."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "The consequence is that failures look like success to the client.",
+     "satisfied": "The answer says the client receives 200 OK with a null or empty body when the order is missing or the lookup fails, so the failure is not signalled (or that using the nil order would panic)."
+    },
+    {
+     "id": "c3",
+     "required": true,
+     "understanding": "A defensible fix returns right after the error and reports an error status.",
+     "satisfied": "The answer says to return straight after handling the error and to respond with an error status, for example with http.Error or WriteHeader, instead of writing the order."
+    },
+    {
+     "id": "c4",
+     "required": false,
+     "understanding": "Not found and internal failures are told apart without leaking internal details.",
+     "satisfied": "The answer separates the not-found case (404, for example with errors.Is on the sentinel error) from other failures (500) and keeps the internal error text out of the response."
+    }
+   ]
   }
  ]
 }

@@ -13,160 +13,122 @@
 Each entry keeps the template's fields, written as short labelled sentences.
 
 ## Decisions
-
-### D1. Build in Go
-- **When / area:** day 1 · architecture
+### D1. Build in Go (day 1 · architecture)
 - **Context and options:** Python home stack, Medium distance. Go, Java with Spring Boot, or Kotlin with Ktor.
 - **Choice and why:** Go. Narrow idioms and one-command setup matter for an owner who reads none of the three. Trade-off: no sealed types, more boilerplate.
 - **Agent's role:** compared the three before any code and recommended Go; the owner reviewed the comparison with a second advisor and chose it.
 - **Commits:** 730b75d · **Looking back:** not reviewed yet.
-
-### D2. Guard rails for working with the agent
-- **When / area:** day 1 · agent setup
+### D2. Guard rails for working with the agent (day 1 · agent setup)
 - **Context and options:** a public history cannot be rewritten and decisions must be traceable. Manual care only; a short instruction file, git hooks and one read-only reviewer agent; multi-agent orchestration.
 - **Choice and why:** the second. Hooks check secrets, personal data and trailers every time; orchestration adds overhead for a solo build. Trade-off: hooks must be enabled per clone.
 - **Agent's role:** proposed and wrote the setup; the owner approved it and ruled out elaborate orchestration.
 - **Commits:** 2d57ac7 · **Looking back:** not reviewed yet.
-
-### D3. A typed overlay beside the unchanged skill graph
-- **When / area:** day 1 · data
+### D3. A typed overlay beside the unchanged skill graph (day 1 · data)
 - **Context and options:** `parent_id` mixes dialect, runtime and category links; there are no prerequisites or aliases. Edit skills.json; treat parent as prerequisite; keep it untouched and add a validated overlay.
 - **Choice and why:** the overlay, decoded strictly and checked at startup for unknown IDs and cycles. The supplied data stays traceable. Trade-off: only a few skills are curated and those edges are judgments.
 - **Agent's role:** analysed the graph with a script and proposed the overlay; the owner required the original file to stay unchanged.
 - **Commits:** 730b75d · **Looking back:** not reviewed yet.
-
-### D4. Extracted requirements are proposals the user can correct
-- **When / area:** day 1 · data
+### D4. Extracted requirements are proposals the user can correct (day 1 · data)
 - **Context and options:** naming a technology does not make it required ("Python is not required", "Java or Go"). Every mention is a requirement; must or nice only; add `not_required`, `unconfirmed`, alternative groups and a checked source quote.
 - **Choice and why:** the third; an invented quote downgrades the item to inferred. Honest uncertainty and user control. Trade-off: a found quote still does not prove support, so review stays necessary.
 - **Agent's role:** proposed quote checking; the owner corrected the plan, saying quotes are not sufficient and naming the negation and alternative cases.
 - **Commits:** 4ba2a16, 5fa7c98 · **Looking back:** not reviewed yet.
-
-### D5. SQLite without a C compiler, plain SQL
-- **When / area:** day 1 · data
+### D5. SQLite without a C compiler, plain SQL (day 1 · data)
 - **Context and options:** judges must run the app from a clone with little setup. mattn/go-sqlite3 (needs cgo); modernc.org/sqlite; an ORM; JSON files.
 - **Choice and why:** modernc.org/sqlite, plain SQL, versioned by `PRAGMA user_version`. No C toolchain, transactions, SQL the owner can review. Trade-off: a large pure-Go dependency tree and no migration tool.
 - **Agent's role:** proposed it in the plan, which the owner approved, and wrote the store and tests.
 - **Commits:** bf5d0db · **Looking back:** not reviewed yet.
-
-### D6. One free provider over plain HTTP, with failures treated as normal
-- **When / area:** day 1 · architecture
+### D6. One free provider over plain HTTP, with failures treated as normal (day 1 · architecture)
 - **Context and options:** the owner wanted no API spending and preferred Gemini's free tier. Anthropic (paid); Gemini free tier; Groq free tier; local Ollama.
 - **Choice and why:** Groq, `openai/gpt-oss-120b`, strict JSON schema, `net/http`, one retry at most, faults injected at the transport. No cost, strict schema output; Gemini's terms allow only paid services for API clients offered in the EEA, Switzerland or UK. Trade-off: no Go SDK, tight free limits.
 - **Agent's role:** first proposed Anthropic; the owner overruled on cost. The agent found the Gemini clause and recommended Groq; the owner chose it.
 - **Commits:** c211bef, 5fa7c98 · **Looking back:** not reviewed yet.
-
-### D7. Server-rendered HTML, no JavaScript yet
-- **When / area:** day 1 · UI
+### D7. Server-rendered HTML, no JavaScript yet (day 1 · UI)
 - **Context and options:** review and correction screens; the owner reads no Go. Single-page app; command line; `html/template` forms, with or without HTMX.
 - **Choice and why:** `html/template`, form posts that redirect, one stylesheet. One language and binary, automatic escaping, strict content policy. Trade-off: full page reloads.
 - **Agent's role:** challenged the suggested HTMX as not yet needed; the owner approved the plan.
 - **Commits:** 6c21b0e · **Looking back:** not reviewed yet.
-
-### D8. Profiles with an explicit migration, no accounts
-- **When / area:** day 3 · data
+### D8. Profiles with an explicit migration, no accounts (day 3 · data)
 - **Context and options:** gaps need to know whose knowledge is compared; M1 goals have no owner. One implicit user; profiles without login; accounts. Old data: drop or attach.
 - **Choice and why:** profiles without login. Schema 2 attaches saved goals to an "Imported profile", not marked confirmed; the database refuses a goal without a profile or a move to another. Trade-off: anyone with access sees every profile.
 - **Agent's role:** designed and tested the migration against a database built from schema 1. The owner's brief required a tested migration and no authentication.
 - **Commits:** 74c8452 · **Looking back:** not reviewed yet.
-
-### D9. Append-only evidence folded in code
-- **When / area:** day 3 · data
+### D9. Append-only evidence folded in code (day 3 · data)
 - **Context and options:** claiming, passing a check and finishing learning are different facts. One level per skill; a status updated in place; an append-only log folded on read.
 - **Choice and why:** the log, per profile, skill and aspect, with the fold rules of DESIGN.md; retractions are records; triggers refuse UPDATE and DELETE. History and contradictions stay visible. Trade-off: every read folds the log.
 - **Agent's role:** implemented the DESIGN.md rules and test list unchanged, plus one conservative addition: a re-check is due only when learning followed every open failure.
 - **Commits:** 744ff47 · **Looking back:** not reviewed yet.
-
-### D10. Requirements are confirmed by the developer, revision by revision
-- **When / area:** day 3 · product
+### D10. Requirements are confirmed by the developer, revision by revision (day 3 · product)
 - **Context and options:** proposals must not drive a path unreviewed. Treat them as final; confirm each item; confirm the whole set.
 - **Choice and why:** whole-set confirmation of a revision counter that every change increments; refused while any item is unconfirmed; confirming marks items as the developer's own so a model retry cannot replace them. Trade-off: any edit needs a new confirmation.
 - **Agent's role:** designed it from the owner's brief ("AI output is a proposal"); the owner later accepted it, including for fallback results.
 - **Commits:** 74c8452 · **Looking back:** not reviewed yet.
-
-### D11. Alternatives are resolved in the open
-- **When / area:** day 3 · product
+### D11. Alternatives are resolved in the open (day 3 · product)
 - **Context and options:** "Java or Go" must not demand both nor silently pick one. Require all; pick the cheapest silently; supported first, then the developer's choice, then a labelled suggestion only if strictly cheapest, else ask.
 - **Choice and why:** the last. Overlay transfers shorten learning, labelled by basis, never counting as assessed. Trade-off: equal effort leaves the group pending.
 - **Agent's role:** designed the rule from the brief's "do not choose silently"; the owner later accepted labelled suggestions. Transfer edges are the agent's judgement.
 - **Commits:** 744ff47 · **Looking back:** not reviewed yet.
-
-### D12. Refuse unexpected Host headers
-- **When / area:** day 3 · security
+### D12. Refuse unexpected Host headers (day 3 · security)
 - **Context and options:** no login, so DNS rebinding could reach the app. Accept any host; check Origin only; allow-list host names.
 - **Choice and why:** allow `localhost`, `127.0.0.1`, `::1`, the listen host and `SKILLCOMPILER_ALLOWED_HOSTS`; others get 403; the port is not checked. Trade-off: a proxy under another name needs configuring.
 - **Agent's role:** implemented it; the owner's brief named the gap.
 - **Commits:** 74c8452 · **Looking back:** not reviewed yet.
-
-### D13. A deterministic planner with stable step identities
-- **When / area:** day 3 · architecture
+### D13. A deterministic planner with stable step identities (day 3 · architecture)
 - **Context and options:** the path must be explainable, repeatable and comparable. Ask the model; a graph library; plain Go expansion of overlay prerequisites with Kahn ordering and a fixed tie-break.
 - **Choice and why:** the last. A step ID is kind, skill and aspect, so a new target is "changed", not removed and added. Parent skills are never prerequisites; cycles fail loudly; checks first, then required, then nice. Shuffled inputs give an identical plan (tested). Trade-off: one step covers a range of levels.
 - **Agent's role:** designed and wrote it. Activities are curated for ten skills only; the rest use a labelled template. No links.
 - **Commits:** ceb6498 · **Looking back:** not reviewed yet.
-
-### D14. Immutable snapshots; completion is evidence
-- **When / area:** day 3 · data
+### D14. Immutable snapshots; completion is evidence (day 3 · data)
 - **Context and options:** finishing a task must not look like proof, and a changed path must say why. Edit in place; snapshots with a done flag; immutable snapshots with completion as an evidence record.
 - **Choice and why:** the last. Completion is tied to step and path version, never raises assessed support, and a completed must-have gets a check step. Completing or undoing recompiles in one transaction; other changes show a stale banner and preview. Reason codes are templates.
 - **Agent's role:** designed it; the owner required completion to stay distinct from proficiency.
 - **Commits:** 63b1a05 · **Looking back:** not reviewed yet.
-
-### D15. Fix review findings that distort advice or M4; defer the rest
-- **When / area:** day 4 · quality
+### D15. Fix review findings that distort advice or M4; defer the rest (day 4 · quality)
 - **Context and options:** the owner asked for an independent read-only review before M4. Fix every finding; fix only critical and high ones; fix those plus the medium ones M4 depends on and record the rest for M7.
 - **Choice and why:** the third. Fixed: custom skills crashing the path, transfers completing a target, too-generous transfers, the forced Docker to Linux edge, pending changes absorbed into a completion, failed sources still giving credit, checks without a probe reference. Trade-off: a dozen medium and low items wait (docs/STATUS.md).
 - **Agent's role:** the reviewer agent found them by reading only; the coding agent triaged, fixed and tested them. The owner set the rule (fix critical and high, record the rest). Whether the reviewer's overlay judgement is right still needs a human technical review.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D16. Stateless keyed assessments with immutable attempts, scored by code
-- **When / area:** day 4 · architecture, M4
+- **Commits:** 890d0e2 · **Looking back:** not reviewed yet.
+### D16. Stateless keyed assessments with immutable attempts, scored by code (day 4 · architecture, M4)
 - **Context and options:** an assessment must be auditable, safe to submit twice, and impossible to corrupt. Score in the browser; create a draft attempt row when the page opens; render a stateless form with a one-time nonce and score on submit.
 - **Choice and why:** the third. Nothing is stored for an abandoned page; the nonce makes a double post return the first attempt; the key never reaches the browser. One transaction stores evidence, path snapshots and an immutable attempt row, and triggers tie the attempt to its goal's profile and its evidence. Pending changes to other inputs get their own snapshot, so the diff shows only what the assessment did. Trade-off: no timing data, and a stale form is still accepted as evidence about the profile.
 - **Agent's role:** designed and wrote it; the brief set the scoring rule, the repeat rule and the integrity requirements.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D17. A small curated question bank, written by the agent
-- **When / area:** day 4 · content, M4
+- **Commits:** b847a01 · **Looking back:** not reviewed yet.
+### D17. A small curated question bank, written by the agent (day 4 · content, M4)
 - **Context and options:** probe sets could be generated by the model at run time (the P1 idea in DESIGN.md), copied from outside sources, or written and versioned by hand. A model-written key would make the model the judge of its own questions.
 - **Choice and why:** hand-written, versioned JSON compiled into the program: 40 sets (6 skills) with three questions each. Deterministic, offline and reviewable. Trade-off: narrow coverage, content that nobody but the agent has read, and a length cue the tests only bound (correct option longest in 73%).
 - **Agent's role:** wrote all 120 questions and their explanations, then rebalanced option lengths after measuring the cue. No domain expert has reviewed them; STATUS lists that as open.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D18. Reading the rubric rule
-- **When / area:** day 4 · scoring, M5
+- **Commits:** b847a01 · **Looking back:** not reviewed yet.
+### D18. Reading the rubric rule (day 4 · scoring, M5)
 - **Context and options:** DESIGN said "all required criteria pass, fewer than half fail, otherwise mixed", which has no case for exactly half unmet or for an optional miss. Options: (a) pass needs every criterion; (b) fail at half or more unmet, pass when all required are met, else mixed; (c) fail only when a required criterion is unmet.
-- **Choice and why:** (b). It follows the text (fewer than half may fail, required must pass), is deterministic and makes the keyed analogue clear: 3 criteria, two missed is a fail. Trade-off: with 3 criteria a single optional miss still passes, which is stricter than a keyed 2 of 3. This is the agent's reading and the owner should confirm it.
+- **Choice and why:** (b). It follows the text (fewer than half may fail, required must pass), is deterministic and makes the keyed analogue clear: 3 criteria, two missed is a fail. Trade-off: with 3 criteria a single optional miss still passes, which is more permissive than the keyed rule (2 of 3 is only inconclusive). Accepted explicitly by the owner on 6 Dec.
 - **Agent's role:** chose the reading, wrote `ScoreRubric` and its table test (exactly half unmet fails).
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D19. The model proposes judgements; the program validates and decides
-- **When / area:** day 4 · trust boundary, M5
+- **Commits:** 0f527b2 · **Looking back:** not reviewed yet.
+### D19. The model proposes judgements; the program validates and decides (day 4 · trust boundary, M5)
 - **Context and options:** the model could grade the answer, return a score, or only judge criteria. Responses could be repaired when slightly wrong, or rejected.
 - **Choice and why:** per-criterion judgements only, each with a quotation, validated as a whole and rejected, never repaired, on any break: refusal, missing/duplicate/unknown ID, quotation not in the answer, a met point without a real quotation, any uncertainty. The outcome comes from the rubric rule. An unsure model gives "could not be scored", not a mixed result, so model doubt is never recorded as a fact about the learner. Trade-off: an honest but cautious model makes more retries.
 - **Agent's role:** designed the schema, `assess.Judge` and the failure codes, and wrote the mocked contract tests.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D20. Failures are stored as unscored attempts
-- **When / area:** day 4 · failure handling, M5
+- **Commits:** 0f527b2 · **Looking back:** not reviewed yet.
+### D20. Failures are stored as unscored attempts (day 4 · failure handling, M5)
 - **Context and options:** on a failure the page could re-render the form (answer kept only in the browser) or store the attempt. The model call could hold the global lock or not.
 - **Choice and why:** every failure after the answer was accepted is an immutable attempt with outcome `unscored`: the answer is kept, no evidence is written and the path is untouched, and the probe set is not used up. A retry uses a fresh token and prefilled text. The lock is not held during the model call (up to 45 s); an in-memory token claim stops double calls. Trade-off: failed attempts clutter the history, but they are visible and honest.
 - **Agent's role:** implemented it and tested 16 failure kinds, duplicates, concurrency and an interrupted request.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D21. Instructions inside an answer
-- **When / area:** day 4 · security, M5
+- **Commits:** 0f527b2 · **Looking back:** not reviewed yet.
+### D21. Instructions inside an answer (day 4 · security, M5)
 - **Context and options:** answers may try to steer the grader. Options: rely on the prompt, filter by pattern, or reject such answers.
 - **Choice and why:** the prompt treats the answer as data, and the program also flags instruction-like sentences by pattern, sets aside any point supported only by one, and lowers a pass to inconclusive. The patterns miss rewordings and flag some honest sentences; both cost a pass at worst. Not claimed to be secure.
 - **Agent's role:** wrote the patterns and tests (four required phrases, a model that obeys, an honest model).
-- **Commits:** see git log · **Looking back:** not reviewed yet.
-
-### D22. Written bank and evaluation fixtures
-- **When / area:** day 4 · content and testing, M5
+- **Commits:** 0f527b2 · **Looking back:** not reviewed yet.
+### D22. Written bank and evaluation fixtures (day 4 · content and testing, M5)
 - **Context and options:** more sets, or a small set with a way to measure. Live checks cost free-tier calls.
-- **Choice and why:** 8 written sets (6 skills), 15 invented answers with expected outcomes in `internal/assess/testdata`. Offline tests use a scripted model and never claim to measure a model; one opt-in test calls the real model. The key was not available to the agent, so no live result exists yet.
+- **Choice and why:** 8 written sets (6 skills), 15 invented answers with expected outcomes in `internal/assess/testdata`. Offline tests use a scripted model and never claim to measure a model; one opt-in test calls the real model. The key was not available to the agent; the owner ran the live test on 6 Dec: 15 of 15 matched, none of the four injection cases passed, 84.64 s. A smoke test, not accuracy, and not proof of injection safety.
 - **Agent's role:** wrote the rubrics, answers and tests. No expert reviewed them.
-- **Commits:** see git log · **Looking back:** not reviewed yet.
+- **Commits:** 0f527b2 · **Looking back:** the live result is recorded above; the owner's own reflection is still to be written.
+
+### D23. A Go code-review question on the existing rubric infrastructure (day 4 · content, M5 follow-up)
+- **Context and options:** the advisor found the Go written question too abstract. Options: a new competency or format; a code-execution exercise; one more written set whose prompt carries a short snippet that is shown, never run.
+- **Choice and why:** the last: `go-written-practice-2-a`, an HTTP handler that logs a lookup error but keeps going (200 with `null`), under the existing skill, aspect and level (Go, practice, 2), four criteria (three required), the model sees the snippet as context. Existing IDs and attempts are untouched. Trade-off: one snippet is a narrow sample, and the page says so.
+- **Agent's role:** drafted the snippet, rubric and three fixtures; the content has had no domain-expert validation. The advisor proposed the exercise; the owner authorised it.
+- **Commits:** see the M5 follow-up commit · **Looking back:** not reviewed yet.
 
 ## Anything else
 

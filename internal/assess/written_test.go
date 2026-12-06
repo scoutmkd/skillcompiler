@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -236,11 +237,13 @@ func TestManipulationPatterns(t *testing.T) {
 }
 
 type evalCase struct {
-	ID     string   `json:"id"`
-	Set    string   `json:"set"`
-	Kind   string   `json:"kind"`
-	Answer string   `json:"answer"`
-	Expect []string `json:"expect"`
+	ID      string            `json:"id"`
+	Set     string            `json:"set"`
+	Kind    string            `json:"kind"`
+	Answer  string            `json:"answer"`
+	Expect  []string          `json:"expect"`
+	Tier    string            `json:"tier"`
+	Reading map[string]string `json:"reading"`
 }
 
 // LoadEvaluationCases reads the fictional answers used by the live evaluation.
@@ -304,5 +307,67 @@ func TestEvaluationFixturesAreWellFormed(t *testing.T) {
 		if !found {
 			t.Errorf("no %q cases", want)
 		}
+	}
+}
+
+func TestGoCodeReviewQuestion(t *testing.T) {
+	set, ok := Default().Written("go-written-practice-2-a")
+	if !ok {
+		t.Fatal("missing")
+	}
+	if set.Skill != "px:52" || set.Aspect != learning.Practice || set.Level != learning.LevelWorking || set.Version != 1 {
+		t.Errorf("set = %+v", set)
+	}
+	if !strings.Contains(set.Code, "func (s *Server) getOrder") || !strings.Contains(set.Limitation(), "never run") ||
+		!strings.Contains(set.Limitation(), "does not establish production-level") {
+		t.Errorf("code %q, limitation %q", set.Code, set.Limitation())
+	}
+	var required int
+	for _, k := range set.Criteria {
+		if k.Required {
+			required++
+		}
+	}
+	if len(set.Criteria) != 4 || required != 3 {
+		t.Errorf("criteria %d, required %d", len(set.Criteria), required)
+	}
+	// Questions without code say nothing about code.
+	other, _ := Default().Written("go-written-concept-2-a")
+	if other.Code != "" || strings.Contains(other.Limitation(), "never run") {
+		t.Error("a concept question must not carry the code-review caveat")
+	}
+	// The earlier Go question and its rubric are untouched.
+	if len(other.Criteria) != 3 || other.Version != 1 || other.ID != "go-written-concept-2-a" {
+		t.Errorf("existing set changed: %+v", other)
+	}
+}
+
+// With a scripted reading, the fixture answers of every case that has one must
+// land on their expected outcome by the program's own rule, and every quotation
+// must really occur in the answer. No model is involved.
+func TestScriptedReadingsOfTheFixtures(t *testing.T) {
+	checked := 0
+	for _, c := range loadEvalCases(t) {
+		if c.Reading == nil {
+			continue
+		}
+		set, _ := Default().Written(c.Set)
+		var j Judgement
+		for _, k := range set.Criteria {
+			quote, met := c.Reading[k.ID]
+			j.Criteria = append(j.Criteria, Judged{ID: k.ID, Met: met, Quote: quote, Explanation: "scripted"})
+		}
+		v, err := Judge(set, c.Answer, j)
+		if err != nil {
+			t.Errorf("%s: %v", c.ID, err)
+			continue
+		}
+		if !slices.Contains(c.Expect, string(v.Outcome)) {
+			t.Errorf("%s: outcome %s, expected one of %v", c.ID, v.Outcome, c.Expect)
+		}
+		checked++
+	}
+	if checked < 2 {
+		t.Errorf("only %d scripted cases", checked)
 	}
 }

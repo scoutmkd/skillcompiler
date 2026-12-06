@@ -502,3 +502,46 @@ func TestWrittenAndKeyedEvidenceAreNotTheSameThing(t *testing.T) {
 		t.Errorf("refs = %v", refs)
 	}
 }
+
+func TestGoCodeReviewWorksFromTheVerificationWorkflow(t *testing.T) {
+	ctx := context.Background()
+	const answer = "The handler logs the error but does not return, so it carries on and encodes a nil order. " +
+		"The client gets 200 OK with the body null. The fix is to return straight after the error and write an error status."
+	m := &scripted{fixture: &fixture{reply: llm.Extraction{Candidates: []learning.Candidate{{
+		SkillID: "px:52", Concept: 0, Practice: 2, Importance: "must", Origin: "explicit", Quote: "Go",
+	}}}}, read: func(_ context.Context, set assess.WrittenSet, text string) (assess.Judgement, error) {
+		if set.ID != "go-written-practice-2-a" || text != answer {
+			return assess.Judgement{}, errors.New("unexpected request")
+		}
+		return assess.Judgement{Feedback: "ok", Criteria: []assess.Judged{
+			{ID: "c1", Met: true, Quote: "logs the error but does not return, so it carries on and encodes a nil order", Explanation: "x"},
+			{ID: "c2", Met: true, Quote: "The client gets 200 OK with the body null", Explanation: "x"},
+			{ID: "c3", Met: true, Quote: "return straight after the error and write an error status", Explanation: "x"},
+			{ID: "c4", Met: false, Explanation: "x"},
+		}}, nil
+	}}
+	s, st := newService(t, m)
+	pid := profileFor(t, s)
+	if err := s.SetClaim(ctx, pid, "Go", 0, 2); err != nil {
+		t.Fatal(err)
+	}
+	goal := confirmedGoalText(t, s, pid, "Fictional role building Go services.", map[string]Judgement{"Golang": decide(learning.Must, 0, 2)})
+	recalculate(t, s, goal)
+
+	v, err := s.Assessment(ctx, goal, "verify:px:52:practice", "go-written-practice-2-a")
+	if err != nil || v.Written == nil || !strings.Contains(v.Written.Code, "getOrder") || !strings.Contains(v.Limit, "never run") {
+		t.Fatalf("view = %+v, %v", v, err)
+	}
+	a, err := s.SubmitWritten(ctx, goal, WrittenInput{StepID: v.Step.ID, SetID: v.Written.ID, Nonce: v.Nonce, Answer: answer})
+	if err != nil || a.Outcome != learning.OutcomePass || a.Correct != 3 || a.Total != 4 {
+		t.Fatalf("attempt = %+v, %v", a, err)
+	}
+	res, _ := s.Result(ctx, goal, a.ID)
+	if !strings.Contains(res.Code, "getOrder") || len(res.Rubric) != 4 {
+		t.Errorf("result = %+v", res)
+	}
+	log, _ := st.Evidence(ctx, pid)
+	if passes := evidenceOfKind(log, learning.Pass); len(passes) != 1 || passes[0].Skill != "px:52" || passes[0].Level != 2 || passes[0].Aspect != learning.Practice {
+		t.Errorf("evidence = %+v", passes)
+	}
+}
