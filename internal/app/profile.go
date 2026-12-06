@@ -121,20 +121,20 @@ func (s *Service) claim(ctx context.Context, profileID int64, skill taxonomy.Ski
 }
 
 // ClearClaim withdraws a self-report by recording level none. Earlier records,
-// including assessments, stay on file.
+// including assessments, stay on file. Only skills already in the profile's log
+// can be withdrawn.
 func (s *Service) ClearClaim(ctx context.Context, profileID int64, id taxonomy.ID) error {
+	log, err := s.store.Evidence(ctx, profileID)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(log, func(e learning.Evidence) bool { return e.Skill == id })
+	if i < 0 {
+		return &InputError{"That skill is not in your profile."}
+	}
 	skill, ok := s.tax.Lookup(id)
 	if !ok {
-		skill = taxonomy.Skill{ID: id, Name: string(id), Custom: true}
-		log, err := s.store.Evidence(ctx, profileID)
-		if err != nil {
-			return err
-		}
-		for _, e := range log {
-			if e.Skill == id {
-				skill.Name = e.Name
-			}
-		}
+		skill = taxonomy.Skill{ID: id, Name: log[i].Name, Custom: true}
 	}
 	return s.claim(ctx, profileID, skill, learning.LevelNone, learning.LevelNone)
 }

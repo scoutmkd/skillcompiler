@@ -165,7 +165,7 @@
 - **Choice:** the last. A step's ID is kind, skill and aspect, so a changed target or estimate is a "changed" step, not a removal and an addition. Hierarchy (`parent_id`) is never a prerequisite. Cycles and unknown skills fail loudly. Checks come first, then required, then nice-to-have.
 - **Why:** identical and shuffled inputs give an identical plan (tested by hash). Trade-off: one step per skill and aspect covers a whole range of levels, so progress inside it is not tracked.
 - **Agent's role:** designed and wrote it from the brief and DESIGN.md. Activities are curated for ten skills only; the rest use a labelled template exercise. No resource links, by rule.
-- **Commits:** pending
+- **Commits:** ceb6498
 - **Looking back:** not reviewed yet.
 
 ### D14. Immutable snapshots; completion is evidence
@@ -177,7 +177,7 @@
 - **Choice:** the last. Each path is stored once and never edited. A completion is an evidence record tied to the step and the path version; it never raises assessed support, and a must-have completed this way gets a check step. Completing or undoing recompiles in one transaction. Other changes show a stale banner and a preview until the developer recalculates. The diff and its reason codes are templates over the actual inputs.
 - **Why:** completed work survives every path change and the audit trail stays whole. Trade-off: profile edits do not recompile on their own.
 - **Agent's role:** designed it from the brief; the owner required that completion stay distinct from proficiency.
-- **Commits:** pending
+- **Commits:** 63b1a05
 - **Looking back:** not reviewed yet.
 
 ## Anything else

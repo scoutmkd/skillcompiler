@@ -15,3 +15,13 @@ document.addEventListener("submit", (event) => {
     setTimeout(() => { button.disabled = true; }, 0);
   }
 });
+
+// Coming back with the browser's back button must not leave buttons disabled.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  for (const form of document.querySelectorAll("form[data-submitting]")) {
+    delete form.dataset.submitting;
+    form.querySelector("[role=status]")?.remove();
+    for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = false;
+  }
+});

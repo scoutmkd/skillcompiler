@@ -150,6 +150,12 @@ func TestChangingAClaimNeverRewritesAssessmentHistory(t *testing.T) {
 		t.Errorf("history has %d records, want all 6", len(v.History))
 	}
 
+	// Only skills that are in the profile can be withdrawn.
+	var notThere *InputError
+	if err := s.ClearClaim(ctx, pid, "x:never-heard-of-it"); !errors.As(err, &notThere) {
+		t.Errorf("clearing an unknown skill: %v", err)
+	}
+
 	// Withdrawing the claim hides nothing that was assessed.
 	if err := s.ClearClaim(ctx, pid, "px:92"); err != nil {
 		t.Fatal(err)
