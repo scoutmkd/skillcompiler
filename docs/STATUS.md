@@ -1,13 +1,14 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M6 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M6 and M6.5 built; feature freeze). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
 confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
 assessments with automatic recompilation) and M5 (AI-assisted written
 assessments against fixed rubrics) and M6 (deadline-aware preparation with the
-Deadline Unblocker) are built. M6.5 (client simulator) is next. Nobody has used any page in a browser yet. The owner ran the
+Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen; M7
+(verification, visual refinement, naming) is next and has not been started. Nobody has used any page in a browser yet. The owner ran the
 live written evaluation of the original 15 fixtures (see M5); the Go code-review
 question has not had a live run.
 
@@ -239,6 +240,25 @@ the race detector runs only in CI):
 Not done: a browser check of the new page, and CI for this commit (to be
 recorded when seen).
 
+## M6.5 acceptance (client simulator)
+Automated (Windows: tests, vet, gofmt, golangci-lint; race detector only in CI):
+- Deterministic results and stable alphabetical order; every figure equals what
+  the real planner and projection give for the same inputs, computed
+  independently in the test.
+- The documented demonstration figures (`docs/DEMO.md`) are asserted, for the
+  simulator and for the developer workspace, so docs and engine cannot drift.
+- Sensitivity: unknown or non-mandatory units are refused; order and repeats do
+  not matter; work moves between mandatory and desirable and the total is
+  unchanged; the original result and the brief are untouched; reset restores
+  the page exactly.
+- Fixtures: invented names, synthetic marks, no failures, retractions or raw
+  answers (a fixture with a failed check is refused); brief validation rules.
+- HTTP: works without a model, no ranking or percentage readiness wording, links
+  between the workspace and the simulator, 422 and escaping for bad changes, and
+  real profiles and goals never appear and are unchanged after a restart.
+Not done: a browser check, CI for this commit, and review of the scenario by a
+person who hires developers.
+
 ## Independent review of M2 and M3 (read-only reviewer agent, 6 Dec)
 
 The reviewer read the code and tests; it ran nothing. Its 23 findings and what
@@ -266,6 +286,8 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
 - Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
+- Owner: read the simulator and `docs/DEMO.md` aloud once; check the wording is
+  fair to the fictional developers and does not read as a verdict.
 - Owner: read the deadline page in a browser, especially the Unblocker wording.
 - Owner: a live run of the Go code-review question (`SKILLCOMPILER_LIVE_EXTRA=1`), when convenient.
 - Owner: confirm or change the rubric rule (D18).
@@ -302,6 +324,12 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
 - Deadline mode uses the saved path; if it is stale the page asks for a
   recalculation instead of showing numbers. Planning weeks are counted at the
   weekly time and are not calendar dates. The date is the server's local date.
+- The simulator shows four invented developers and one brief. The effort figures
+  are the same rough table as the workspace. Python has no transfer edge to Go,
+  so a Python developer gets no credit; that is the data, not a finding about
+  Python. Nothing shows that learning effort predicts hiring outcomes.
+- The simulator's date and the project start are fixed in the fixtures so the
+  results do not drift; it is not a calendar.
 - The Unblocker tries one requirement at a time; combinations are not tried.
 - No login. Loopback only; other Host headers are refused.
 - Refusal detection is defensive: Groq's documentation shows no refusal field.

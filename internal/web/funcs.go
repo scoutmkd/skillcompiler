@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"html/template"
+	"net/url"
 
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 )
@@ -71,7 +72,10 @@ func templateFuncs() template.FuncMap {
 		},
 		"inc":      func(i int) int { return i + 1 },
 		"add":      func(a, b int) int { return a + b },
+		"sub":      func(a, b int) int { return a - b },
+		"int":      func(l learning.Level) int { return int(l) },
 		"mins":     exactMinutes,
+		"toggle":   toggleLink,
 		"margin":   margin,
 		"estimate": formatMinutes,
 		"outcomeLabel": func(o learning.Outcome) string {
@@ -162,4 +166,26 @@ func formatMinutes(m int) string {
 	default:
 		return fmt.Sprintf("about %d h %d min", m/60, m%60)
 	}
+}
+
+// toggleLink is the simulator address with key switched on or off among the
+// requirement changes already applied.
+func toggleLink(applied []string, key string) string {
+	var keys []string
+	found := false
+	for _, k := range applied {
+		if k == key {
+			found = true
+			continue
+		}
+		keys = append(keys, k)
+	}
+	if !found {
+		keys = append(keys, key)
+	}
+	q := url.Values{"relax": keys}
+	if len(keys) == 0 {
+		return "/simulator"
+	}
+	return "/simulator?" + q.Encode()
 }

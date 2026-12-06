@@ -221,6 +221,31 @@ stored in the goal, so evidence and saved paths are untouched). The pure code in
   the people who own the requirements, and change nothing: a real change goes
   through requirement review and confirmation.
 
+## Client simulator
+`/simulator` runs one fictional project brief against four fictional developers
+with the real engine: Fold, Analyse (alternatives, transfers), the planner and
+the deadline projection. It exists to test one hypothesis (a client may judge a
+project start more realistically if it sees what preparation remains for each
+developer), not to rate people.
+- **Reuse.** `internal/simulate` builds ordinary `learning.Requirement` and
+  `learning.Evidence` values and calls `learning.PlanFor` and `learning.Project`.
+  It has no scoring model, no hardcoded hours and no stored state, and no
+  database access: the scenario is an embedded JSON file, so no real profile,
+  answer or attempt can reach it. Brief and fixtures are validated like real
+  input (skills resolve, levels and importance are valid, evidence passes
+  `Evidence.Validate`, only claims, passed checks and finished activities are
+  accepted: no failures or retractions).
+- **Honesty.** Every profile and result is labelled fictional or synthetic. Related
+  knowledge is shown as a starting point, never proof, and only where the
+  taxonomy has a transfer edge (Java to Go has one; Python to Go has none).
+- **Sensitivity.** A mandatory requirement, or a whole alternative group, can be
+  seen as desirable through a link (`?relax=<unit key>`). Every developer is
+  recomputed and shown before and after. The brief is displayed unchanged, the
+  state lives in the address, nothing is stored, and "reset" is the plain page.
+- **Not built, on purpose.** No suitability score, ranking, readiness percentage
+  or hiring recommendation; profiles are listed alphabetically. No workspaces,
+  sign-in, consent flow or second extraction pipeline.
+
 ## LLM
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
 JSON schema (all fields required, no extra properties, no numeric limits), then

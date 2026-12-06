@@ -14,18 +14,19 @@ C compiler) · Groq `openai/gpt-oss-120b` (free tier, optional)
 
 ## State
 
-Milestones 1 to 3 of the plan. See [docs/STATUS.md](docs/STATUS.md).
+Milestones 1 to 6.5 of the plan are built; features are frozen. See
+[docs/STATUS.md](docs/STATUS.md) and the demonstration in [docs/DEMO.md](docs/DEMO.md).
 
 | Works now | Not built yet |
 |---|---|
-| Profiles: headline, experience, weekly time, claimed skills | Progress checks (assessments) |
-| Separate concept and practice levels | Path recompilation after a check |
-| Append-only evidence: claimed, assessed and completed kept apart | Deadline mode |
-| Save a goal, extract requirements, review and correct them | |
-| Explicit confirmation before anything is compared | |
+| Profiles: headline, experience, weekly time, claimed skills | Browser acceptance and visual refinement |
+| Separate concept and practice levels; append-only evidence | Public naming and submission polish |
+| Save a goal, extract requirements, review, correct and confirm them | |
 | Skill gaps with a reason per requirement, alternatives ("Java or Go") | |
-| Ordered learning path with prerequisites, reasons and estimates | |
-| Mark steps complete, undo, see what changed and why | |
+| Ordered learning path, completion, undo, what changed and why | |
+| Keyed and AI-assisted written assessments that recompile the path | |
+| Deadline planning, an illustrative effort range and the Deadline Unblocker | |
+| Client simulator: fictional developers against one fictional project brief | |
 | Labelled fallback without a key; visible, handled model failures | |
 
 ## Run it
@@ -104,7 +105,9 @@ One opt-in test calls the real model with invented text:
 |---|---|
 | `cmd/skillcompiler` | Configuration and startup |
 | `internal/taxonomy` | The supplied skill graph plus a typed overlay |
-| `internal/learning` | Requirements, evidence, assessment rules, gaps; no I/O |
+| `internal/learning` | Requirements, evidence, assessment rules, gaps, planner, deadline projection; no I/O |
+| `internal/assess` | Probe bank, written rubrics, judging rules |
+| `internal/simulate` | The fictional client scenario, run through the real engine |
 | `internal/llm` | Groq client, schema, fault injection |
 | `internal/store` | SQLite |
 | `internal/app` | Use cases and fallback |

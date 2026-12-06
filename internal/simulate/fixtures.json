@@ -1,0 +1,57 @@
+{
+  "as_of": "2026-12-14",
+  "brief": {
+    "client": "Fictional Harbour Freight (invented for this demonstration)",
+    "title": "Order-tracking service in Go",
+    "start": "2027-01-18",
+    "requirements": [
+      {"skill": "Go", "concept": 2, "practice": 2, "importance": "must", "why": "The service is written in Go, at a level where the developer can work in the codebase with review."},
+      {"skill": "SQL", "concept": 0, "practice": 2, "importance": "must", "why": "Order data is queried and reported with plain SQL."},
+      {"skill": "Docker", "concept": 1, "practice": 2, "importance": "must", "why": "Services are built and run as containers. A platform team could cover this at first, so it is open to discussion."},
+      {"skill": "PostgreSQL", "concept": 1, "practice": 1, "importance": "nice", "why": "The production database is PostgreSQL; basic familiarity helps."}
+    ]
+  },
+  "profiles": [
+    {
+      "id": "avery", "name": "Avery Example", "years": 9, "weekly_hours": 6,
+      "background": "Backend developer, nine years of Java services. Has not written Go professionally.",
+      "evidence": [
+        {"skill": "Java", "aspect": "concept", "kind": "self_report", "level": 3},
+        {"skill": "Java", "aspect": "practice", "kind": "self_report", "level": 3},
+        {"skill": "SQL", "aspect": "practice", "kind": "self_report", "level": 2},
+        {"skill": "Docker", "aspect": "practice", "kind": "self_report", "level": 1}
+      ]
+    },
+    {
+      "id": "blake", "name": "Blake Example", "years": 7, "weekly_hours": 8,
+      "background": "Data and backend developer, seven years of Python. Passed an SQL practice check and finished a Docker exercise.",
+      "evidence": [
+        {"skill": "Python", "aspect": "concept", "kind": "self_report", "level": 3},
+        {"skill": "Python", "aspect": "practice", "kind": "self_report", "level": 3},
+        {"skill": "SQL", "aspect": "practice", "kind": "pass", "level": 2},
+        {"skill": "SQL", "aspect": "concept", "kind": "pass", "level": 2},
+        {"skill": "Docker", "aspect": "practice", "kind": "completion", "level": 1}
+      ]
+    },
+    {
+      "id": "casey", "name": "Casey Example", "years": 6, "weekly_hours": 4,
+      "background": "Java developer with container experience, part time. Passed a Docker check and worked through an introductory Go exercise.",
+      "evidence": [
+        {"skill": "Java", "aspect": "concept", "kind": "self_report", "level": 3},
+        {"skill": "Java", "aspect": "practice", "kind": "self_report", "level": 2},
+        {"skill": "Docker", "aspect": "practice", "kind": "pass", "level": 2},
+        {"skill": "Docker", "aspect": "concept", "kind": "pass", "level": 2},
+        {"skill": "Go", "aspect": "concept", "kind": "completion", "level": 1},
+        {"skill": "PostgreSQL", "aspect": "practice", "kind": "self_report", "level": 1}
+      ]
+    },
+    {
+      "id": "devon", "name": "Devon Example", "years": 2, "weekly_hours": 5,
+      "background": "Early-career Python developer. Little exposure to databases or containers.",
+      "evidence": [
+        {"skill": "Python", "aspect": "concept", "kind": "self_report", "level": 2},
+        {"skill": "Python", "aspect": "practice", "kind": "self_report", "level": 2}
+      ]
+    }
+  ]
+}

@@ -142,6 +142,18 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Agent's role:** implemented; the owner's brief defined the three alternatives and the framing.
 - **Commits:** see the M6 commit · **Looking back:** not reviewed yet.
 
+### D26. Product identity and scope freeze (day 4 · direction)
+- **Context and options:** the owner's brief names the public product StackRebase ("Prove what you know. Build what's missing.") and freezes features after M6.5. Options: rename the repository, module and settings now; or keep every technical name and apply the public name once, in M7.
+- **Choice and why:** the second. A rename now would touch the module path, settings and database file names for no scored benefit and could break the working build late. The brief is the owner's direction; it cites no research here, and none is claimed. Trade-off: the pages still say SkillCompiler until M7.
+- **Agent's role:** recorded the direction and the freeze; no renaming done.
+- **Commits:** see the M6.5 commit · **Looking back:** not reviewed yet.
+
+### D27. Client simulator as fixtures through the real engine, state in the address (day 4 · M6.5)
+- **Context and options:** show a client what preparation each developer would need. Options: client workspaces with stored briefs and consent; a second scoring model; one embedded brief and four invented developers run through the existing engine, with what-ifs held in the query string.
+- **Choice and why:** the third. No tables, no sign-in and no real profile can reach it; every figure is the engine's own, so there is nothing separate to defend or to drift (the demo figures are asserted in tests). Alphabetical order, no scores or rankings, a stated hypothesis and limits. Trade-off: it demonstrates an idea; it is not a client product, and one scenario is a narrow sample.
+- **Agent's role:** designed and built it; the owner's brief set the scope, the demo story and the wording limits.
+- **Commits:** see the M6.5 commit · **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

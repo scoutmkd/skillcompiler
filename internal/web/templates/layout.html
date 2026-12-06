@@ -12,7 +12,7 @@
   <header>
     <div class="wrap">
       <a class="brand" href="/">SkillCompiler</a>
-      <nav aria-label="Main"><a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Home</a></nav>
+      <nav aria-label="Main"><a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Developer workspace</a> <a href="/simulator" {{if eq .Nav "simulator"}}aria-current="page"{{end}}>Client simulator</a></nav>
       {{if .Mode.Fault}}
         <span class="mode danger">Fault injection: {{.Mode.Fault}}</span>
       {{else if .Mode.Live}}

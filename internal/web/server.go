@@ -19,6 +19,7 @@ import (
 	"github.com/scoutmkd/skillcompiler/internal/app"
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 	"github.com/scoutmkd/skillcompiler/internal/llm"
+	"github.com/scoutmkd/skillcompiler/internal/simulate"
 	"github.com/scoutmkd/skillcompiler/internal/store"
 	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
 )
@@ -100,6 +101,7 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /goals/{id}/path", s.recalculate)
 	mux.HandleFunc("POST /goals/{id}/path/complete", s.completeStep)
 	mux.HandleFunc("POST /goals/{id}/path/undo", s.undoCompletion)
+	mux.HandleFunc("GET /simulator", s.showSimulator)
 	mux.HandleFunc("GET /goals/{id}/deadline", s.showDeadline)
 	mux.HandleFunc("POST /goals/{id}/deadline", s.setDeadline)
 	mux.HandleFunc("GET /goals/{id}/assess", s.showAssessment)
@@ -168,6 +170,9 @@ type page struct {
 
 	// Deadline page.
 	Deadline app.DeadlineView
+
+	// Client simulator page.
+	Sim simulate.Result
 
 	// Assessment pages.
 	Assess app.AssessmentView
@@ -784,4 +789,23 @@ func (s *Server) setDeadline(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/deadline", http.StatusSeeOther)
 	}
+}
+
+// showSimulator renders the fictional client scenario. The requirement changes
+// travel in the address (relax=...), so nothing is stored and a page can be
+// reloaded or shared exactly as it was.
+func (s *Server) showSimulator(w http.ResponseWriter, r *http.Request) {
+	res, err := s.svc.Simulate(r.URL.Query()["relax"])
+	var inputErr *app.InputError
+	if errors.As(err, &inputErr) {
+		if res, err = s.svc.Simulate(nil); err == nil {
+			s.render(w, http.StatusUnprocessableEntity, "simulator", page{Title: "Client simulator", Nav: "simulator", Sim: res, Error: inputErr.Message})
+			return
+		}
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, http.StatusOK, "simulator", page{Title: "Client simulator", Nav: "simulator", Sim: res})
 }
