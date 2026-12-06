@@ -134,25 +134,25 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the path already has minutes per step. Options: store a duration per goal; compute a date forecast; project the saved path against calendar capacity with a labelled range. Range options: a statistical model; per-skill ranges; one convention.
 - **Choice and why:** capacity = whole days x weekly/7, rounded down, from a caller-supplied today (no clock in the domain); the deadline is a nullable goal column (schema 5, additive, tested from a schema-4 file); the range is 75% / 150% of learning estimates (checks unscaled), configurable, called illustrative; four cautious labels, no readiness wording; numbers only for a current saved path. Trade-off: honest but coarse, and the range does not cover failed checks.
 - **Agent's role:** designed and wrote the code and tests; the owner's brief set the labels and constraints.
-- **Commits:** see the M6 commit · **Looking back:** not reviewed yet.
+- **Commits:** 1decaf3 · **Looking back:** not reviewed yet.
 
 ### D25. Deadline Unblocker by recomputation, never combined (day 4 · M6)
 - **Context and options:** when the work does not fit. Options: an LLM suggests fixes; subtract a requirement's minutes; rerun the planner with one requirement made desirable, plus arithmetic for time and dates.
 - **Choice and why:** the last, deterministic. Subtraction would miss shared prerequisites and alternative groups, so each hypothetical rebuilds the plan (a group moves as one unit). Single changes only; stated plainly when none helps; shown as simulated scenarios for requirement owners, with real changes only through confirmation. Weekly time is rounded up to 30 minutes. Trade-off: no combinations.
 - **Agent's role:** implemented; the owner's brief defined the three alternatives and the framing.
-- **Commits:** see the M6 commit · **Looking back:** not reviewed yet.
+- **Commits:** 1decaf3 · **Looking back:** not reviewed yet.
 
 ### D26. Product identity and scope freeze (day 4 · direction)
 - **Context and options:** the owner's brief names the public product StackRebase ("Prove what you know. Build what's missing.") and freezes features after M6.5. Options: rename the repository, module and settings now; or keep every technical name and apply the public name once, in M7.
 - **Choice and why:** the second. A rename now would touch the module path, settings and database file names for no scored benefit and could break the working build late. The brief is the owner's direction; it cites no research here, and none is claimed. Trade-off: the pages still say SkillCompiler until M7.
 - **Agent's role:** recorded the direction and the freeze; no renaming done.
-- **Commits:** see the M6.5 commit · **Looking back:** not reviewed yet.
+- **Commits:** 74465c4 · **Looking back:** not reviewed yet.
 
 ### D27. Client simulator as fixtures through the real engine, state in the address (day 4 · M6.5)
 - **Context and options:** show a client what preparation each developer would need. Options: client workspaces with stored briefs and consent; a second scoring model; one embedded brief and four invented developers run through the existing engine, with what-ifs held in the query string.
 - **Choice and why:** the third. No tables, no sign-in and no real profile can reach it; every figure is the engine's own, so there is nothing separate to defend or to drift (the demo figures are asserted in tests). Alphabetical order, no scores or rankings, a stated hypothesis and limits. Trade-off: it demonstrates an idea; it is not a client product, and one scenario is a narrow sample.
 - **Agent's role:** designed and built it; the owner's brief set the scope, the demo story and the wording limits.
-- **Commits:** see the M6.5 commit · **Looking back:** not reviewed yet.
+- **Commits:** 74465c4 · **Looking back:** not reviewed yet.
 
 ## Anything else
 
