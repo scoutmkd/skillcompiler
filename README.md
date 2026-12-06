@@ -1,7 +1,13 @@
-# SkillCompiler
+# StackRebase
 
-Turn your existing experience into readiness for your next professional
-opportunity.
+**Prove what you know. Build what's missing.**
+
+An evidence-driven stack readiness compiler connecting developer competencies
+with real project requirements and deadline-aware preparation plans.
+
+StackRebase is the public name. The code keeps its working name, SkillCompiler:
+the Go module, packages, `SKILLCOMPILER_*` settings and the database file are
+unchanged. No trademark clearance has been done for the name.
 
 Say what you know, state a goal (a job description, a client project, a target
 stack or a career objective), review and confirm what it asks for, and see how
@@ -14,20 +20,23 @@ C compiler) · Groq `openai/gpt-oss-120b` (free tier, optional)
 
 ## State
 
-Milestones 1 to 6.5 of the plan are built; features are frozen. See
-[docs/STATUS.md](docs/STATUS.md) and the demonstration in [docs/DEMO.md](docs/DEMO.md).
+Milestones 1 to 7 are built and features are frozen: profiles and evidence,
+requirement review, gaps, the learning path, keyed and AI-assisted assessments,
+deadline planning with the Deadline Unblocker, and the Client Bridgeability
+Simulator. See [docs/STATUS.md](docs/STATUS.md) for verification results and
+known limitations, and [docs/DEMO.md](docs/DEMO.md) for a reproducible
+demonstration.
 
-| Works now | Not built yet |
+| What it does | Where |
 |---|---|
-| Profiles: headline, experience, weekly time, claimed skills | Browser acceptance and visual refinement |
-| Separate concept and practice levels; append-only evidence | Public naming and submission polish |
-| Save a goal, extract requirements, review, correct and confirm them | |
-| Skill gaps with a reason per requirement, alternatives ("Java or Go") | |
-| Ordered learning path, completion, undo, what changed and why | |
-| Keyed and AI-assisted written assessments that recompile the path | |
-| Deadline planning, an illustrative effort range and the Deadline Unblocker | |
-| Client simulator: fictional developers against one fictional project brief | |
-| Labelled fallback without a key; visible, handled model failures | |
+| Profiles: headline, experience, weekly time, claimed skills with separate concept and practice levels | Developer workspace |
+| Append-only evidence: claimed, assessed and completed kept apart | Profile page |
+| Goal text in, requirements proposed (AI or labelled keyword fallback), reviewed, corrected and confirmed by you | Requirements |
+| Skill gaps with a reason per requirement, alternatives ("Java or Go"), related-knowledge credit | Skill gaps |
+| Ordered learning path with prerequisites, reasons and estimates; completion and undo; a diff after every change | Learning path |
+| Keyed and AI-assisted written checks that recompile the path | Checks |
+| Deadline projection, an illustrative effort range and three hypothetical adjustments | Deadline |
+| One fictional brief and four fictional developers through the same engine | Client Bridgeability Simulator |
 
 ## Run it
 
@@ -37,7 +46,8 @@ Requires Go 1.27 or newer. No key, database server or C compiler is needed.
 
 Open <http://127.0.0.1:8080>, create a profile, add what you know, then add an
 opportunity from the profile page. Review and confirm its requirements, look at
-the skill gaps, then compile the learning path. Data is saved in `skillcompiler.db` in the current
+the skill gaps, then compile the learning path. The simulator is at
+<http://127.0.0.1:8080/simulator> and uses only synthetic data. Data is saved in `skillcompiler.db` in the current
 folder; delete that file to start again. Stop with Ctrl+C.
 
 Without a key the app uses keyword matching and says so on every page. It cannot
@@ -48,9 +58,11 @@ understand "not required" or "Java or Go", so it marks every item unconfirmed.
 Create a free Groq API key and set it in the shell that runs the app, in a way
 that keeps it out of your shell history.
 
-PowerShell:
+PowerShell (the key is not shown while you type):
 
-    $env:GROQ_API_KEY = Read-Host "Groq API key"
+    $key = Read-Host "Groq API key" -AsSecureString
+    $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+    Remove-Variable key
 
 bash:
 

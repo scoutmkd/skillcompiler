@@ -7,7 +7,7 @@
     "requirements": [
       {"skill": "Go", "concept": 2, "practice": 2, "importance": "must", "why": "The service is written in Go, at a level where the developer can work in the codebase with review."},
       {"skill": "SQL", "concept": 0, "practice": 2, "importance": "must", "why": "Order data is queried and reported with plain SQL."},
-      {"skill": "Docker", "concept": 1, "practice": 2, "importance": "must", "why": "Services are built and run as containers. A platform team could cover this at first, so it is open to discussion."},
+      {"skill": "Docker", "concept": 1, "practice": 2, "importance": "must", "negotiable": true, "why": "Services are built and run as containers. A platform team could cover this at first, so it is open to discussion."},
       {"skill": "PostgreSQL", "concept": 1, "practice": 1, "importance": "nice", "why": "The production database is PostgreSQL; basic familiarity helps."}
     ]
   },

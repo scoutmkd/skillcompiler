@@ -1,22 +1,41 @@
 {{define "content"}}
-<h1>Get ready for your next opportunity</h1>
-<p class="lead">Describe where you want to go, say what you know, and see what is still missing. Everything is explained and you stay in control.</p>
-
-<section class="card">
-  <h2>Profiles</h2>
-  {{if .Profiles}}
-    <ul class="plain">
-      {{range .Profiles}}<li><a href="/profiles/{{.ID}}">{{.Name}}</a>{{if .Headline}} <span class="hint">{{.Headline}}</span>{{end}}</li>{{end}}
-    </ul>
-  {{else}}
-    <p>Start by creating your profile: what you do, how much time you have, and what you already know.</p>
-  {{end}}
-  <p><a class="button" href="/profiles/new">Create a profile</a></p>
+<section class="hero" aria-labelledby="hero-heading">
+  <p class="eyebrow">Evidence-driven stack readiness compiler</p>
+  <h1 id="hero-heading">{{template "mark"}}StackRebase</h1>
+  <p class="tagline">Prove what you know. Build what's missing.</p>
+  <p class="lead">StackRebase connects a developer's competencies with a real project's requirements and compiles a deadline-aware preparation plan. Every step says why it is there, and every claim is kept apart from what an assessment has shown.</p>
+  <ol class="pipeline" aria-label="How it works">
+    <li><strong>Project specification</strong><span>Paste a job, project or stack. Requirements are proposed, then you review and confirm them.</span></li>
+    <li><strong>Evidence</strong><span>Claims, completed learning and assessment results, kept apart. Only a passed check counts as support.</span></li>
+    <li><strong>Compiled learning path</strong><span>An ordered path that recompiles when the evidence changes, with a diff of what changed and why.</span></li>
+  </ol>
 </section>
 
-<section>
-  <h2>Opportunities</h2>
+<div class="entry">
+  <section class="card" aria-labelledby="ws-heading">
+    <h2 id="ws-heading">Developer workspace</h2>
+    {{if .Profiles}}
+      <p class="hint">Profiles on this computer:</p>
+      <ul class="plain">
+        {{range .Profiles}}<li><a href="/profiles/{{.ID}}">{{.Name}}</a>{{if .Headline}} <span class="hint">{{.Headline}}</span>{{end}}</li>{{end}}
+      </ul>
+    {{else}}
+      <p>Start by creating your profile: what you do, how much time you have each week, and what you already know.</p>
+    {{end}}
+    <p><a class="button" href="/profiles/new">Create a profile</a></p>
+  </section>
+  <section class="card" aria-labelledby="sim-heading">
+    <h2 id="sim-heading">Client Bridgeability Simulator</h2>
+    <p>One fictional project brief and four fictional developers, run through the same engine, to explore what preparation each would need before a project start.</p>
+    <p class="hint"><strong>Synthetic data only.</strong> Nothing in it is a real person or a real assessment, and nothing from your workspace is used.</p>
+    <p><a class="button secondary" href="/simulator">Open the simulator</a></p>
+  </section>
+</div>
+
+<section aria-labelledby="opps-heading">
+  <h2 id="opps-heading">Opportunities</h2>
   {{if .Goals}}
+    <div class="card">
     <ul class="goals">
       {{range .Goals}}
       <li>
@@ -26,8 +45,9 @@
       </li>
       {{end}}
     </ul>
+    </div>
   {{else}}
-    <p class="hint">Nothing saved yet. {{if .Profiles}}Open a profile to add an opportunity.{{end}}</p>
+    <p class="hint">Nothing saved yet. {{if .Profiles}}Open a profile to add an opportunity.{{else}}Create a profile first, then add an opportunity from it.{{end}}</p>
   {{end}}
 </section>
 {{end}}

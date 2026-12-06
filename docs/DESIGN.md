@@ -253,6 +253,21 @@ developer), not to rate people.
   or hiring recommendation; profiles are listed alphabetically. No workspaces,
   sign-in, consent flow or second extraction pipeline.
 
+## Interface and identity
+The public name is StackRebase ("Prove what you know. Build what's missing.");
+the code keeps the working name SkillCompiler (D31). Pages are server-rendered
+with one stylesheet and a few lines of optional script; there are no external
+fonts, icons or services, so the app works offline. System fonts with monospace
+for figures, codes and versions; neutral surfaces and four semantic colours
+(supported, attention, gap, information), always paired with a word, a sign or a
+label so that colour is never the only signal. The workflow is a numbered
+stepper (profile, requirements, gaps, path and checks, deadline). The path is a
+numbered sequence with the next action first and details behind disclosure
+controls; every change list is a diff with +, −, ~ and = signs, the kind in words
+and the engine's own minutes before and after. Deadline and simulator pages lead
+with three figures: capacity, the mandatory range and the shortfall or spare
+time. Focus is always visible, including on date fields (D32).
+
 ## LLM
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
 JSON schema (all fields required, no extra properties, no numeric limits), then

@@ -1,0 +1,20 @@
+{{define "mark"}}<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="6" fill="#3a4bd1"/><rect x="7" y="19" width="18" height="4" rx="1" fill="#fff" opacity=".55"/><rect x="7" y="13" width="18" height="4" rx="1" fill="#fff" opacity=".8"/><rect x="11" y="7" width="14" height="4" rx="1" fill="#fff"/><path d="M8 6.5v5.5h2.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{{end}}
+
+{{/* changes renders a list of learning.Change the way a version-control diff
+     does: a sign, the kind in words (never colour alone), the step, and the
+     program's reason. The figures are the engine's own. */}}
+{{define "changes"}}
+<ul class="diff">
+  {{range .}}
+  <li class="{{.Kind}}">
+    <span class="sign" aria-hidden="true">{{changeSign .Kind}}</span>
+    <span class="what">
+      <span class="tag change-{{.Kind}}">{{changeLabel .Kind}}</span>
+      <strong>{{.Name}}</strong> <span class="hint">({{aspectLabel .Aspect}})</span>
+      {{if or .OldMinutes .NewMinutes}}<span class="mins">{{estimate .OldMinutes}} → {{estimate .NewMinutes}}</span>{{end}}
+      <span class="why">{{.Text}}</span>
+    </span>
+  </li>
+  {{end}}
+</ul>
+{{end}}

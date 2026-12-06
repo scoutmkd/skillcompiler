@@ -67,7 +67,7 @@ func New(svc *app.Service, mode Mode, extraHosts []string, log *slog.Logger) (*S
 	}
 	for _, name := range []string{"home", "goal", "gaps", "path", "assess", "result", "deadline", "simulator", "profile", "profile_form", "error"} {
 		t, err := template.New("layout.html").Funcs(templateFuncs()).
-			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
+			ParseFS(files, "templates/layout.html", "templates/partials.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("parse %s page: %w", name, err)
 		}

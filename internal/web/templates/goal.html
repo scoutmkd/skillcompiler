@@ -1,7 +1,8 @@
 {{define "content"}}
 {{$goal := .View.Goal}}
+<p class="eyebrow">Requirements review</p>
 <h1>{{$goal.Title}}</h1>
-<p class="hint">Step 1 of 3: review what this opportunity asks for. For <a href="/profiles/{{.View.Profile.ID}}">{{.View.Profile.Name}}</a>.</p>
+<p class="hint">Review what this opportunity asks for, correct it, then confirm. Nothing is compared with your profile until you confirm.</p>
 
 {{if eq $goal.Source "live"}}
   <p class="alert ok"><strong>Live AI proposal.</strong> The AI only proposes. Check each item: a quote shows the words are in your text, not that they support the requirement.</p>
@@ -19,12 +20,14 @@
 {{end}}
 
 <details class="card">
-  <summary>Your description</summary>
+  <summary>Your description (the source of every quote)</summary>
   <pre>{{$goal.Text}}</pre>
 </details>
 
 <h2>Requirements</h2>
+<p class="legend" aria-label="What the labels mean"><span class="tag importance-must">Required</span> <span class="tag importance-nice">Nice to have</span> <span class="tag importance-unconfirmed">Unconfirmed</span> <span class="tag importance-not_required">Not required</span> <span class="tag">alternative group n</span></p>
 <p class="hint">Alternative groups: items with the same group number are alternatives (for example "Java or Go"). Knowing one is enough.</p>
+{{if .View.Groups}}<ul class="plain">{{range $n, $names := .View.Groups}}<li><span class="tag">group {{$n}}</span> {{range $i, $m := $names}}{{if $i}} or {{end}}{{$m}}{{end}}</li>{{end}}</ul>{{end}}
 {{range .View.MixedGroups}}<p class="alert warn" role="status">Group {{.}} mixes required and nice-to-have alternatives. The group is treated as required: one of its members must be learnt or shown, whichever you choose.</p>{{end}}
 {{if not .View.Requirements}}<p class="hint">No requirements yet. Add one below.</p>{{end}}
 
@@ -106,7 +109,7 @@
   </form>
 </section>
 
-<section class="card" id="confirm">
+<section class="card next" id="confirm">
   <h2>Confirm requirements</h2>
   {{if .View.Blocker}}
     <p class="alert warn" role="status">{{.View.Blocker}} Set the importance of each item above, then confirm.</p>
@@ -115,7 +118,7 @@
   {{else if $goal.Confirmed}}
     <p class="alert ok" role="status">Confirmed. <a href="/goals/{{$goal.ID}}/gaps">See your skill gaps</a>.</p>
   {{else}}
-    <p>When the list above matches what you want to be measured against, confirm it. Only required and nice-to-have items will be used; not-required items are ignored.</p>
+    <p>When the list above matches what you want to be measured against, confirm it. Only required and nice-to-have items will be used; not-required items are ignored. Confirming is your decision: the AI's proposal never becomes a requirement by itself.</p>
   {{end}}
   {{if and (not .View.Blocker) $goal.NeedsConfirmation}}
   <form method="post" action="/goals/{{$goal.ID}}/confirm">

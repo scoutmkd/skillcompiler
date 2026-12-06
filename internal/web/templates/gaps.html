@@ -1,7 +1,9 @@
 {{define "content"}}
 {{$goal := .Gaps.Goal}}
-<h1>Skill gaps: {{$goal.Title}}</h1>
-<p class="hint">Step 2 of 3: your claimed and assessed knowledge compared with the confirmed requirements. There is no overall score: each requirement shows its own status and why.</p>
+<p class="eyebrow">Skill gaps</p>
+<h1>{{$goal.Title}}</h1>
+<p class="hint">Your claimed and assessed knowledge compared with the confirmed requirements. There is no overall score: each requirement shows its own status and why.</p>
+<p class="legend" aria-label="Status labels"><span class="tag status-supported">Supported by assessment</span> <span class="tag status-self_reported">Self-reported, not assessed</span> <span class="tag status-completed">Learning completed, not assessed</span> <span class="tag status-transferable">Related knowledge, needs learning</span> <span class="tag status-inconclusive">Inconclusive check</span> <span class="tag status-conflicting">Conflicting evidence</span> <span class="tag status-missing">Missing</span></p>
 
 {{if not .Gaps.Ready}}
   <p class="alert warn" role="status">Confirm the requirements first, so nothing the AI merely proposed is treated as required.</p>

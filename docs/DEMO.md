@@ -1,4 +1,4 @@
-# Demonstration scenario
+# StackRebase: demonstration scenario
 
 A coherent, reproducible story for the final demonstration. Everything in it is
 fictional. Every figure below comes from the engine and is asserted by a test
@@ -48,7 +48,7 @@ What the differences come from, all visible on the page:
   against 9 h for Devon) but is not an assessment, so it is labelled as such.
 - **Passed check.** Casey's Docker check removes the Docker work entirely.
 
-**Requirement sensitivity** (links on the brief table; hypothetical, nothing saved).
+**Requirement sensitivity** (the "Requirement sensitivity" panel under the brief; hypothetical, nothing saved).
 The story is Docker: the client's own note says a platform team could cover it at
 first, so it is genuinely open to discussion.
 
@@ -88,5 +88,5 @@ dates below in brackets apply.
 | 5 | Move the deadline to today + 35 days (2027-01-18): 1500 min | Baseline 460 spare, upper 50 short: "May fit — estimation uncertainty remains" |
 
 Nothing in either part claims anyone is ready, ranks anyone, or shows that
-learning effort predicts hiring outcomes. Browser acceptance of these pages is
-still outstanding (see STATUS).
+learning effort predicts hiring outcomes. Both parts were walked through in headless
+Chrome by script (see STATUS, browser acceptance); a person still needs to do it once.

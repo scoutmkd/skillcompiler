@@ -56,6 +56,7 @@ type BriefReq struct {
 	Importance string `json:"importance"`
 	AltGroup   int    `json:"alt_group"`
 	Why        string `json:"why"`
+	Negotiable bool   `json:"negotiable"` // the client's own note says it is open to discussion
 }
 
 // Profile is a fictional developer.
@@ -111,6 +112,7 @@ type Requirement struct {
 	Why        string
 	Changeable bool // a mandatory unit the simulation can make desirable
 	Relaxed    bool // currently made desirable in the simulation
+	Negotiable bool // the client marked it open to discussion; others are neutral arithmetic only
 }
 
 // Competence is one thing a profile's evidence says, with where it comes from.
@@ -180,10 +182,10 @@ func Run(eng Engine, fx Fixtures, relax []string) (Result, error) {
 	changed := learning.Relax(reqs, relax...)
 
 	res := Result{Fixtures: fx, Relaxed: relax, Limits: Limits}
-	why := map[taxonomy.ID]string{}
+	why := map[taxonomy.ID]BriefReq{}
 	for _, br := range fx.Brief.Requirements {
 		if sk, ok := eng.Tax.Resolve(br.Skill); ok {
-			why[sk.ID] = br.Why
+			why[sk.ID] = br
 		}
 	}
 	// A member of an alternative group changes with its whole group (review R10).
@@ -192,7 +194,7 @@ func Run(eng Engine, fx Fixtures, relax []string) (Result, error) {
 		known[u.Key] = true
 	}
 	for _, r := range reqs {
-		row := Requirement{Name: r.Name, Concept: r.Concept, Practice: r.Practice, Importance: r.Importance, Why: why[r.Skill]}
+		row := Requirement{Name: r.Name, Concept: r.Concept, Practice: r.Practice, Importance: r.Importance, Why: why[r.Skill].Why, Negotiable: why[r.Skill].Negotiable}
 		k := "req:" + string(r.Skill)
 		if g := fmt.Sprintf("group:%d", r.AltGroup); r.AltGroup > 0 && known[g] {
 			k = g

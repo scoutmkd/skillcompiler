@@ -351,9 +351,9 @@ func (pr *Projection) schedule(steps []Step) {
 
 func notReached(s Step, skipped map[string]bool, cum, capacity int) string {
 	var waits []string
-	for _, need := range s.Needs() {
-		if skipped[need] {
-			waits = append(waits, need)
+	for _, p := range s.Prereqs {
+		if p.StepID != "" && skipped[p.StepID] {
+			waits = append(waits, fmt.Sprintf("%s at level %d", p.Name, int(p.Level)))
 		}
 	}
 	switch {

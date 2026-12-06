@@ -1,7 +1,8 @@
 {{define "content"}}
 {{$r := .Result}}
 {{$a := $r.Attempt}}
-<h1>Assessment result: {{$a.Name}}</h1>
+<p class="eyebrow">Assessment result</p>
+<h1>{{$a.Name}}</h1>
 <p class="hint">{{aspectLabel $a.Aspect}} aspect, level {{levelNum $a.Level}} ({{levelLabel $a.Level}}). {{if $r.Title}}{{$r.Title}}. {{end}}Opportunity: {{$r.Goal.Title}}.</p>
 
 {{if and $r.Written (eq $a.Outcome "unscored")}}
@@ -25,13 +26,13 @@
   <pre class="answer">{{$r.Answer}}</pre>
 </section>
 {{else}}
-<section class="card" aria-labelledby="outcome-heading">
-  <h2 id="outcome-heading">Result</h2>
+<section class="card outcome {{$a.Outcome}}" aria-labelledby="outcome-heading">
+  <h2 id="outcome-heading" class="sr">Result</h2>
   <p class="head">
-    <strong>{{$r.Statement.Headline}}</strong>
-    <span class="tag {{if eq $a.Outcome "pass"}}status-supported{{end}}">{{outcomeLabel $a.Outcome}}</span>
+    <span class="tag {{if eq $a.Outcome "pass"}}status-supported{{else if eq $a.Outcome "fail"}}status-gap{{else}}status-inconclusive{{end}}">{{outcomeLabel $a.Outcome}}</span>
     <span class="tag">{{if $a.Counted}}counted as evidence{{else}}repeat: recorded, not counted{{end}}</span>
   </p>
+  <p class="headline">{{$r.Statement.Headline}}</p>
   <p><strong>What this shows.</strong> {{$r.Statement.Shows}}</p>
   <p><strong>What remains uncertain.</strong> {{$r.Statement.Uncertain}}</p>
   <p class="hint"><strong>What kind of evidence this is.</strong> {{$r.Statement.Limit}} {{if $r.Written}}An AI model read the answer; the result was derived by the program's fixed rule from the points below.{{else}}Scored by a fixed rule (3 of 3 passes, 2 is inconclusive, 0 or 1 fails), not by AI.{{end}}</p>
@@ -51,10 +52,9 @@
   {{if $r.PathSaved}}
     {{if $r.Changed}}
       <p>Your path is now version {{$r.Seq}}. {{if $r.AlsoRecalced}}Other changes to your profile or requirements that were still waiting were applied first, as their own version, so the list below shows only what this assessment did.{{end}}</p>
-      <ul class="changes">
-        {{range $r.Changes}}<li><span class="tag change-{{.Kind}}">{{changeLabel .Kind}}</span> <strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}). {{.Text}}</li>{{end}}
-      </ul>
-      <p><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
+      <p class="delta" aria-label="Estimated time before and after"><span>{{estimate $r.MinutesBefore}}</span><span class="arrow">→</span><span>{{estimate $r.MinutesAfter}}</span><span class="hint">({{minutesDelta $r.MinutesBefore $r.MinutesAfter}})</span></p>
+      {{template "changes" $r.Changes}}
+      <p class="hint"><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
     {{else}}
       <p>This result did not change your path.{{if $r.PathNote}} {{$r.PathNote}}{{end}}</p>
     {{end}}

@@ -1,8 +1,14 @@
 {{define "content"}}
 {{$r := .Sim}}
 {{$b := $r.Fixtures.Brief}}
+<p class="eyebrow">Client Bridgeability Simulator</p>
 <h1>Client simulator: preparation scenarios</h1>
-<p class="alert warn" role="note"><strong>Fictional demonstration.</strong> The client, the project and every developer below are invented, and the assessment results are synthetic fixtures, not real checks. Nothing here uses or changes your own profile or saved data.</p>
+<div class="alert warn sim-banner" role="note">
+  <span><strong>Fictional demonstration.</strong> Synthetic data only.</span>
+  <span>Simulated date: <span class="mono">{{$r.Fixtures.AsOf}}</span> (fixed)</span>
+  <span>Project start: <span class="mono">{{$b.Start}}</span></span>
+</div>
+<p class="hint">The client, the project and every developer below are invented, and the assessment results are synthetic fixtures, not real checks. Nothing here uses or changes your own profile or saved data.</p>
 <p class="hint">Hypothesis to test, not a finding: a client may judge a project start more realistically if it can see, for each developer, what preparation would remain and how it compares with the time before the start. This is not an integration with any hiring platform and no platform endorses it. Nothing here shows that learning effort predicts how someone performs in a role.</p>
 
 <section class="card" aria-labelledby="brief-heading">
@@ -10,38 +16,96 @@
   <p>{{$b.Client}}. Project start: <strong>{{$b.Start}}</strong>. Simulated date: {{$r.Fixtures.AsOf}} (fixed so results are reproducible).</p>
   <div class="scroll"><table class="criteria">
     <caption class="hint">The brief as the client wrote it. It is never changed by this page.</caption>
-    <thead><tr><th scope="col">Requirement</th><th scope="col">Level needed</th><th scope="col">Importance</th><th scope="col">Why the client asks</th><th scope="col">What if</th></tr></thead>
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Level needed</th><th scope="col">Importance</th><th scope="col">Why the client asks</th></tr></thead>
     <tbody>
     {{range $r.Requirements}}
       <tr>
         <th scope="row">{{.Name}}</th>
         <td>{{if .Concept}}concept {{.Concept | levelLabel}}{{end}}{{if and .Concept .Practice}}, {{end}}{{if .Practice}}practice {{.Practice | levelLabel}}{{end}}</td>
-        <td>{{importanceLabel .Importance}}{{if .Relaxed}} <span class="tag">hypothetically desirable</span>{{end}}</td>
+        <td><span class="tag {{if eq .Importance "must"}}importance-must{{end}}">{{importanceLabel .Importance}}</span>{{if .Negotiable}} <span class="tag negotiable">open to discussion</span>{{end}}{{if .Relaxed}} <span class="tag change-changed">hypothetically desirable</span>{{end}}</td>
         <td>{{.Why}}</td>
-        <td>{{if .Changeable}}{{if .Relaxed}}<a href="{{toggle $r.Relaxed .Key}}">Restore as mandatory</a>{{else}}<a href="{{toggle $r.Relaxed .Key}}">See it as desirable (hypothetical)</a>{{end}}{{else}}<span class="hint">no change offered</span>{{end}}</td>
       </tr>
     {{end}}
     </tbody>
   </table></div>
+</section>
+
+<section class="card" aria-labelledby="sens-heading">
+  <h2 id="sens-heading">Requirement sensitivity</h2>
   {{if $r.Relaxed}}
-  <p class="alert warn" role="status"><strong>Hypothetical view.</strong> The requirements above marked as desirable are a what-if for discussion. The brief itself is unchanged and nothing was saved. <a href="/simulator">Reset to the original brief</a></p>
+  <p class="alert warn" role="status"><strong>Hypothetical view.</strong> The requirements marked as desirable are a what-if for discussion. The brief itself is unchanged and nothing was saved. <a href="/simulator">Reset to the original brief</a></p>
   {{else}}
-  <p class="hint">Requirements can be seen as desirable instead of mandatory to compare preparation effort. That only recomputes the figures below; deciding about a requirement belongs to the client.</p>
+  <p>See how preparation would change if a mandatory requirement were desirable instead. Every developer is recomputed with the same engine; deciding about a requirement belongs to the client.</p>
   {{end}}
+  <ul class="plain">
+  {{range $r.Requirements}}{{if and .Changeable .Negotiable}}
+    <li><strong>{{.Name}}</strong> <span class="tag negotiable">open to discussion</span>
+      {{if .Relaxed}}<a href="{{toggle $r.Relaxed .Key}}">Restore as mandatory</a>{{else}}<a class="button secondary" href="{{toggle $r.Relaxed .Key}}">See it as desirable (hypothetical)</a>{{end}}</li>
+  {{end}}{{end}}
+  </ul>
+  <details class="more" {{range $r.Requirements}}{{if and .Relaxed (not .Negotiable)}}open{{end}}{{end}}>
+    <summary>Neutral arithmetic for the other mandatory requirements</summary>
+    <p class="hint">These are calculations only, not proposals. Removing a core requirement, such as Go from a Go project, is not a reasonable way to save preparation time.</p>
+    <ul class="plain">
+    {{range $r.Requirements}}{{if and .Changeable (not .Negotiable)}}
+      <li>{{.Name}}: {{if .Relaxed}}<a href="{{toggle $r.Relaxed .Key}}">Restore as mandatory</a>{{else}}<a href="{{toggle $r.Relaxed .Key}}">See it as desirable (hypothetical)</a>{{end}}</li>
+    {{end}}{{end}}
+    </ul>
+  </details>
+</section>
+
+<section aria-labelledby="cmp-heading">
+  <h2 id="cmp-heading">Comparison (in alphabetical order)</h2>
+  <p class="hint">Preparation scenarios for people to review together. They are not scores, rankings or recommendations about anyone.</p>
+  <div class="scroll"><table class="criteria">
+    <thead><tr><th scope="col">Developer</th><th scope="col" class="num">Hours a week</th><th scope="col" class="num">Time before start</th><th scope="col" class="num">Mandatory (lower – upper)</th><th scope="col">Baseline against time</th><th scope="col">Estimate label</th>{{if $r.Relaxed}}<th scope="col">With the change (hypothetical)</th>{{end}}</tr></thead>
+    <tbody>
+    {{range $r.Cards}}{{$p := .Before}}
+      <tr>
+        <th scope="row"><a href="#dev-{{.Profile.ID}}">{{.Profile.Name}}</a></th>
+        <td class="num">{{.Profile.WeeklyHours}}</td>
+        <td class="num">{{mins $p.Capacity.Minutes}}</td>
+        <td class="num">{{mins $p.Mandatory.Low}} – {{mins $p.Mandatory.High}}</td>
+        <td>{{margin $p.Margin.Base}}</td>
+        <td><span class="verdict {{verdictClass $p.Label}}">{{$p.Label}}</span></td>
+        {{with .After}}<td>{{margin .Margin.Base}}; <span class="verdict {{verdictClass .Label}}">{{.Label}}</span></td>{{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
 </section>
 
 <h2>Developers (in alphabetical order)</h2>
-<p class="hint">Preparation scenarios for people to review together. They are not scores, rankings or recommendations about anyone.</p>
+<div class="devs">
 {{range $r.Cards}}
 {{$p := .Before}}
 <section class="card" aria-labelledby="dev-{{.Profile.ID}}">
   <h3 id="dev-{{.Profile.ID}}">{{.Profile.Name}} <span class="tag">fictional</span></h3>
   <p>{{.Profile.Background}} {{.Profile.Years}} years of experience; {{.Profile.WeeklyHours}} hours a week for learning.</p>
 
-  <h4>What the evidence says</h4>
-  <ul class="plain">
-  {{range .Competencies}}<li>{{.Name}}, {{aspectLabel .Aspect}} level {{int .Level}}: {{.Basis}}</li>{{else}}<li>No evidence recorded.</li>{{end}}
-  </ul>
+  {{with .After}}
+  <div class="alert info" role="status">
+    <p class="head"><strong>If the changed requirements applied (hypothetical)</strong> <span class="tag">simulated</span></p>
+    <p class="delta"><span>{{mins $p.Mandatory.Base}}</span><span class="arrow">→</span><span>{{mins .Mandatory.Base}}</span><span class="hint">mandatory, baseline</span></p>
+    <p>{{if lt .Mandatory.Base $p.Mandatory.Base}}{{mins (sub $p.Mandatory.Base .Mandatory.Base)}} less.{{else}}No change for this developer.{{end}}
+      Against the time before the start: {{margin $p.Margin.Base}} → {{margin .Margin.Base}} at the baseline, {{margin $p.Margin.High}} → {{margin .Margin.High}} at the upper estimate.
+      Label: {{$p.Label}} → <strong>{{.Label}}</strong>.</p>
+  </div>
+  {{end}}
+
+  <h4>Preparation against the time before the start</h4>
+  <p class="head" role="status"><span class="verdict {{verdictClass $p.Label}}">{{$p.Label}}</span></p>
+  <p>{{$p.Capacity.Days}} day(s) from the simulated date to the start. At {{mins $p.Capacity.WeeklyMinutes}} a week that gives <strong>{{mins $p.Capacity.Minutes}}</strong> of learning time.</p>
+  <div class="scroll"><table class="criteria">
+    <caption class="hint">Estimated time. Lower and upper are an illustrative range, not a statistical interval or a worst case.</caption>
+    <thead><tr><th scope="col">Work</th><th scope="col" class="num">Lower</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Upper</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Mandatory</th><td class="num">{{mins $p.Mandatory.Low}}</td><td class="num">{{mins $p.Mandatory.Base}}</td><td class="num">{{mins $p.Mandatory.High}}</td></tr>
+      <tr><th scope="row">Desirable (could wait)</th><td class="num">{{mins $p.Desirable.Low}}</td><td class="num">{{mins $p.Desirable.Base}}</td><td class="num">{{mins $p.Desirable.High}}</td></tr>
+      <tr class="total"><th scope="row">Mandatory work against time</th><td>{{margin $p.Margin.Low}}</td><td>{{margin $p.Margin.Base}}</td><td>{{margin $p.Margin.High}}</td></tr>
+    </tbody>
+  </table></div>
+  {{range $p.Limits}}<p class="hint">{{.}}</p>{{end}}
 
   <h4>Requirement coverage</h4>
   <div class="scroll"><table class="criteria">
@@ -56,32 +120,21 @@
     </tbody>
   </table></div>
 
-  <h4>Preparation against the time before the start</h4>
-  <p class="head" role="status"><strong>{{$p.Label}}</strong></p>
-  <p>{{$p.Capacity.Days}} day(s) from the simulated date to the start. At {{mins $p.Capacity.WeeklyMinutes}} a week that gives <strong>{{mins $p.Capacity.Minutes}}</strong> of learning time.</p>
-  <div class="scroll"><table class="criteria">
-    <caption class="hint">Estimated minutes. Lower and upper are an illustrative range, not a statistical interval.</caption>
-    <thead><tr><th scope="col">Work</th><th scope="col">Lower</th><th scope="col">Baseline</th><th scope="col">Upper</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Mandatory</th><td>{{mins $p.Mandatory.Low}}</td><td>{{mins $p.Mandatory.Base}}</td><td>{{mins $p.Mandatory.High}}</td></tr>
-      <tr><th scope="row">Desirable (could wait)</th><td>{{mins $p.Desirable.Low}}</td><td>{{mins $p.Desirable.Base}}</td><td>{{mins $p.Desirable.High}}</td></tr>
-      <tr><th scope="row">Mandatory work against time</th><td>{{margin $p.Margin.Low}}</td><td>{{margin $p.Margin.Base}}</td><td>{{margin $p.Margin.High}}</td></tr>
-    </tbody>
-  </table></div>
-  {{range $p.Limits}}<p class="hint">{{.}}</p>{{end}}
-
-  {{with .After}}
-  <h4>If the changed requirements applied (hypothetical)</h4>
-  <p class="head" role="status"><strong>{{.Label}}</strong> <span class="tag">simulated</span></p>
-  <p>Mandatory work, baseline: {{mins $p.Mandatory.Base}} → {{mins .Mandatory.Base}}
-    {{if lt .Mandatory.Base $p.Mandatory.Base}}({{mins (sub $p.Mandatory.Base .Mandatory.Base)}} less){{else}}(no change for this developer){{end}}.
-    Against the time before the start: {{margin $p.Margin.Base}} → {{margin .Margin.Base}} at the baseline, {{margin $p.Margin.High}} → {{margin .Margin.High}} at the upper estimate.</p>
-  {{end}}
+  <details class="more">
+    <summary>What the evidence says</summary>
+    <ul class="plain">
+    {{range .Competencies}}<li>{{.Name}}, {{aspectLabel .Aspect}} level {{int .Level}}: {{.Basis}}</li>{{else}}<li>No evidence recorded.</li>{{end}}
+    </ul>
+  </details>
 </section>
 {{end}}
+</div>
 
 <section class="card" aria-labelledby="limits-heading">
   <h2 id="limits-heading">What this does and does not show</h2>
-  <ul>{{range $r.Limits}}<li>{{.}}</li>{{end}}</ul>
+  <ul>
+    {{range $r.Limits}}<li>{{.}}</li>{{end}}
+    <li>Evidence-supported competency here is not professional certification, estimated capacity is not readiness, and an upper planning estimate is not a worst case.</li>
+  </ul>
 </section>
 {{end}}

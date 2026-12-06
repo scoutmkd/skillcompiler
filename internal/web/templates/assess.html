@@ -1,6 +1,8 @@
 {{define "content"}}
 {{$a := .Assess}}
-<h1>Check: {{$a.Step.Name}}</h1>
+<div class="focus-col">
+<p class="eyebrow">Check</p>
+<h1>{{$a.Step.Name}}</h1>
 <p class="hint">{{aspectLabel $a.Step.Aspect}} aspect, level {{levelNum $a.Step.Target}} ({{levelLabel $a.Step.Target}}). Opportunity: {{$a.Goal.Title}}. <a href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
 
 {{if not $a.Available}}
@@ -11,11 +13,14 @@
     <p><a class="button" href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
   </section>
 {{else if $a.Written}}
-  <section class="alert warn" aria-labelledby="limit-heading">
+  <section class="alert info" aria-labelledby="limit-heading">
     <h2 id="limit-heading">What this check can and cannot show</h2>
     <p>{{$a.Limit}}</p>
+    <p><strong>Privacy:</strong> your answer is sent to an AI service to be read. Do not put personal or confidential information in it.</p>
+    <details class="more"><summary>How the answer is read and scored</summary>
     <p>The question and its {{len $a.Written.Criteria}} points are fixed in advance (drafted by the project's coding agent, not yet reviewed by a subject-matter expert). The AI cannot change them and cannot decide your result: it only says which points your answer meets and quotes the passage that shows it. The program checks every quotation against your answer and applies a fixed rule: a pass needs every required point and fewer than half of the points missed; half or more missed is a gap; anything else is inconclusive.</p>
-    <p><strong>Privacy:</strong> your answer is sent to an AI service to be read. Do not put personal or confidential information in it. If the AI cannot be reached or its reading is unusable, nothing is recorded about your level and your answer is kept so you can send it again.</p>
+    <p>If the AI cannot be reached or its reading is unusable, nothing is recorded about your level and your answer is kept so you can send it again.</p>
+    </details>
   </section>
 
   {{if $a.Repeat}}
@@ -53,10 +58,12 @@
 
   {{template "others" $a}}
 {{else}}
-  <section class="alert warn" aria-labelledby="limit-heading">
+  <section class="alert info" aria-labelledby="limit-heading">
     <h2 id="limit-heading">What this check can and cannot show</h2>
-    <p>{{$a.Limit}}</p>
-    <p>Three questions: all three correct supports this level, two is inconclusive, and fewer than two shows a gap. It never proves professional or production-level expertise. The questions are fixed in advance, not made up by AI while you wait, and the answers are scored by fixed rules. They were drafted by the project's coding agent and have not been reviewed by a subject-matter expert.</p>
+    <p>{{$a.Limit}} Three questions: all three correct supports this level, two is inconclusive, fewer than two shows a gap.</p>
+    <details class="more"><summary>More about these questions</summary>
+    <p>It never proves professional or production-level expertise. The questions are fixed in advance, not made up by AI while you wait, and the answers are scored by fixed rules. They were drafted by the project's coding agent and have not been reviewed by a subject-matter expert.</p>
+    </details>
   </section>
 
   {{if $a.Repeat}}
@@ -83,6 +90,7 @@
 
   {{template "others" $a}}
 {{end}}
+</div>
 {{end}}
 
 {{define "others"}}

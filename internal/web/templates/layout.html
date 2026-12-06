@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}} · SkillCompiler</title>
+  <title>{{.Title}} · StackRebase</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header>
+  <header class="site">
     <div class="wrap">
-      <a class="brand" href="/">SkillCompiler</a>
-      <nav aria-label="Main"><a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Developer workspace</a> <a href="/simulator" {{if eq .Nav "simulator"}}aria-current="page"{{end}}>Client simulator</a></nav>
+      <a class="brand" href="/">{{template "mark"}}StackRebase</a>
+      <nav class="main" aria-label="Main">
+        <a href="/" {{if ne .Nav "simulator"}}aria-current="true"{{end}}>Developer workspace</a>
+        <a href="/simulator" {{if eq .Nav "simulator"}}aria-current="page"{{end}}>Client Bridgeability Simulator</a>
+      </nav>
       {{if .Mode.Fault}}
         <span class="mode danger">Fault injection: {{.Mode.Fault}}</span>
       {{else if .Mode.Live}}
@@ -25,17 +29,21 @@
   <main id="main" class="wrap">
     {{if .Flow.GoalID}}
     <nav class="flow" aria-label="Your progress through this goal">
+      <p class="who">Working on an opportunity for <a href="/profiles/{{.Flow.ProfileID}}">{{.Flow.ProfileName}}</a></p>
       <ol>
-        <li><a href="/profiles/{{.Flow.ProfileID}}">Profile: {{.Flow.ProfileName}}</a></li>
+        <li><a href="/profiles/{{.Flow.ProfileID}}">Profile</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}>Requirements</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}>Skill gaps</a></li>
-        <li><a href="/goals/{{.Flow.GoalID}}/path" {{if eq .Nav "path"}}aria-current="step"{{end}}>Learning path</a></li>
+        <li><a href="/goals/{{.Flow.GoalID}}/path" {{if or (eq .Nav "path") (eq .Nav "assess")}}aria-current="step"{{end}}>Learning path and checks</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}/deadline" {{if eq .Nav "deadline"}}aria-current="step"{{end}}>Deadline</a></li>
       </ol>
     </nav>
     {{end}}
-    {{if .Error}}<p class="alert danger" role="alert">{{.Error}}</p>{{end}}
+    {{if .Error}}<p class="alert danger" role="alert"><strong>Problem:</strong> {{.Error}}</p>{{end}}
     {{template "content" .}}
   </main>
+  <footer class="site">
+    <div class="wrap">StackRebase · Prove what you know. Build what's missing. Effort figures are rough planning estimates.</div>
+  </footer>
 </body>
 </html>

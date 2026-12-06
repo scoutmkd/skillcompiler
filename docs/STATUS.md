@@ -1,6 +1,6 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M7A: review, fixes, browser acceptance). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M7 done: review, fixes, visual design, StackRebase). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
@@ -9,8 +9,8 @@ assessments with automatic recompilation) and M5 (AI-assisted written
 assessments against fixed rubrics) and M6 (deadline-aware preparation with the
 Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen.
 M7A (independent review, defect fixes, assessment-bank rewrite, browser
-acceptance in headless Chrome) is done; M7B (visual design and the public name
-StackRebase) follows. The owner ran the live written evaluation of the original
+acceptance in headless Chrome) and M7B (visual design and the public name
+StackRebase) are done. M8 (submission) has not been started. The owner ran the live written evaluation of the original
 15 fixtures (see M5) and will run the 18-case evaluation, including the three
 Go code-review cases.
 
@@ -377,6 +377,28 @@ screen reader was used.
 | Contrast (computed, WCAG AA) | No text below 4.5:1 (or 3:1 for large text); lowest 5.53:1 |
 | Narrow (390 px) and 200% zoom (640 px at scale 2) | Found and fixed: tables on the deadline and simulator pages overflowed by 217 px and 111 px; they now scroll inside their box. No page overflows after the fix |
 | Console | No script errors. Expected entries only: the 422 responses from the invalid-input checks, the browser's note about "not-a-date", and a missing favicon (M7B adds one) |
+
+## M7B visual design and public name
+- Public name StackRebase, tagline and description on the landing page, header,
+  page titles, footer, README and DEMO; an original SVG mark and favicon. Technical
+  names are unchanged (module, packages, settings, database file). No trademark
+  clearance has been done.
+- One stylesheet, system fonts, no external resources; numbered workflow stepper;
+  path as a numbered sequence with the next action first and details behind
+  disclosure; Git-style change lists from the engine's own changes; deadline and
+  simulator pages lead with capacity, mandatory range and shortfall or spare;
+  simulator shows the synthetic-data banner and the fixed simulated date first,
+  marks Docker as open to discussion from the brief's own note, keeps the other
+  what-ifs as neutral arithmetic, and compares developers in a table in
+  alphabetical order.
+- After the redesign the browser flow was repeated in headless Chrome: 52 of 52
+  checks passed (flow, fallback, AI error, invalid input, loading message,
+  keyboard focus on six pages, labels, computed contrast at least 5.82:1, no
+  horizontal overflow at 390 px or at 200% zoom, persistence after restart). Two
+  layout defects found during the redesign were fixed: grid cards growing to
+  their widest table on narrow screens, and padding lost on listed cards.
+- Not done: a person looking at the pages, a screen reader, browsers other than
+  Chrome. On narrow screens long tables scroll sideways inside their box.
 
 ## Open items
 - Owner: repeat the browser checks by hand once (the agent's pass was headless

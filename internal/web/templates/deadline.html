@@ -1,7 +1,8 @@
 {{define "content"}}
 {{$d := .Deadline}}
 {{$goal := $d.Goal}}
-<h1>Deadline planning: {{$goal.Title}}</h1>
+<p class="eyebrow">Deadline planning</p>
+<h1>{{$goal.Title}}</h1>
 <p class="hint">This projects your learning path over the time before a date. It is a planning aid built from rough effort estimates. It does not say whether you are ready to do the job, and it never removes anything from your path.</p>
 
 <section class="card" aria-labelledby="deadline-heading">
@@ -26,15 +27,26 @@
 {{$c := $p.Capacity}}
 <section class="card" aria-labelledby="result-heading">
   <h2 id="result-heading">Estimated preparation against the time available</h2>
-  <p class="head" role="status"><strong>{{$p.Label}}</strong> <span class="hint">Based on path version {{$d.PathSeq}}.</span></p>
+  <p class="head" role="status"><span class="verdict {{verdictClass $p.Label}}">{{$p.Label}}</span> <span class="hint">Based on path version {{$d.PathSeq}}.</span></p>
   <p>
   {{if eq $c.State "none"}}No deadline is set, so only the estimated effort is shown.
   {{else if eq $c.State "expired"}}This deadline ({{$c.Deadline}}) has already passed, so no learning time is left before it.
   {{else if eq $c.State "today"}}The deadline is today ({{$c.Deadline}}), so no whole day of learning is left before it.
   {{else}}{{$c.Days}} day(s) remain until {{$c.Deadline}}. At {{mins $c.WeeklyMinutes}} a week that gives <strong>{{mins $c.Minutes}}</strong> of learning time.{{end}}
   </p>
-  {{range $p.Limits}}<p class="alert warn" role="status">{{.}}</p>{{end}}
+  <dl class="stats">
+    <div class="stat"><dt>Available capacity</dt><dd class="big">{{if eq $c.State "none"}}no deadline{{else}}{{mins $c.Minutes}}{{end}}</dd>
+      <span class="sub">{{if eq $c.State "open"}}{{$c.Days}} days at {{mins $c.WeeklyMinutes}} a week{{else if eq $c.State "none"}}set a date to compare{{else}}no whole day left{{end}}</span></div>
+    <div class="stat"><dt>Mandatory preparation (estimate)</dt><dd class="big">{{mins $p.Mandatory.Low}} – {{mins $p.Mandatory.High}}</dd>
+      <span class="sub">baseline {{mins $p.Mandatory.Base}}; illustrative range, not a worst case</span></div>
+    {{if ne $c.State "none"}}
+    <div class="stat {{if lt $p.Margin.Base 0}}short{{else}}spare{{end}}"><dt>Against capacity, at the baseline</dt><dd class="big">{{margin $p.Margin.Base}}</dd>
+      <span class="sub">at the upper estimate: {{margin $p.Margin.High}}</span></div>
+    {{end}}
+  </dl>
+  {{range $p.Limits}}<p class="alert warn" role="status"><strong>Incomplete:</strong> {{.}}</p>{{end}}
 
+  <details class="more" open><summary>Full breakdown</summary>
   <div class="scroll"><table class="criteria">
     <caption class="hint">Estimated minutes. Lower and upper are a simple illustrative range around the baseline ({{$p.Policy.LowPercent}}% and {{$p.Policy.HighPercent}}% of each learning estimate); they are not statistical intervals, and checks are not scaled.</caption>
     <thead><tr><th scope="col">Work</th><th scope="col">Lower</th><th scope="col">Baseline</th><th scope="col">Upper</th></tr></thead>
@@ -52,7 +64,8 @@
       {{end}}
     </tbody>
   </table></div>
-  <details>
+  </details>
+  <details class="more">
     <summary>How this is calculated</summary>
     <ul>
       <li>Your weekly time is spread evenly over the seven days of a week. Capacity is whole days from today up to the deadline date, times one seventh of your weekly time, rounded down.</li>
@@ -66,9 +79,10 @@
 {{if $d.NeedsHelp}}
 <section class="card" aria-labelledby="unblock-heading">
   <h2 id="unblock-heading">Deadline Unblocker</h2>
-  <p class="hint">Three ways the numbers could change. They are arithmetic on estimates, not advice, and not a promise that any of them is possible.</p>
+  <p class="hint">Three hypothetical adjustments, each computed on its own and never combined. They are arithmetic on estimates, not advice, and not a promise that any of them is possible.</p>
   <div class="grid3">
     <div>
+      <span class="n">1</span>
       <h3>More learning time per week</h3>
       <ul class="plain">
       {{range $d.Unblock}}
@@ -78,6 +92,7 @@
       </ul>
     </div>
     <div>
+      <span class="n">2</span>
       <h3>A later deadline or project start</h3>
       <ul class="plain">
       {{range $d.Unblock}}
@@ -87,13 +102,14 @@
       </ul>
     </div>
     <div>
+      <span class="n">3</span>
       <h3>A hypothetical requirement change</h3>
       <p class="hint">Scenarios for the people who own the requirements to review. They are not recommendations to weaken a specification, and nothing is changed here.</p>
       {{if $d.Hypo}}
       <ul class="plain">
       {{range $d.Hypo}}
         <li><strong>If {{.Unit.Name}} were desirable instead of mandatory</strong> <span class="tag">simulated</span><br>
-          Mandatory work {{mins .Original.Mandatory.Base}} → {{mins .Simulated.Mandatory.Base}} (baseline), {{mins .Difference}} less.
+          <span class="delta"><span>{{mins .Original.Mandatory.Base}}</span><span class="arrow">→</span><span>{{mins .Simulated.Mandatory.Base}}</span></span> mandatory work at the baseline, {{mins .Difference}} less.
           {{if .FitsBase}}That would fit the capacity{{if not .FitsUpper}}, but not the upper estimate{{end}}.{{else}}Still {{mins .Shortfall}} over the capacity.{{end}}
           {{range .Notes}}<br><span class="hint">{{.}}</span>{{end}}</li>
       {{end}}

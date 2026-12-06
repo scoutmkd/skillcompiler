@@ -1,5 +1,6 @@
 {{define "content"}}
 {{$p := .Profile.Profile}}
+<p class="eyebrow">Developer profile</p>
 <h1>{{$p.Name}}</h1>
 {{if $p.Headline}}<p class="lead">{{$p.Headline}}</p>{{end}}
 <p class="hint">{{$p.Years}} years of experience · {{$p.WeeklyMinutes}} minutes a week for learning · <a href="/profiles/{{$p.ID}}/edit">Edit profile</a></p>

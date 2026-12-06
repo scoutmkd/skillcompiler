@@ -101,6 +101,30 @@ func templateFuncs() template.FuncMap {
 				return "no change"
 			}
 		},
+		"verdictClass": func(f learning.Feasibility) string {
+			switch f {
+			case learning.LabelFits:
+				return "fits"
+			case learning.LabelMayFit:
+				return "mayfit"
+			case learning.LabelExceeds:
+				return "exceeds"
+			case learning.LabelNoDeadline, learning.LabelCannot:
+			}
+			return ""
+		},
+		"changeSign": func(k learning.ChangeKind) string {
+			switch k {
+			case learning.ChangeAdded:
+				return "+"
+			case learning.ChangeRemoved:
+				return "−"
+			case learning.ChangeChanged:
+				return "~"
+			case learning.ChangePreserved:
+			}
+			return "="
+		},
 		"changeLabel": func(k learning.ChangeKind) string {
 			switch k {
 			case learning.ChangeAdded:

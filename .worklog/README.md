@@ -172,6 +172,18 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Agent's role:** triaged and implemented; the browser pass ran headless Chrome by script, outside the repository, on a synthetic database.
 - **Commits:** see the M7A commit · **Looking back:** not reviewed yet.
 
+### D31. Apply StackRebase to the interface and documents only (day 4 · M7B)
+- **Context and options:** the owner approved the public name, tagline and description in the M7 brief. Options: rename everything (module, settings, database); rename only what people see.
+- **Choice and why:** what people see: header, titles, landing page, footer, README, DEMO, mark and favicon. Technical names stay, as D26 planned; a late rename would risk the working build for no user benefit. No trademark clearance is claimed. Trade-off: two names in the repository, explained in the README.
+- **Agent's role:** applied the owner's decision and drew the mark.
+- **Commits:** see the M7B commit · **Looking back:** not reviewed yet.
+
+### D32. Visual system: one stylesheet, system fonts, diff-style changes (day 4 · M7B)
+- **Context and options:** the pages worked but read as plain forms. Options: a CSS framework or web fonts; a frontend framework (excluded by the brief); a small hand-written system on the existing templates.
+- **Choice and why:** the last: system fonts with monospace for figures, four semantic colours always paired with words or signs, a numbered stepper, the path as a sequence, Git-style change lists, three headline figures on deadline and simulator pages. Works offline; no dependency. Trade-off: hand-written CSS, checked by headless Chrome and screenshots, not by a designer or a user.
+- **Agent's role:** designed and implemented; owner review of the screenshots pending.
+- **Commits:** see the M7B commit · **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.
