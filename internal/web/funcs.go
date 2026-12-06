@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/url"
+	"regexp"
 
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 )
@@ -101,6 +102,24 @@ func templateFuncs() template.FuncMap {
 				return "no change"
 			}
 		},
+		"changeCounts": changeCounts,
+		"lvCells":      lvCells,
+		"max":          func(a, b int) int { return max(a, b) },
+		"barW": func(v, scale int) string {
+			if scale <= 0 {
+				return "0"
+			}
+			return fmt.Sprintf("%.1f", 1000*float64(v)/float64(scale))
+		},
+		"firstCheck": firstCheck,
+		"learnCount": learnCount,
+		"waitsFor":   waitsFor,
+		"list":       func(xs ...string) []string { return xs },
+		"barGeom":    barGeom,
+		"scaleFor":   scaleFor,
+		"simScale":   simScale,
+		"hours":      func(m int) string { return exactMinutes(m) },
+		"codeLike":   codeLike,
 		"verdictClass": func(f learning.Feasibility) string {
 			switch f {
 			case learning.LabelFits:
@@ -213,3 +232,10 @@ func toggleLink(applied []string, key string) string {
 	}
 	return "/simulator?" + q.Encode()
 }
+
+// codeLike reports an answer option that is a code fragment (a SQL statement or
+// a call), so it is shown in monospace. It only changes presentation; the text
+// is escaped as usual.
+func codeLike(s string) bool { return codeStart.MatchString(s) }
+
+var codeStart = regexp.MustCompile(`^(SELECT|UPDATE|INSERT|DELETE|CREATE|ALTER|DROP|WITH|EXPLAIN|return |panic\(|log\.|docker |people\.|list\.|collections\.|sorted\(|set\(|next\(|\[|assert[A-Z]|counts\.|fmt\.|errors\.)`)

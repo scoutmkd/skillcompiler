@@ -1,9 +1,12 @@
 {{define "content"}}
 {{$goal := .Path.Goal}}
-<div class="page-intro">
-  <p class="eyebrow">Learning path</p>
-  <h1>{{$goal.Title}}</h1>
-  <p class="hint">Your ordered path and your progress. Every step says why it is there. Time figures are rough estimates, not promises.</p>
+<div class="ph">
+  <div>
+    <p class="eyebrow">Learning path</p>
+    <h1>{{$goal.Title}}</h1>
+    <p class="hint">Your ordered path. Every step says why it is there; times are rough estimates.</p>
+  </div>
+  {{if .Path.Snapshot}}<p class="actions"><a class="button secondary small" href="/goals/{{$goal.ID}}/deadline">{{template "i-clock"}} {{if $goal.Deadline}}Deadline plan ({{$goal.Deadline}}){{else}}Plan against a deadline{{end}}</a></p>{{end}}
 </div>
 
 {{if not .Path.Ready}}
@@ -14,9 +17,9 @@
   {{if .Path.Ready}}
     <section class="card">
       <h2>No path yet</h2>
-      <p>Your requirements are confirmed. Compiling uses your profile's claims and completed learning, the prerequisites between skills, and the alternative you chose for any "or" requirement.</p>
+      <p>Your requirements are confirmed. Compiling uses your claims and completed learning, the prerequisites between skills, and the alternative you chose for any "or" requirement.</p>
       <form method="post" action="/goals/{{$goal.ID}}/path">
-        <button type="submit">Compile my learning path</button>
+        <button type="submit">{{template "i-path"}} Compile my learning path</button>
       </form>
     </section>
   {{end}}
@@ -26,11 +29,8 @@
     {{if .Path.Ready}}
     <section class="alert warn" role="status" aria-labelledby="stale-heading">
       <h2 id="stale-heading">Your inputs changed</h2>
-      <p>This is version {{$snap.Seq}}. Your requirements, route choices or profile have changed since it was compiled.</p>
-      {{if .Path.Preview}}
-      <p>Recalculating would change:</p>
-      {{template "changes" .Path.Preview}}
-      {{end}}
+      <p>This is version {{$snap.Seq}}. Your requirements, route choices or profile changed since it was compiled.{{if .Path.Preview}} Recalculating would change:{{end}}</p>
+      {{if .Path.Preview}}{{template "changes" .Path.Preview}}{{end}}
       <form method="post" action="/goals/{{$goal.ID}}/path"><button type="submit">Recalculate path</button></form>
     </section>
     {{else}}
@@ -38,106 +38,121 @@
     {{end}}
   {{end}}
 
-  <section class="card" aria-labelledby="summary-heading">
-    <h2 id="summary-heading">Summary <span class="count">version {{$snap.Seq}}</span></h2>
-    <dl class="summary-line">
-      <div><dt>Steps</dt><dd>{{len .Path.Steps}}</dd></div>
-      <div><dt>Checks first</dt><dd>{{.Path.Unchecked}}</dd></div>
-      <div><dt>Learning time (estimate)</dt><dd>{{estimate $snap.Plan.LearnMinutes}}</dd></div>
-      {{if .Path.Weeks}}<div><dt>At {{.Path.Profile.WeeklyMinutes}} min a week</dt><dd>about {{.Path.Weeks}} week(s)</dd></div>{{end}}
-    </dl>
-    <p class="hint">{{len .Path.Steps}} step(s): learning time {{estimate $snap.Plan.LearnMinutes}} (estimate).{{if .Path.Unchecked}} {{.Path.Unchecked}} check(s) are listed first: passing one supports the level you need and removes the check, failing it adds learning.{{end}}</p>
-    {{if not .Path.Steps}}<p>Nothing is left to learn for the confirmed requirements.</p>{{end}}
-    <p><a href="/goals/{{$goal.ID}}/deadline">Plan against a deadline{{if $goal.Deadline}} (set: {{$goal.Deadline}}){{end}}</a></p>
-  </section>
+  <dl class="stats" aria-label="Path summary">
+    <div><dt>Learning activities</dt><dd>{{learnCount .Path.Steps}}</dd><span class="sub">remaining</span></div>
+    <div><dt>Checks</dt><dd>{{.Path.Unchecked}}</dd><span class="sub">outstanding</span></div>
+    <div><dt>Learning effort</dt><dd>{{estimate $snap.Plan.LearnMinutes}}</dd><span class="sub">{{if .Path.Weeks}}about {{.Path.Weeks}} week(s) at {{mins .Path.Profile.WeeklyMinutes}}/week{{else}}estimate{{end}}</span></div>
+    <div><dt>Completed</dt><dd>{{len .Path.Ledger}}</dd><span class="sub">activities finished</span></div>
+  </dl>
+  <p class="sr">{{len .Path.Steps}} step(s): learning time {{estimate $snap.Plan.LearnMinutes}} (estimate).</p>
 
   {{range $snap.Plan.Pending}}
   <p class="alert warn" role="status"><strong>Your choice is needed:</strong> {{range $i, $n := .Names}}{{if $i}} or {{end}}{{$n}}{{end}}. {{.Text}} <a href="/goals/{{$goal.ID}}/gaps">Choose a route</a>.</p>
   {{end}}
 
-  {{with .Path.NextStep}}
-  <section class="card next" aria-labelledby="next-heading">
-    <p class="eyebrow">Next action</p>
-    <h2 id="next-heading">{{.Name}} <span class="hint">({{aspectLabel .Aspect}}, level {{levelNum .From}} to {{levelNum .Target}})</span></h2>
-    <p>{{.Activity}}</p>
-    <p><a href="#step-{{.Number}}">Go to step {{.Number}}</a></p>
+  {{if gt $snap.Seq 1}}{{if $snap.Changes}}
+  <section class="panel" aria-labelledby="changes-heading">
+    <header><h2 id="changes-heading">What changed in version {{$snap.Seq}}</h2>{{template "diffsummary" $snap.Changes}}</header>
+    <div class="body">
+      <p class="hint">Latest recompilation: {{(index .Path.History 0).Trigger}}. Written by the program from your inputs, not by the AI.</p>
+      {{template "changes" $snap.Changes}}
+    </div>
   </section>
-  {{else}}
-  {{if .Path.Unchecked}}
-  <section class="card next" aria-labelledby="next-heading">
-    <p class="eyebrow">Next action</p>
-    <h2 id="next-heading">Take a check</h2>
-    <p>A check can show what you already claim or know, so that nothing needs learning for it.</p>
-  </section>
-  {{end}}
-  {{end}}
+  {{end}}{{end}}
+
+  {{$check := firstCheck .Path.Steps}}
+  {{if or .Path.NextStep $check}}
+  <div class="nextbox">
+    {{with .Path.NextStep}}
+    <section class="card" aria-labelledby="next-heading">
+      <p class="eyebrow">Next learning activity · step {{.Number}}</p>
+      <h2 id="next-heading">{{.Name}} <span class="hint">({{aspectLabel .Aspect}}, level {{levelNum .From}} → {{levelNum .Target}})</span></h2>
+      <p>{{.Activity}}</p>
+      <p><a href="#step-{{.Number}}">Open step {{.Number}}</a> · <span class="mono">{{estimate .Minutes}}</span></p>
+    </section>
+    {{end}}
+    {{with $check}}
+    <section class="card check" aria-labelledby="check-heading">
+      <p class="eyebrow">Prove it or skip it · step {{.Number}}</p>
+      <h2 id="check-heading">Check: {{.Name}} <span class="hint">({{aspectLabel .Aspect}}, level {{levelNum .Target}})</span></h2>
+      <p>A short check of what you already claim. Passing removes the check; failing adds learning. It is separate from the learning above, and either can come first.</p>
+      <p><a class="button small" href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Take assessment<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}, level {{levelNum .Target}}</span></a></p>
+    </section>
+    {{end}}
+  </div>
+  {{else}}{{if not .Path.Steps}}<p class="alert ok"><strong>Done:</strong> nothing is left to learn for the confirmed requirements.</p>{{end}}{{end}}
 
   {{if .Path.Steps}}
-  <h2>Your path</h2>
+  <h2>Roadmap</h2>
   <ol class="steps">
   {{range .Path.Steps}}
-    <li class="card step{{if .Next}} next{{end}}{{if eq .Kind "verify"}} check{{end}}" id="step-{{.Number}}" data-n="{{.Number}}">
-      <div class="head">
-        <h3>{{.Number}}. {{.Name}} <span class="sr">({{aspectLabel .Aspect}})</span></h3>
-        <span class="tag">{{aspectLabel .Aspect}}</span>
-        {{if eq .Kind "verify"}}<span class="tag status-awaiting_recheck">Check</span>{{else}}<span class="tag status-partial">Learn</span>{{end}}
-        <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{else}}Nice to have{{end}}</span>
-        <span class="tag">{{if eq .Kind "learn"}}level {{levelNum .From}} → {{levelNum .Target}}{{else}}level {{levelNum .Target}}{{end}}</span>
-        <span class="tag">{{estimate .Minutes}} (estimate)</span>
-        {{if .Next}}<span class="tag importance-must">Do this next</span>{{end}}
-      </div>
-      <p><strong>Why it is here.</strong> {{.Reason.Text}}</p>
-      {{if .Prereqs}}
-      <p class="hint">Prerequisites:</p>
-      <ul class="prereqs">
-        {{range .Prereqs}}<li>{{.Name}} at level {{levelNum .Level}}: {{.State}}. {{.Why}}</li>{{end}}
-      </ul>
-      {{end}}
-      {{if eq .Kind "learn"}}
-        <p><strong>Activity.</strong> {{.Activity}}</p>
-        <details class="more">
-          <summary>Intended outcome and how to show it</summary>
-          <p><strong>Intended outcome.</strong> {{.Outcome}}</p>
-          <p><strong>How to show it.</strong> {{.Show}}</p>
-          <p class="hint">{{if .Curated}}Curated activity.{{else}}Template exercise, not tailored to this skill.{{end}}</p>
-        </details>
-        {{if $.Path.Ready}}
-        <form method="post" action="/goals/{{$goal.ID}}/path/complete">
-          <input type="hidden" name="step_id" value="{{.ID}}">
-          <button type="submit" {{if not .Next}}class="secondary"{{end}}>Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
-        </form>
-        <p class="hint">Marking complete records that you did the work. It does not prove the level: only a check can do that.</p>
-        {{else}}
-        <p class="hint">Marking complete is paused until the requirements are confirmed again, so that it updates the path you will follow. Nothing you completed is lost. <a href="/goals/{{$goal.ID}}#confirm">Confirm the requirements</a>.</p>
-        {{end}}
-      {{else}}
-        {{if gt .Assessments 0}}
-        <p><a class="button" href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Take assessment<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}, level {{levelNum .Target}}</span></a></p>
-        <p class="hint">{{.Assessments}} curated assessment(s) for exactly this level, {{.Untaken}} not taken yet. A check is closed only by passing it, never by marking it done, and a pass supports only this skill, aspect and level.</p>
-        {{else}}
-        <p class="alert warn" role="status"><strong>No assessment is available yet.</strong> This check stays open, and {{.Name}} ({{aspectLabel .Aspect}}, level {{levelNum .Target}}) is not verified. <a href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Why?</a></p>
-        {{end}}
-      {{end}}
+    <li class="card{{if .Next}} next{{end}}{{if eq .Kind "verify"}} check{{end}}" id="step-{{.Number}}">
+      <details {{if .Next}}open{{end}}>
+        <summary>
+          <span class="n" aria-hidden="true">{{if eq .Kind "verify"}}?{{else}}{{.Number}}{{end}}</span>
+          <span class="t">
+            <h3>{{.Number}}. {{.Name}}<span class="sr"> ({{aspectLabel .Aspect}})</span></h3>
+            <span class="meta">
+              <span class="tag">{{aspectLabel .Aspect}}</span>
+              {{if eq .Kind "verify"}}<span class="tag status-awaiting_recheck">Check</span>{{else}}<span class="tag status-partial">Learn</span>{{end}}
+              <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{else}}Nice to have{{end}}</span>
+              <span class="tag">{{if eq .Kind "learn"}}level {{levelNum .From}} → {{levelNum .Target}}{{else}}level {{levelNum .Target}}{{end}}</span>
+              {{if .Next}}<span class="tag importance-must">Do this next</span>{{end}}
+            </span>
+            {{with waitsFor .}}<span class="blocked">After: {{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}} (prerequisite, needs learning first)</span>{{end}}
+          </span>
+          <span class="est">{{estimate .Minutes}} (estimate)</span>
+        </summary>
+        <div class="stepbody">
+          <p><strong>Why it is here.</strong> {{.Reason.Text}}</p>
+          {{if .Prereqs}}
+          <p class="hint">Prerequisites:</p>
+          <ul class="prereqs">
+            {{range .Prereqs}}<li>{{.Name}} at level {{levelNum .Level}}: {{.State}}. {{.Why}}</li>{{end}}
+          </ul>
+          {{end}}
+          {{if eq .Kind "learn"}}
+            <p><strong>Activity.</strong> {{.Activity}}</p>
+            <p><strong>Intended outcome.</strong> {{.Outcome}}</p>
+            <p><strong>How to show it.</strong> {{.Show}} <span class="hint">({{if .Curated}}curated activity{{else}}template exercise, not tailored to this skill{{end}})</span></p>
+            {{if $.Path.Ready}}
+            <form method="post" action="/goals/{{$goal.ID}}/path/complete" class="actions">
+              <input type="hidden" name="step_id" value="{{.ID}}">
+              <button type="submit" {{if not .Next}}class="secondary"{{end}}>Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
+              <span class="hint">Records that you did the work; only a check proves the level.</span>
+            </form>
+            {{else}}
+            <p class="hint">Marking complete is paused until the requirements are confirmed again, so that it updates the path you will follow. Nothing you completed is lost. <a href="/goals/{{$goal.ID}}#confirm">Confirm the requirements</a>.</p>
+            {{end}}
+          {{else}}
+            {{if gt .Assessments 0}}
+            <p class="actions"><a class="button" href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Take assessment<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}, level {{levelNum .Target}}</span></a>
+              <span class="hint">{{.Assessments}} assessment(s) for exactly this level, {{.Untaken}} not taken yet. A check is closed only by passing it.</span></p>
+            {{else}}
+            <p class="alert warn" role="status"><strong>No assessment is available yet.</strong> This check stays open, and {{.Name}} ({{aspectLabel .Aspect}}, level {{levelNum .Target}}) is not verified. <a href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Why?</a></p>
+            {{end}}
+          {{end}}
+        </div>
+      </details>
     </li>
   {{end}}
   </ol>
   {{end}}
 
+  {{if eq $snap.Seq 1}}
   <section aria-labelledby="changes-heading">
     <h2 id="changes-heading">What changed in version {{$snap.Seq}}</h2>
-    <p class="hint">Written by the program from your actual inputs, not by the AI.</p>
-    {{if $snap.Changes}}
-    {{template "changes" $snap.Changes}}
-    {{else}}<p class="hint">This is the first version, so there is nothing to compare with.</p>{{end}}
+    <p class="hint">This is the first version, so there is nothing to compare with.</p>
   </section>
+  {{else}}{{if not $snap.Changes}}<p class="hint">Version {{$snap.Seq}} made no change to the steps.</p>{{end}}{{end}}
 
-  <section aria-labelledby="done-heading">
-    <h2 id="done-heading">Completed work</h2>
+  <details class="card" {{if not .Path.Steps}}open{{end}}>
+    <summary>Completed work ({{len .Path.Ledger}})</summary>
     <p class="hint">Work you marked complete stays here whatever happens to the path. It counts as completed learning, not as assessed proficiency.</p>
     {{if .Path.Ledger}}
     <ul class="plain ledger">
       {{range .Path.Ledger}}
-      <li class="card">
+      <li>
         <span><strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}) to level {{levelNum .Level}}</span>
         {{if .Activity}}<span class="hint">{{.Activity}}</span>{{end}}
         {{if $.Path.Ready}}
@@ -150,11 +165,11 @@
       {{end}}
     </ul>
     {{else}}<p class="hint">Nothing completed yet.</p>{{end}}
-  </section>
+  </details>
 
   {{if gt (len .Path.History) 1}}
   <details class="card">
-    <summary>Earlier versions ({{len .Path.History}} in total)</summary>
+    <summary>All versions ({{len .Path.History}})</summary>
     <ol class="plain">
       {{range .Path.History}}<li><span class="mono">v{{.Seq}}</span> {{.Trigger}}, {{.At.Format "2 Jan 2006 15:04"}} UTC, {{len .Plan.Steps}} step(s)</li>{{end}}
     </ol>

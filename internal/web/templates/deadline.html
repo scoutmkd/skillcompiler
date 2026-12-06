@@ -1,20 +1,21 @@
 {{define "content"}}
 {{$d := .Deadline}}
 {{$goal := $d.Goal}}
-<p class="eyebrow">Deadline planning</p>
-<h1>{{$goal.Title}}</h1>
-<p class="hint">This projects your learning path over the time before a date. It is a planning aid built from rough effort estimates. It does not say whether you are ready to do the job, and it never removes anything from your path.</p>
-
-<section class="card" aria-labelledby="deadline-heading">
-  <h2 id="deadline-heading">Deadline</h2>
-  <form method="post" action="/goals/{{$goal.ID}}/deadline" class="inline">
-    <label for="deadline">Preparation deadline, for example the project start date</label>
-    <input type="date" id="deadline" name="deadline" value="{{$goal.Deadline}}" aria-describedby="deadline-hint">
-    <p class="hint" id="deadline-hint">Today is {{$d.Today}}. Leave the field empty and save to clear the deadline.</p>
-    <button type="submit">Save deadline</button>
+<div class="ph">
+  <div>
+    <p class="eyebrow">Deadline plan</p>
+    <h1>{{$goal.Title}}</h1>
+    <p class="hint">Your path laid over the time before a date: a planning aid from rough estimates. It does not say whether you are ready and never removes anything from your path.</p>
+  </div>
+  <form method="post" action="/goals/{{$goal.ID}}/deadline" class="inline card tight" aria-label="Set the deadline">
+    <label for="deadline">Preparation deadline <span class="field-hint">for example the project start date</span></label>
+    <div class="row">
+      <input type="date" id="deadline" name="deadline" value="{{$goal.Deadline}}" aria-describedby="deadline-hint">
+      <button type="submit" class="small">Save</button>
+    </div>
+    <p class="hint" id="deadline-hint">Today is {{$d.Today}} · {{if $d.Profile.WeeklyMinutes}}{{mins $d.Profile.WeeklyMinutes}}{{else}}no time{{end}} a week (<a href="/profiles/{{$d.Profile.ID}}/edit">change</a>). Empty the field and save to clear it.</p>
   </form>
-  <p>Weekly learning time: <strong>{{if $d.Profile.WeeklyMinutes}}{{mins $d.Profile.WeeklyMinutes}}{{else}}none set{{end}}</strong>. <a href="/profiles/{{$d.Profile.ID}}/edit">Change it in your profile</a>.</p>
-</section>
+</div>
 
 {{if not $d.Shown}}
 <section class="alert warn" role="status" aria-labelledby="gate-heading">
@@ -25,101 +26,92 @@
 {{else}}
 {{$p := $d.Projection}}
 {{$c := $p.Capacity}}
-<section class="card" aria-labelledby="result-heading">
-  <h2 id="result-heading">Estimated preparation against the time available</h2>
-  <p class="head" role="status"><span class="verdict {{verdictClass $p.Label}}">{{$p.Label}}</span> <span class="hint">Based on path version {{$d.PathSeq}}.</span></p>
-  <p>
-  {{if eq $c.State "none"}}No deadline is set, so only the estimated effort is shown.
-  {{else if eq $c.State "expired"}}This deadline ({{$c.Deadline}}) has already passed, so no learning time is left before it.
-  {{else if eq $c.State "today"}}The deadline is today ({{$c.Deadline}}), so no whole day of learning is left before it.
-  {{else}}{{$c.Days}} day(s) remain until {{$c.Deadline}}. At {{mins $c.WeeklyMinutes}} a week that gives <strong>{{mins $c.Minutes}}</strong> of learning time.{{end}}
-  </p>
-  <dl class="stats">
-    <div class="stat"><dt>Available capacity</dt><dd class="big">{{if eq $c.State "none"}}no deadline{{else}}{{mins $c.Minutes}}{{end}}</dd>
-      <span class="sub">{{if eq $c.State "open"}}{{$c.Days}} days at {{mins $c.WeeklyMinutes}} a week{{else if eq $c.State "none"}}set a date to compare{{else}}no whole day left{{end}}</span></div>
-    <div class="stat"><dt>Mandatory preparation (estimate)</dt><dd class="big">{{mins $p.Mandatory.Low}} – {{mins $p.Mandatory.High}}</dd>
-      <span class="sub">baseline {{mins $p.Mandatory.Base}}; illustrative range, not a worst case</span></div>
+{{$scale := scaleFor $p}}
+<section class="panel" aria-labelledby="result-heading">
+  <header>
+    <h2 id="result-heading">Estimated preparation against the time available</h2>
+    <span role="status"><span class="verdict {{verdictClass $p.Label}}">{{$p.Label}}</span> <span class="hint">path v{{$d.PathSeq}}</span></span>
+  </header>
+  <div class="body">
+    <p>
+    {{if eq $c.State "none"}}No deadline is set, so only the estimated effort is shown.
+    {{else if eq $c.State "expired"}}This deadline ({{$c.Deadline}}) has already passed, so no learning time is left before it.
+    {{else if eq $c.State "today"}}The deadline is today ({{$c.Deadline}}), so no whole day of learning is left before it.
+    {{else}}{{$c.Days}} day(s) remain until {{$c.Deadline}}. At {{mins $c.WeeklyMinutes}} a week that gives <strong>{{mins $c.Minutes}}</strong> of learning time.{{end}}
     {{if ne $c.State "none"}}
-    <div class="stat {{if lt $p.Margin.Base 0}}short{{else}}spare{{end}}"><dt>Against capacity, at the baseline</dt><dd class="big">{{margin $p.Margin.Base}}</dd>
-      <span class="sub">at the upper estimate: {{margin $p.Margin.High}}</span></div>
+      {{if eq (verdictClass $p.Label) "fits"}}Even the upper estimate fits.
+      {{else if eq (verdictClass $p.Label) "mayfit"}}The baseline fits; the upper estimate does not.
+      {{else if eq (verdictClass $p.Label) "exceeds"}}{{if ge $p.Margin.Low 0}}The baseline exceeds the time available; the lower estimate would still fit.{{else}}Even the lower estimate exceeds the time available.{{end}} This is a planning signal, not a verdict: the options below show what would change it.{{end}}
     {{end}}
-  </dl>
-  {{range $p.Limits}}<p class="alert warn" role="status"><strong>Incomplete:</strong> {{.}}</p>{{end}}
-
-  <details class="more" open><summary>Full breakdown</summary>
-  <div class="scroll"><table class="criteria">
-    <caption class="hint">Estimated minutes. Lower and upper are a simple illustrative range around the baseline ({{$p.Policy.LowPercent}}% and {{$p.Policy.HighPercent}}% of each learning estimate); they are not statistical intervals, and checks are not scaled.</caption>
-    <thead><tr><th scope="col">Work</th><th scope="col">Lower</th><th scope="col">Baseline</th><th scope="col">Upper</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Mandatory learning</th><td>{{mins $p.MandatoryLearn.Low}}</td><td>{{mins $p.MandatoryLearn.Base}}</td><td>{{mins $p.MandatoryLearn.High}}</td></tr>
-      <tr><th scope="row">Required checks</th><td>{{mins $p.RequiredChecks.Low}}</td><td>{{mins $p.RequiredChecks.Base}}</td><td>{{mins $p.RequiredChecks.High}}</td></tr>
-      <tr><th scope="row"><strong>Mandatory total</strong></th><td><strong>{{mins $p.Mandatory.Low}}</strong></td><td><strong>{{mins $p.Mandatory.Base}}</strong></td><td><strong>{{mins $p.Mandatory.High}}</strong></td></tr>
-      <tr><th scope="row">Desirable learning</th><td>{{mins $p.DesirableLearn.Low}}</td><td>{{mins $p.DesirableLearn.Base}}</td><td>{{mins $p.DesirableLearn.High}}</td></tr>
-      <tr><th scope="row">Desirable checks</th><td>{{mins $p.DesirableChecks.Low}}</td><td>{{mins $p.DesirableChecks.Base}}</td><td>{{mins $p.DesirableChecks.High}}</td></tr>
-      <tr><th scope="row">Desirable total (may be deferred)</th><td>{{mins $p.Desirable.Low}}</td><td>{{mins $p.Desirable.Base}}</td><td>{{mins $p.Desirable.High}}</td></tr>
-      <tr><th scope="row">Everything</th><td>{{mins $p.Total.Low}}</td><td>{{mins $p.Total.Base}}</td><td>{{mins $p.Total.High}}</td></tr>
-      {{if ne $c.State "none"}}
-      <tr><th scope="row">Capacity before the deadline</th><td colspan="3">{{mins $c.Minutes}}</td></tr>
-      <tr><th scope="row">Mandatory work against capacity</th><td>{{margin $p.Margin.Low}}</td><td>{{margin $p.Margin.Base}}</td><td>{{margin $p.Margin.High}}</td></tr>
-      {{end}}
-    </tbody>
-  </table></div>
-  </details>
-  <details class="more">
-    <summary>How this is calculated</summary>
-    <ul>
-      <li>Your weekly time is spread evenly over the seven days of a week. Capacity is whole days from today up to the deadline date, times one seventh of your weekly time, rounded down.</li>
-      <li>The baseline is the path's own rough estimate (a table of minutes per level, not measured learning times). Lower and upper scale each learning estimate by {{$p.Policy.LowPercent}}% and {{$p.Policy.HighPercent}}%. A check keeps its estimate: passing it closes the step, but a failed check adds learning that these numbers do not include.</li>
-      <li>A prerequisite shared by several steps is counted once. A prerequisite of any mandatory step is itself mandatory.</li>
-      <li>Nothing here changes your evidence or your path. Your path stays complete.</li>
-    </ul>
-  </details>
+    </p>
+    <dl class="stats">
+      <div><dt>Available time</dt><dd>{{if eq $c.State "none"}}–{{else}}{{mins $c.Minutes}}{{end}}</dd><span class="sub">{{if eq $c.State "open"}}{{$c.Days}} days at {{mins $c.WeeklyMinutes}}/week{{else if eq $c.State "none"}}no date set{{else}}no whole day left{{end}}</span></div>
+      <div><dt>Mandatory, baseline</dt><dd>{{mins $p.Mandatory.Base}}</dd><span class="sub">learning and required checks</span></div>
+      {{if ne $c.State "none"}}<div class="{{if lt $p.Margin.Base 0}}short{{else}}spare{{end}}"><dt>Baseline against time</dt><dd>{{margin $p.Margin.Base}}</dd><span class="sub">upper estimate: {{margin $p.Margin.High}}</span></div>{{end}}
+      <div><dt>Illustrative range</dt><dd>{{mins $p.Mandatory.Low}} – {{mins $p.Mandatory.High}}</dd><span class="sub">not a statistical interval or a worst case</span></div>
+    </dl>
+    {{if gt $scale 0}}
+    {{template "rangebar" (barGeom $p.Mandatory $c.Minutes (ne $c.State "none") $scale)}}
+    <div class="scale" aria-hidden="true"><span>0</span><span>{{mins $scale}}</span></div>
+    <p class="barlegend"><span class="r">mandatory range, lower to upper</span><span class="bl">baseline</span>{{if ne $c.State "none"}}<span class="cp">available time{{if eq $c.Minutes 0}} (none){{end}}</span>{{end}}</p>
+    {{end}}
+    {{range $p.Limits}}<p class="alert warn" role="status"><strong>Incomplete:</strong> {{.}}</p>{{end}}
+  </div>
 </section>
 
 {{if $d.NeedsHelp}}
-<section class="card" aria-labelledby="unblock-heading">
-  <h2 id="unblock-heading">Deadline Unblocker</h2>
-  <p class="hint">Three hypothetical adjustments, each computed on its own and never combined. They are arithmetic on estimates, not advice, and not a promise that any of them is possible.</p>
-  <div class="grid3">
-    <div>
+<section class="panel" aria-labelledby="unblock-heading">
+  <header><h2 id="unblock-heading">Deadline Unblocker</h2><span class="hint">three hypothetical adjustments, each on its own, never combined</span></header>
+  <div class="body">
+  <div class="decisions">
+    <section class="card">
       <span class="n">1</span>
       <h3>More learning time per week</h3>
+      {{with index $d.Unblock 0}}<p class="figure">{{if .MoreTime}}+{{mins .ExtraWeekly}}<small> a week</small>{{else}}–{{end}}</p>{{end}}
       <ul class="plain">
       {{range $d.Unblock}}
-        <li><strong>{{if eq .Target "baseline"}}To cover the baseline estimate{{else}}To cover the upper estimate{{end}} ({{mins .Need}}):</strong>
-          {{if .MoreTime}}about {{mins .WeeklyMinutes}} a week, {{mins .ExtraWeekly}} more than now (rounded up to the next half hour).{{else}}{{.MoreTimeWhy}}{{end}}</li>
+        <li class="hint"><strong>{{if eq .Target "baseline"}}Baseline{{else}}Upper estimate{{end}} ({{mins .Need}}):</strong>
+          {{if .MoreTime}}about {{mins .WeeklyMinutes}} a week, {{mins .ExtraWeekly}} more than now.{{else}}{{.MoreTimeWhy}}{{end}}</li>
       {{end}}
       </ul>
-    </div>
-    <div>
+    </section>
+    <section class="card">
       <span class="n">2</span>
       <h3>A later deadline or project start</h3>
+      {{with index $d.Unblock 0}}<p class="figure">{{if .Extend}}+{{.ExtraDays}}<small> days · {{.NewDeadline}}</small>{{else}}–{{end}}</p>{{end}}
       <ul class="plain">
       {{range $d.Unblock}}
-        <li><strong>{{if eq .Target "baseline"}}Baseline{{else}}Upper{{end}} estimate:</strong>
-          {{if .Extend}}at your current weekly time, a deadline of {{.NewDeadline}} ({{.TotalDays}} days from today{{if gt .ExtraDays 0}}, {{.ExtraDays}} more than now{{end}}).{{else}}{{.ExtendWhy}}{{end}}</li>
+        <li class="hint"><strong>{{if eq .Target "baseline"}}Baseline{{else}}Upper estimate{{end}}:</strong>
+          {{if .Extend}}a deadline of {{.NewDeadline}} ({{.TotalDays}} days from today{{if gt .ExtraDays 0}}, {{.ExtraDays}} more than now{{end}}).{{else}}{{.ExtendWhy}}{{end}}</li>
       {{end}}
       </ul>
-    </div>
-    <div>
+    </section>
+    <section class="card">
       <span class="n">3</span>
       <h3>A hypothetical requirement change</h3>
-      <p class="hint">Scenarios for the people who own the requirements to review. They are not recommendations to weaken a specification, and nothing is changed here.</p>
       {{if $d.Hypo}}
       <ul class="plain">
       {{range $d.Hypo}}
-        <li><strong>If {{.Unit.Name}} were desirable instead of mandatory</strong> <span class="tag">simulated</span><br>
-          <span class="delta"><span>{{mins .Original.Mandatory.Base}}</span><span class="arrow">→</span><span>{{mins .Simulated.Mandatory.Base}}</span></span> mandatory work at the baseline, {{mins .Difference}} less.
-          {{if .FitsBase}}That would fit the capacity{{if not .FitsUpper}}, but not the upper estimate{{end}}.{{else}}Still {{mins .Shortfall}} over the capacity.{{end}}
+        <li><strong>{{.Unit.Name}}</strong> as desirable <span class="tag">simulated</span><br>
+          <span class="delta"><span>{{mins .Original.Mandatory.Base}}</span><span class="arrow">→</span><span>{{mins .Simulated.Mandatory.Base}}</span></span> <span class="hint">−{{mins .Difference}} mandatory, baseline.
+          {{if .FitsBase}}Baseline would fit{{if not .FitsUpper}}; upper would not{{end}}.{{else}}Still {{mins .Shortfall}} over.{{end}}</span>
           {{range .Notes}}<br><span class="hint">{{.}}</span>{{end}}</li>
       {{end}}
       </ul>
       {{$any := false}}{{range $d.Hypo}}{{if .FitsBase}}{{$any = true}}{{end}}{{end}}
       {{if not $any}}<p><strong>No single requirement change closes the shortfall.</strong> Combinations are not tried.</p>{{end}}
       {{else}}<p><strong>No single requirement change reduces the mandatory work.</strong></p>{{end}}
-      {{if $d.Unchanged}}<p class="hint">Making these desirable would change nothing: {{range $i, $n := $d.Unchanged}}{{if $i}}, {{end}}{{$n}}{{end}}.</p>{{end}}
-      <p class="hint">To really change a requirement, edit it on the <a href="/goals/{{$goal.ID}}">requirements page</a> and confirm it again.</p>
-    </div>
+      {{if $d.Unchanged}}<p class="hint">Would change nothing: {{range $i, $n := $d.Unchanged}}{{if $i}}, {{end}}{{$n}}{{end}}.</p>{{end}}
+      <p class="hint">Scenarios for the people who own the requirements to review: not recommendations to weaken a specification. Nothing is changed here; to change a requirement, edit it on the <a href="/goals/{{$goal.ID}}">requirements page</a> and confirm again.</p>
+    </section>
+  </div>
+  <details class="more"><summary>How these are calculated</summary>
+    <ul class="hint">
+      <li>Weekly time: the smallest weekly time whose capacity covers the estimate, rounded up to the next half hour.</li>
+      <li>Later deadline: the fewest whole days at your current weekly time whose capacity covers the estimate.</li>
+      <li>Requirement change: the real planner is run again with that one requirement (or alternative group) made desirable, so shared prerequisites are handled; changes are never combined.</li>
+    </ul>
+  </details>
   </div>
 </section>
 {{end}}
@@ -127,32 +119,62 @@
 {{if $p.Outstanding}}
 <section class="alert warn" role="status" aria-labelledby="out-heading">
   <h2 id="out-heading">Mandatory work the time does not reach</h2>
-  <p>{{len $p.Outstanding}} mandatory step(s) are not reached. Estimated shortfall at the baseline: <strong>{{mins $p.Shortfall}}</strong>. They stay on your path; nothing is dropped.</p>
+  <p>{{len $p.Outstanding}} mandatory step(s), {{mins $p.Shortfall}} at the baseline. They stay on your path; nothing is dropped.</p>
   <ul>{{range $p.Outstanding}}<li><strong>{{.Step.Name}}</strong> ({{aspectLabel .Step.Aspect}}): {{.Reason}}</li>{{end}}</ul>
 </section>
 {{end}}
 
-<section class="card" aria-labelledby="schedule-heading">
-  <h2 id="schedule-heading">Preparation order</h2>
-  <p class="hint">Mandatory steps first, each after its prerequisites, then desirable ones. The schedule uses the baseline estimate and stops at the first step that does not fit, so nothing is shown as reached while something it needs is not. Planning weeks are counted at your weekly time and are not dates.</p>
-  <div class="scroll"><table class="criteria">
-    <thead><tr><th scope="col">#</th><th scope="col">Step</th><th scope="col">Type</th><th scope="col">Estimate</th><th scope="col">Running total</th><th scope="col">Planning week</th><th scope="col">Within the time?</th></tr></thead>
+<section class="panel" aria-labelledby="schedule-heading">
+  <header><h2 id="schedule-heading">Preparation order</h2><span class="hint">mandatory first, prerequisites before dependents; weeks are planning weeks, not dates</span></header>
+  <div class="body">
+  <div class="scroll"><table class="criteria stack">
+    <thead><tr><th scope="col">#</th><th scope="col">Step</th><th scope="col">Type</th><th scope="col" class="num">Estimate</th><th scope="col" class="num">Running total</th><th scope="col" class="num">Week</th><th scope="col">Within the time?</th></tr></thead>
     <tbody>
     {{range $i, $it := $p.Schedule}}
     <tr>
-      <td>{{inc $i}}</td>
+      <td data-label="Order">{{inc $i}}</td>
       <th scope="row">{{$it.Step.Name}} <span class="hint">({{aspectLabel $it.Step.Aspect}}{{if eq $it.Step.Kind "verify"}}, check{{end}})</span></th>
-      <td>{{if $it.Step.Must}}Mandatory{{else}}Desirable{{end}}</td>
-      <td>{{mins $it.Minutes}}</td>
-      <td>{{mins $it.Cumulative}}</td>
-      <td>{{if $it.Week}}{{$it.Week}}{{else}}-{{end}}</td>
-      <td>{{if eq $c.State "none"}}no limit{{else if $it.Fits}}Yes{{else}}<strong>Not reached.</strong> {{$it.Reason}}{{end}}</td>
+      <td data-label="Type">{{if $it.Step.Must}}Mandatory{{else}}Desirable{{end}}</td>
+      <td class="num" data-label="Estimate">{{mins $it.Minutes}}</td>
+      <td class="num" data-label="Running total">{{mins $it.Cumulative}}</td>
+      <td class="num" data-label="Planning week">{{if $it.Week}}{{$it.Week}}{{else}}-{{end}}</td>
+      <td data-label="Within the time">{{if eq $c.State "none"}}no limit{{else if $it.Fits}}<span class="tag status-supported">✓ yes</span>{{else}}<span class="tag status-gap">✗ not reached</span> <span class="hint">{{$it.Reason}}</span>{{end}}</td>
     </tr>
     {{end}}
     </tbody>
   </table></div>
   {{if not $p.Schedule}}<p>Nothing is left to learn or check for the confirmed requirements.</p>{{end}}
   {{if $p.Deferred}}<p class="hint">{{len $p.Deferred}} desirable step(s) could be deferred if time is short. They stay on your path.</p>{{end}}
+
+  <details class="more"><summary>Full breakdown</summary>
+  <div class="scroll"><table class="criteria">
+    <caption>Lower and upper scale each learning estimate by {{$p.Policy.LowPercent}}% and {{$p.Policy.HighPercent}}%; they are not statistical intervals, and checks are not scaled.</caption>
+    <thead><tr><th scope="col">Work</th><th scope="col" class="num">Lower</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Upper</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Mandatory learning</th><td class="num">{{mins $p.MandatoryLearn.Low}}</td><td class="num">{{mins $p.MandatoryLearn.Base}}</td><td class="num">{{mins $p.MandatoryLearn.High}}</td></tr>
+      <tr><th scope="row">Required checks</th><td class="num">{{mins $p.RequiredChecks.Low}}</td><td class="num">{{mins $p.RequiredChecks.Base}}</td><td class="num">{{mins $p.RequiredChecks.High}}</td></tr>
+      <tr class="total"><th scope="row">Mandatory total</th><td class="num">{{mins $p.Mandatory.Low}}</td><td class="num">{{mins $p.Mandatory.Base}}</td><td class="num">{{mins $p.Mandatory.High}}</td></tr>
+      <tr><th scope="row">Desirable learning</th><td class="num">{{mins $p.DesirableLearn.Low}}</td><td class="num">{{mins $p.DesirableLearn.Base}}</td><td class="num">{{mins $p.DesirableLearn.High}}</td></tr>
+      <tr><th scope="row">Desirable checks</th><td class="num">{{mins $p.DesirableChecks.Low}}</td><td class="num">{{mins $p.DesirableChecks.Base}}</td><td class="num">{{mins $p.DesirableChecks.High}}</td></tr>
+      <tr><th scope="row">Desirable total (may be deferred)</th><td class="num">{{mins $p.Desirable.Low}}</td><td class="num">{{mins $p.Desirable.Base}}</td><td class="num">{{mins $p.Desirable.High}}</td></tr>
+      <tr><th scope="row">Everything</th><td class="num">{{mins $p.Total.Low}}</td><td class="num">{{mins $p.Total.Base}}</td><td class="num">{{mins $p.Total.High}}</td></tr>
+      {{if ne $c.State "none"}}
+      <tr><th scope="row">Capacity before the deadline</th><td class="num" colspan="3">{{mins $c.Minutes}}</td></tr>
+      <tr><th scope="row">Mandatory work against capacity</th><td class="num">{{margin $p.Margin.Low}}</td><td class="num">{{margin $p.Margin.Base}}</td><td class="num">{{margin $p.Margin.High}}</td></tr>
+      {{end}}
+    </tbody>
+  </table></div>
+  </details>
+  <details class="more">
+    <summary>How this is calculated</summary>
+    <ul class="hint">
+      <li>Weekly time is spread evenly over the week. Capacity is whole days from today up to the deadline, times one seventh of your weekly time, rounded down.</li>
+      <li>The baseline is the path's own rough estimate (a table of minutes per level, not measured learning times). A check keeps its estimate: a failed check adds learning these numbers do not include, so the upper estimate is not a worst case.</li>
+      <li>A prerequisite shared by several steps is counted once. A prerequisite of any mandatory step is itself mandatory.</li>
+      <li>Nothing here changes your evidence or your path.</li>
+    </ul>
+  </details>
+  </div>
 </section>
 {{end}}
 {{end}}

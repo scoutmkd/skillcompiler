@@ -1,8 +1,8 @@
 {{define "content"}}
 {{$a := .Assess}}
 <div class="focus-col">
-<p class="eyebrow">Check</p>
-<h1>{{$a.Step.Name}}</h1>
+<p class="eyebrow">Prove it or skip it · check</p>
+<h1>{{$a.Step.Name}} <span class="tag">{{aspectLabel $a.Step.Aspect}} · level {{levelNum $a.Step.Target}}</span></h1>
 <p class="hint">{{aspectLabel $a.Step.Aspect}} aspect, level {{levelNum $a.Step.Target}} ({{levelLabel $a.Step.Target}}). Opportunity: {{$a.Goal.Title}}. <a href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
 
 {{if not $a.Available}}
@@ -80,7 +80,7 @@
       <legend>Question {{$i | inc}} of {{len $a.Questions}}</legend>
       <p class="prompt">{{$q.Prompt}}</p>
       {{range $q.Options}}
-      <label class="option"><input type="radio" name="q_{{$q.ID}}" value="{{.ID}}" {{if eq (index $a.Selected $q.ID) .ID}}checked{{end}} required> <span>{{.Text}}</span></label>
+      <label class="option"><input type="radio" name="q_{{$q.ID}}" value="{{.ID}}" {{if eq (index $a.Selected $q.ID) .ID}}checked{{end}} required> <span {{if codeLike .Text}}class="code"{{end}}>{{.Text}}</span></label>
       {{end}}
     </fieldset>
     {{end}}

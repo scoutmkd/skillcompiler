@@ -113,9 +113,10 @@ func TestUnblockerIsShownWhenMandatoryWorkDoesNotFitAndChangesNothing(t *testing
 		t.Fatalf("confirm: %d", status)
 	}
 	post(t, base+goalPath+"/path", nil)
-	_, before := get(t, base+goalPath)
 
-	_, page, _ := post(t, base+goalPath+"/deadline", url.Values{"deadline": {"2026-12-09"}})
+	post(t, base+goalPath+"/deadline", url.Values{"deadline": {"2026-12-09"}})
+	_, before := get(t, base+goalPath) // the navigation shows the deadline, so snapshot after setting it
+	_, page := get(t, base+goalPath+"/deadline")
 	for _, want := range []string{
 		"Estimated preparation exceeds available capacity",
 		"Deadline Unblocker", "More learning time per week", "A later deadline or project start", "A hypothetical requirement change",

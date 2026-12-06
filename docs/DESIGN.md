@@ -255,7 +255,11 @@ developer), not to rate people.
 
 ## Interface and identity
 The public name is StackRebase ("Prove what you know. Build what's missing.");
-the code keeps the working name SkillCompiler (D31). Pages are server-rendered
+the code keeps the working name SkillCompiler (D31). The shell is a dark sidebar
+with the two entry points and, for an open opportunity, its five stages with
+status read from saved state; each screen leads with the decision it supports
+(D33). Charts are SVG geometry computed from engine values, never inline styles,
+which the CSP forbids. Pages are server-rendered
 with one stylesheet and a few lines of optional script; there are no external
 fonts, icons or services, so the app works offline. System fonts with monospace
 for figures, codes and versions; neutral surfaces and four semantic colours

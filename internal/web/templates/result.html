@@ -38,23 +38,21 @@
   <p class="hint"><strong>What kind of evidence this is.</strong> {{$r.Statement.Limit}} {{if $r.Written}}An AI model read the answer; the result was derived by the program's fixed rule from the points below.{{else}}Scored by a fixed rule (3 of 3 passes, 2 is inconclusive, 0 or 1 fails), not by AI.{{end}}</p>
 </section>
 
-<section class="card" aria-labelledby="standing-heading">
-  <h2 id="standing-heading">Your standing for this requirement</h2>
-  <dl class="standing">
-    <dt>Before</dt><dd>{{$r.Before.Label}}. <span class="hint">{{$r.Before.Detail}}</span></dd>
-    <dt>After</dt><dd>{{$r.After.Label}}. <span class="hint">{{$r.After.Detail}}</span></dd>
-  </dl>
-  <p class="hint">Completed learning and assessment evidence are kept apart: only a passed check counts as supported.</p>
-</section>
-
-<section class="card" aria-labelledby="path-heading">
+<section class="card recompile" aria-labelledby="path-heading">
+  <p class="eyebrow">Recompilation</p>
   <h2 id="path-heading">What changed in your path</h2>
   {{if $r.PathSaved}}
     {{if $r.Changed}}
       <p>Your path is now version {{$r.Seq}}. {{if $r.AlsoRecalced}}Other changes to your profile or requirements that were still waiting were applied first, as their own version, so the list below shows only what this assessment did.{{end}}</p>
-      <p class="delta" aria-label="Estimated time before and after"><span>{{estimate $r.MinutesBefore}}</span><span class="arrow">→</span><span>{{estimate $r.MinutesAfter}}</span><span class="hint">({{minutesDelta $r.MinutesBefore $r.MinutesAfter}})</span></p>
+      <p class="delta big" aria-label="Estimated learning time before and after"><span>{{estimate $r.MinutesBefore}}</span><span class="arrow">→</span><span>{{estimate $r.MinutesAfter}}</span></p>
+      <p>{{template "diffsummary" $r.Changes}} <span class="hint">({{minutesDelta $r.MinutesBefore $r.MinutesAfter}})</span></p>
+      {{$sc := max $r.MinutesBefore $r.MinutesAfter}}
+      <div class="effort" aria-hidden="true">
+        <span>before</span><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><rect class="b" x="0" y="0" width="{{barW $r.MinutesBefore $sc}}" height="10" rx="2"/></svg><span class="v">{{estimate $r.MinutesBefore}}</span>
+        <span>after</span><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><rect class="a" x="0" y="0" width="{{barW $r.MinutesAfter $sc}}" height="10" rx="2"/></svg><span class="v">{{estimate $r.MinutesAfter}}</span>
+      </div>
       {{template "changes" $r.Changes}}
-      <p class="hint"><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
+      <p class="sr"><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
     {{else}}
       <p>This result did not change your path.{{if $r.PathNote}} {{$r.PathNote}}{{end}}</p>
     {{end}}
@@ -75,6 +73,15 @@
     <p class="hint">Nothing was rewritten. Open each path to see a preview and recalculate it.</p>
   </div>
   {{end}}
+</section>
+
+<section class="card" aria-labelledby="standing-heading">
+  <h2 id="standing-heading">Your standing for this requirement</h2>
+  <dl class="standing">
+    <dt>Before</dt><dd>{{$r.Before.Label}}. <span class="hint">{{$r.Before.Detail}}</span></dd>
+    <dt>After</dt><dd>{{$r.After.Label}}. <span class="hint">{{$r.After.Detail}}</span></dd>
+  </dl>
+  <p class="hint">Completed learning and assessment evidence are kept apart: only a passed check counts as supported.</p>
 </section>
 
 {{if $r.OtherSets}}{{if not (and (eq $a.Outcome "pass") $a.Counted)}}

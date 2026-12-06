@@ -9,41 +9,45 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="site">
-    <div class="wrap">
-      <a class="brand" href="/">{{template "mark"}}StackRebase</a>
-      <nav class="main" aria-label="Main">
-        <a href="/" {{if ne .Nav "simulator"}}aria-current="true"{{end}}>Developer workspace</a>
-        <a href="/simulator" {{if eq .Nav "simulator"}}aria-current="page"{{end}}>Client Bridgeability Simulator</a>
-      </nav>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="side">
+    <div class="side-top">
+      <a class="brand" href="/">{{template "mark"}}<span>StackRebase</span></a>
       {{if .Mode.Fault}}
-        <span class="mode danger">Fault injection: {{.Mode.Fault}}</span>
+        <span class="mode danger" title="Model failures are simulated">Fault injection: {{.Mode.Fault}}</span>
       {{else if .Mode.Live}}
         <span class="mode ok">Live AI: {{.Mode.Model}}</span>
       {{else}}
         <span class="mode warn">No API key: fallback mode</span>
       {{end}}
     </div>
-  </header>
-  <main id="main" class="wrap">
+    <nav class="side-nav" aria-label="Main">
+      <a href="/" {{if and (ne .Nav "simulator") (not .Flow.GoalID)}}aria-current="page"{{else if ne .Nav "simulator"}}aria-current="true"{{end}}>{{template "i-workspace"}}<span><span class="m-hide">Developer </span><span class="m-cap">workspace</span></span></a>
+      <a href="/simulator" {{if eq .Nav "simulator"}}aria-current="page"{{end}}>{{template "i-sim"}}<span><span class="m-hide">Client Bridgeability </span>Simulator</span></a>
+    </nav>
     {{if .Flow.GoalID}}
-    <nav class="flow" aria-label="Your progress through this goal">
-      <p class="who">Working on an opportunity for <a href="/profiles/{{.Flow.ProfileID}}">{{.Flow.ProfileName}}</a></p>
+    {{$f := .Flow}}
+    <nav class="journey" aria-label="Stages of this opportunity">
+      <p class="journey-head"><span class="label">Preparing for</span> <strong>{{$f.GoalTitle}}</strong> <span class="who">as <a href="/profiles/{{$f.ProfileID}}">{{$f.ProfileName}}</a></span></p>
       <ol>
-        <li><a href="/profiles/{{.Flow.ProfileID}}">Profile</a></li>
-        <li><a href="/goals/{{.Flow.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}>Requirements</a></li>
-        <li><a href="/goals/{{.Flow.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}>Skill gaps</a></li>
-        <li><a href="/goals/{{.Flow.GoalID}}/path" {{if or (eq .Nav "path") (eq .Nav "assess")}}aria-current="step"{{end}}>Learning path and checks</a></li>
-        <li><a href="/goals/{{.Flow.GoalID}}/deadline" {{if eq .Nav "deadline"}}aria-current="step"{{end}}>Deadline</a></li>
+        <li class="done"><a href="/profiles/{{$f.ProfileID}}" {{if eq .Nav "profile"}}aria-current="step"{{end}}><span class="st" aria-hidden="true">✓</span><span class="nm">Your profile<small>{{if $f.WeeklyMins}}{{mins $f.WeeklyMins}} a week{{else}}no weekly time{{end}}</small></span></a></li>
+        <li class="{{if $f.Confirmed}}done{{else}}todo attention{{end}}"><a href="/goals/{{$f.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}><span class="st" aria-hidden="true">{{if $f.Confirmed}}✓{{else}}2{{end}}</span><span class="nm">Project requirements<small>{{if $f.Confirmed}}confirmed{{else}}needs your decision{{end}}</small></span></a></li>
+        <li class="{{if $f.Confirmed}}done{{else}}todo{{end}}"><a href="/goals/{{$f.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}><span class="st" aria-hidden="true">{{if $f.Confirmed}}✓{{else}}3{{end}}</span><span class="nm">Skill gaps<small>{{if $f.Confirmed}}ready to read{{else}}after confirmation{{end}}</small></span></a></li>
+        <li class="{{if $f.PathSeq}}done{{else}}todo{{end}}"><a href="/goals/{{$f.GoalID}}/path" {{if or (eq .Nav "path") (eq .Nav "assess")}}aria-current="step"{{end}}><span class="st" aria-hidden="true">{{if $f.PathSeq}}✓{{else}}4{{end}}</span><span class="nm">Learning path<small>{{if $f.PathSeq}}version {{$f.PathSeq}}{{else}}not compiled yet{{end}}</small></span></a></li>
+        <li class="{{if $f.Deadline}}done{{else}}todo{{end}}"><a href="/goals/{{$f.GoalID}}/deadline" {{if eq .Nav "deadline"}}aria-current="step"{{end}}><span class="st" aria-hidden="true">{{if $f.Deadline}}✓{{else}}5{{end}}</span><span class="nm">Deadline plan<small>{{if $f.Deadline}}{{$f.Deadline}}{{else}}no date set{{end}}</small></span></a></li>
       </ol>
     </nav>
     {{end}}
-    {{if .Error}}<p class="alert danger" role="alert"><strong>Problem:</strong> {{.Error}}</p>{{end}}
-    {{template "content" .}}
-  </main>
-  <footer class="site">
-    <div class="wrap">StackRebase · Prove what you know. Build what's missing. Effort figures are rough planning estimates.</div>
-  </footer>
+    <p class="side-foot">Prove what you know. Build what's missing.</p>
+  </aside>
+  <div class="main-col">
+    <main id="main">
+      {{if and .Error (not .InlineError)}}<p class="alert danger" role="alert"><strong>Problem:</strong> {{.Error}}</p>{{end}}
+      {{template "content" .}}
+    </main>
+    <footer class="site">StackRebase · Effort figures are rough planning estimates, shown as ranges where it matters.</footer>
+  </div>
+</div>
 </body>
 </html>

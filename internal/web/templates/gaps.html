@@ -1,26 +1,38 @@
 {{define "content"}}
 {{$goal := .Gaps.Goal}}
-<p class="eyebrow">Skill gaps</p>
-<h1>{{$goal.Title}}</h1>
-<p class="hint">Your claimed and assessed knowledge compared with the confirmed requirements. There is no overall score: each requirement shows its own status and why.</p>
-<p class="legend" aria-label="Status labels"><span class="tag status-supported">Supported by assessment</span> <span class="tag status-self_reported">Self-reported, not assessed</span> <span class="tag status-completed">Learning completed, not assessed</span> <span class="tag status-transferable">Related knowledge, needs learning</span> <span class="tag status-inconclusive">Inconclusive check</span> <span class="tag status-conflicting">Conflicting evidence</span> <span class="tag status-missing">Missing</span></p>
+<div class="ph">
+  <div>
+    <p class="eyebrow">Skill gaps</p>
+    <h1>{{$goal.Title}}</h1>
+    <p class="hint">Your evidence against each confirmed requirement. No overall score: each requirement has its own status and reason.</p>
+  </div>
+  {{if .Gaps.Ready}}<p class="actions"><a class="button" href="/goals/{{$goal.ID}}/path">Go to the learning path {{template "i-arrow"}}</a></p>{{end}}
+</div>
 
 {{if not .Gaps.Ready}}
-  <p class="alert warn" role="status">Confirm the requirements first, so nothing the AI merely proposed is treated as required.</p>
+  <p class="alert warn" role="status"><strong>Not yet:</strong> Confirm the requirements first, so nothing the AI merely proposed is treated as required.</p>
   <p><a class="button" href="/goals/{{$goal.ID}}#confirm">Review and confirm requirements</a></p>
 {{else}}
   {{if $goal.Edited}}
-    <p class="alert warn" role="status">You changed the requirements after confirming them. This is a preview: <a href="/goals/{{$goal.ID}}#confirm">confirm again</a> before relying on it.</p>
+    <p class="alert warn" role="status"><strong>Preview:</strong> you changed the requirements after confirming them; <a href="/goals/{{$goal.ID}}#confirm">confirm again</a> before relying on it.</p>
   {{end}}
+
+  <p class="legend" aria-label="How to read the meters">
+    <span class="tag status-supported">■ assessed</span>
+    <span class="tag status-partial">■ learnt</span>
+    <span class="tag status-self_reported">▨ claimed</span>
+    <span class="tag">□ target outlined</span>
+    <span class="hint">Levels 1 aware · 2 working · 3 proficient</span>
+  </p>
 
   {{if .Gaps.Analysis.Groups}}
   <section aria-labelledby="alt-heading">
     <h2 id="alt-heading">Alternatives</h2>
     {{range .Gaps.Analysis.Groups}}
     {{$g := .}}
-    <div class="card">
+    <div class="card tight">
       <h3>Group {{.Number}}: {{range $i, $n := .Names}}{{if $i}} or {{end}}{{$n}}{{end}}</h3>
-      <p>{{.Note}}</p>
+      <p class="hint">{{.Note}}</p>
       {{if ne .Route "satisfied"}}
       <form class="row" method="post" action="/goals/{{$goal.ID}}/routes">
         <input type="hidden" name="group" value="{{.Number}}">
@@ -29,7 +41,7 @@
             {{range $i, $m := .Members}}<option value="{{$m}}" {{if eq $m $g.Chosen}}selected{{end}}>{{index $g.Names $i}}</option>{{end}}
           </select>
         </label>
-        <button type="submit">Use this route</button>
+        <button type="submit" class="secondary">Use this route</button>
       </form>
       {{end}}
     </div>
@@ -40,39 +52,46 @@
   <h2>Requirements</h2>
   <ul class="requirements">
   {{range .Gaps.Analysis.Reqs}}
-  <li class="card gap">
-    <div class="head">
-      <h3>{{.Req.Name}}</h3>
-      <span class="tag importance-{{.Req.Importance}}">{{roleLabel .Role}}</span>
-      <span class="tag status-{{.Status}}">{{statusLabel .Status}}</span>
-      {{if routeLabel .Route}}<span class="tag">{{routeLabel .Route}}</span>{{end}}
-    </div>
-    {{if eq .Role "excluded"}}
-      <p class="hint">Marked not required. It will not produce any learning.</p>
-    {{else if eq .Role "undecided"}}
-      <p class="hint">Unconfirmed. It is ignored until you decide about it.</p>
-    {{else if eq .Status "no_target"}}
-      <p class="hint">No concept or practice level is set for this requirement, so there is nothing to compare.</p>
-    {{else}}
-      {{range .Aspects}}
-      <div class="aspect">
-        <p><strong>{{aspectLabel .Aspect}}</strong>: needs {{levelLabel .Target}}
-          <span class="tag status-{{.Verdict.Status}}">{{statusLabel .Verdict.Status}}</span></p>
-        <p class="facts">
-          Claimed: {{if .State.Claimed}}{{levelLabel .State.Claimed}}{{else}}none{{end}} ·
-          Assessment-supported: {{if .State.Supported}}{{levelLabel .State.Supported}}{{else}}none{{end}} ·
-          Completed learning: {{if .State.Completed}}{{levelLabel .State.Completed}}{{else}}none{{end}}
+  <li class="card">
+    <div class="gap">
+      <div>
+        <h3>{{.Req.Name}}</h3>
+        <p class="head">
+          <span class="tag importance-{{.Req.Importance}}">{{roleLabel .Role}}</span>
+          <span class="tag status-{{.Status}}">{{statusLabel .Status}}</span>
+          {{if routeLabel .Route}}<span class="tag">{{routeLabel .Route}}</span>{{end}}
         </p>
-        <p>{{.Verdict.Why}}</p>
-        {{if eq .Verdict.Action "learn"}}<p class="hint">Learning needed from level {{levelNum .Verdict.From}}: {{estimate .Minutes}} (estimate).</p>
-        {{else if eq .Verdict.Action "verify"}}<p class="hint">Needs a check to confirm it. A check is not available yet.</p>{{end}}
+        {{if .Minutes}}<p class="hint">{{estimate .Minutes}} of learning (estimate)</p>{{end}}
       </div>
+      <div class="aspects">
+      {{if eq .Role "excluded"}}
+        <p class="hint">Marked not required. It will not produce any learning.</p>
+      {{else if eq .Role "undecided"}}
+        <p class="hint">Unconfirmed. It is ignored until you decide about it.</p>
+      {{else if eq .Status "no_target"}}
+        <p class="hint">No concept or practice level is set for this requirement, so there is nothing to compare.</p>
+      {{else}}
+        {{range .Aspects}}
+        <div class="meter">
+          <span class="lab">{{aspectLabel .Aspect}} → {{levelNum .Target}}</span>
+          <span class="lvbar" aria-hidden="true">{{range lvCells .State .Target}}<i class="{{.}}"></i>{{end}}</span>
+          <span class="txt"><span class="tag status-{{.Verdict.Status}}">{{statusLabel .Verdict.Status}}</span>
+            claimed {{if .State.Claimed}}{{levelNum .State.Claimed}}{{else}}–{{end}} · assessed {{if .State.Supported}}{{levelNum .State.Supported}}{{else}}–{{end}} · learnt {{if .State.Completed}}{{levelNum .State.Completed}}{{else}}–{{end}}
+            {{if eq .Verdict.Action "learn"}}· learn from {{levelNum .Verdict.From}}{{else if eq .Verdict.Action "verify"}}· a check confirms it{{end}}</span>
+        </div>
+        <details class="more"><summary>Why: {{aspectLabel .Aspect}}</summary>
+          <p>{{.Verdict.Why}}</p>
+          <p class="facts">Claimed: {{if .State.Claimed}}{{levelLabel .State.Claimed}}{{else}}none{{end}} · Assessment-supported: {{if .State.Supported}}{{levelLabel .State.Supported}}{{else}}none{{end}} · Completed learning: {{if .State.Completed}}{{levelLabel .State.Completed}}{{else}}none{{end}}</p>
+          {{if eq .Verdict.Action "learn"}}<p class="hint">Learning needed from level {{levelNum .Verdict.From}}: {{estimate .Minutes}} (estimate).</p>{{end}}
+        </details>
+        {{end}}
       {{end}}
-    {{end}}
+      </div>
+    </div>
   </li>
   {{end}}
   </ul>
   <p class="hint">Time figures are rough planning estimates, not measurements.</p>
-  <p><a class="button" href="/goals/{{$goal.ID}}/path">Go to the learning path</a></p>
+  <p><a class="button" href="/goals/{{$goal.ID}}/path">Go to the learning path {{template "i-arrow"}}</a></p>
 {{end}}
 {{end}}

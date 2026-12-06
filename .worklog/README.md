@@ -6,7 +6,7 @@
 |---|---|
 | Stack you built in | Go |
 | Interface (API, CLI, UI, other) | Server-rendered web UI |
-| Coding agent(s) and model(s) | Claude Code (Claude Sonnet 5.5). ChatGPT advised the owner and reviewed plans |
+| Coding agent(s) and model(s) | Claude Code (Claude Sonnet 5.5; Claude Opus 5.5 from M7). ChatGPT advised the owner and reviewed plans |
 | LLM used in the agent feature | openai/gpt-oss-120b on Groq, free tier |
 | Extensions built, if any | None yet |
 
@@ -122,68 +122,63 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** more sets, or a small set with a way to measure. Live checks cost free-tier calls.
 - **Choice and why:** 8 written sets (6 skills), 15 invented answers with expected outcomes in `internal/assess/testdata`. Offline tests use a scripted model and never claim to measure a model; one opt-in test calls the real model. The key was not available to the agent; the owner ran the live test on 6 Dec: 15 of 15 matched, none of the four injection cases passed, 84.64 s. A smoke test, not accuracy, and not proof of injection safety.
 - **Agent's role:** wrote the rubrics, answers and tests. No expert reviewed them.
-- **Commits:** 0f527b2 · **Looking back:** the live result is recorded above; the owner's own reflection is still to be written.
-
+- **Commits:** 0f527b2 · **Looking back:** two owner live runs passed (15/15, then 18/18 with the code-review cases; smoke tests, not accuracy); the owner's reflection is still to be written.
 ### D23. A Go code-review question on the existing rubric infrastructure (day 4 · content, M5 follow-up)
 - **Context and options:** the advisor found the Go written question too abstract. Options: a new competency or format; a code-execution exercise; one more written set whose prompt carries a short snippet that is shown, never run.
 - **Choice and why:** the last: `go-written-practice-2-a`, an HTTP handler that logs a lookup error but keeps going (200 with `null`), under the existing skill, aspect and level (Go, practice, 2), four criteria (three required), the model sees the snippet as context. Existing IDs and attempts are untouched. Trade-off: one snippet is a narrow sample, and the page says so.
 - **Agent's role:** drafted the snippet, rubric and three fixtures; the content has had no domain-expert validation. The advisor proposed the exercise; the owner authorised it.
 - **Commits:** 3b3cd98 · **Looking back:** not reviewed yet.
-
 ### D24. Deadline planning: pure projection over the saved path, one range policy (day 4 · M6)
 - **Context and options:** the path already has minutes per step. Options: store a duration per goal; compute a date forecast; project the saved path against calendar capacity with a labelled range. Range options: a statistical model; per-skill ranges; one convention.
 - **Choice and why:** capacity = whole days x weekly/7, rounded down, from a caller-supplied today (no clock in the domain); the deadline is a nullable goal column (schema 5, additive, tested from a schema-4 file); the range is 75% / 150% of learning estimates (checks unscaled), configurable, called illustrative; four cautious labels, no readiness wording; numbers only for a current saved path. Trade-off: honest but coarse, and the range does not cover failed checks.
 - **Agent's role:** designed and wrote the code and tests; the owner's brief set the labels and constraints.
 - **Commits:** 1decaf3 · **Looking back:** not reviewed yet.
-
 ### D25. Deadline Unblocker by recomputation, never combined (day 4 · M6)
 - **Context and options:** when the work does not fit. Options: an LLM suggests fixes; subtract a requirement's minutes; rerun the planner with one requirement made desirable, plus arithmetic for time and dates.
 - **Choice and why:** the last, deterministic. Subtraction would miss shared prerequisites and alternative groups, so each hypothetical rebuilds the plan (a group moves as one unit). Single changes only; stated plainly when none helps; shown as simulated scenarios for requirement owners, with real changes only through confirmation. Weekly time is rounded up to 30 minutes. Trade-off: no combinations.
 - **Agent's role:** implemented; the owner's brief defined the three alternatives and the framing.
 - **Commits:** 1decaf3 · **Looking back:** not reviewed yet.
-
 ### D26. Product identity and scope freeze (day 4 · direction)
 - **Context and options:** the owner's brief names the public product StackRebase ("Prove what you know. Build what's missing.") and freezes features after M6.5. Options: rename the repository, module and settings now; or keep every technical name and apply the public name once, in M7.
 - **Choice and why:** the second. A rename now would touch the module path, settings and database file names for no scored benefit and could break the working build late. The brief is the owner's direction; it cites no research here, and none is claimed. Trade-off: the pages still say SkillCompiler until M7.
 - **Agent's role:** recorded the direction and the freeze; no renaming done.
 - **Commits:** 74465c4 · **Looking back:** not reviewed yet.
-
 ### D27. Client simulator as fixtures through the real engine, state in the address (day 4 · M6.5)
 - **Context and options:** show a client what preparation each developer would need. Options: client workspaces with stored briefs and consent; a second scoring model; one embedded brief and four invented developers run through the existing engine, with what-ifs held in the query string.
 - **Choice and why:** the third. No tables, no sign-in and no real profile can reach it; every figure is the engine's own, so there is nothing separate to defend or to drift (the demo figures are asserted in tests). Alphabetical order, no scores or rankings, a stated hypothesis and limits. Trade-off: it demonstrates an idea; it is not a client product, and one scenario is a narrow sample.
 - **Agent's role:** designed and built it; the owner's brief set the scope, the demo story and the wording limits.
 - **Commits:** 74465c4 · **Looking back:** not reviewed yet.
-
 ### D28. Doubtful prerequisites get a check; fixed prerequisite levels stay (day 4 · M7A)
 - **Context and options:** deferred finding 9: a conflicting, re-learnt or inconclusive prerequisite counted as satisfied. Options: treat it as missing and add learning; add a check before the dependent; leave it and label it.
 - **Choice and why:** a check, merged with any check already planned, mandatory when the dependent is, and the dependent waits for it. Learning would ignore evidence the developer has; a label alone hides the doubt. Claims stay labelled planning assumptions. Levels stay fixed minimums (finding 4): scaling them would invent relationships. Trade-off: more checks on such paths.
 - **Agent's role:** chose and implemented the rule within the owner's brief (conservative, explicit, no invented edges); tests for each evidence state.
 - **Commits:** 86da23c · **Looking back:** not reviewed yet.
-
 ### D29. Keyed bank: rewrite option wording, bump every set's version (day 4 · M7A)
 - **Context and options:** the key was the longest option in 73% of questions. Options: new questions; shuffle or pad options mechanically; rewrite distractors and keys to comparable lengths, keeping questions, keys and explanations.
 - **Choice and why:** the last, by hand for 92 questions, measured by script (now 25% longest, 23% shortest, ratio 1.02) and guarded by a tighter test. All 40 sets go to version 2 under the existing contract: old attempts keep their record and repeat protection by set ID still holds. Trade-off: other wording cues may remain; this is the agent's review, not an expert's.
 - **Agent's role:** rewrote and measured; the owner's checklist covers SQL and PostgreSQL.
 - **Commits:** 86da23c · **Looking back:** owner checklist pending.
-
 ### D30. M7A review fixes that change behaviour (day 4 · M7A)
 - **Context and options:** the reviewer agent (read-only, ran nothing) reported R1 to R10 and the browser pass found two defects. Options per item: fix, document, or defer to after the competition.
 - **Choice and why:** fixed R1 to R8 and R10: narrower instruction patterns; "may fit" needs the baseline, as DESIGN already said; a submission must match a check on the latest path (a check is closed by learning after a failure); shutdown waits for judging; calendar-year limit; writes under the lock; route choices pruned; date-field focus and table overflow. R9 (style) kept. Trade-off: some old tests that took a check after it closed were rewritten to complete the learning first.
 - **Agent's role:** triaged and implemented; the browser pass ran headless Chrome by script, outside the repository, on a synthetic database.
 - **Commits:** 86da23c · **Looking back:** not reviewed yet.
-
 ### D31. Apply StackRebase to the interface and documents only (day 4 · M7B)
 - **Context and options:** the owner approved the public name, tagline and description in the M7 brief. Options: rename everything (module, settings, database); rename only what people see.
 - **Choice and why:** what people see: header, titles, landing page, footer, README, DEMO, mark and favicon. Technical names stay, as D26 planned; a late rename would risk the working build for no user benefit. No trademark clearance is claimed. Trade-off: two names in the repository, explained in the README.
 - **Agent's role:** applied the owner's decision and drew the mark.
 - **Commits:** 484b0bb · **Looking back:** not reviewed yet.
-
 ### D32. Visual system: one stylesheet, system fonts, diff-style changes (day 4 · M7B)
 - **Context and options:** the pages worked but read as plain forms. Options: a CSS framework or web fonts; a frontend framework (excluded by the brief); a small hand-written system on the existing templates.
 - **Choice and why:** the last: system fonts with monospace for figures, four semantic colours always paired with words or signs, a numbered stepper, the path as a sequence, Git-style change lists, three headline figures on deadline and simulator pages. Works offline; no dependency. Trade-off: hand-written CSS, checked by headless Chrome and screenshots, not by a designer or a user.
 - **Agent's role:** designed and implemented; owner review of the screenshots pending.
-- **Commits:** 484b0bb · **Looking back:** not reviewed yet.
+- **Commits:** 484b0bb · **Looking back:** the owner withheld visual and usability acceptance (admin-portal feel); see D33.
+### D33. Product-experience refinement after the owner withheld visual acceptance (day 4 · M7C)
+- **Context and options:** the owner and advisor accepted M7A and M7B technically but withheld visual and usability acceptance: the screenshots read as an internal admin portal (long scrolling, repeated disclaimers, forms dominating, a repetitive simulator, hard mobile use). Options: restyle the same layout again; redesign each screen around its decision with presentation-only view helpers; a frontend framework (excluded).
+- **Choice and why:** the second: a dark sidebar workspace with real stage status; compact requirement rows with editing on demand; the path with the latest diff on top and the next learning activity and the next check apart; a deadline decision panel with an SVG range bar; a simulator dashboard with one shared-scale chart. Helpers only scale engine values; no route, schema, scoring or engine change. Trade-off: more template logic, judged from headless-Chrome screenshots, not by users.
+- **Agent's role:** designed, implemented and iterated on rendered screenshots; the owner's brief set goals and limits. Owner visual acceptance pending.
+- **Commits:** see the M7C commit · **Looking back:** owner acceptance pending.
 
 ## Anything else
 
-Nothing yet.
+- Verification reported by the owner on 6 Dec: CI run 47696570092 for 2625a53 passed (Windows and Linux, race detector included); the 18-case live written evaluation passed 18/18 in 103.01 s (3/3 code-review cases, 4/4 injection cases not passed, 0 unscored). A smoke test on invented answers, not a measure of accuracy or security.

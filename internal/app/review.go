@@ -107,6 +107,7 @@ func (s *Service) Goal(ctx context.Context, id int64) (GoalView, error) {
 type GoalRow struct {
 	learning.Goal
 	ProfileName string
+	PathSeq     int // latest saved path version, 0 when none
 }
 
 // Goals lists goals of all profiles, newest first.
@@ -126,8 +127,21 @@ func (s *Service) Goals(ctx context.Context) ([]GoalRow, error) {
 	rows := make([]GoalRow, len(goals))
 	for i, g := range goals {
 		rows[i] = GoalRow{Goal: g, ProfileName: names[g.ProfileID]}
+		if rows[i].PathSeq, err = s.PathVersion(ctx, g.ID); err != nil {
+			return nil, err
+		}
 	}
 	return rows, nil
+}
+
+// PathVersion returns the number of the goal's latest saved path, or 0 if none
+// is saved. It is read-only and used for navigation.
+func (s *Service) PathVersion(ctx context.Context, goalID int64) (int, error) {
+	latest, have, err := s.store.LatestPlan(ctx, goalID)
+	if err != nil || !have {
+		return 0, err
+	}
+	return latest.Seq, nil
 }
 
 // ConfirmRequirements records that the developer reviewed the requirements.

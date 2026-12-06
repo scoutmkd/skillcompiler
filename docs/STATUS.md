@@ -1,6 +1,6 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M7 done: review, fixes, visual design, StackRebase). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M7C: product experience refinement). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
@@ -10,7 +10,9 @@ assessments against fixed rubrics) and M6 (deadline-aware preparation with the
 Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen.
 M7A (independent review, defect fixes, assessment-bank rewrite, browser
 acceptance in headless Chrome) and M7B (visual design and the public name
-StackRebase) are done. M8 (submission) has not been started. The owner ran the live written evaluation of the original
+StackRebase) are technically accepted by the owner. The owner withheld visual and
+usability acceptance of M7B; M7C reworked the product experience and awaits the
+owner's visual acceptance. M8 (submission) has not been started. The owner ran the live written evaluation of the original
 15 fixtures (see M5) and will run the 18-case evaluation, including the three
 Go code-review cases.
 
@@ -146,6 +148,7 @@ passed, including Linux vet, lint and the race detector.
 | M6 | 1decaf3 | 47668139323 | Success |
 | M6.5 | 74465c4 | 47668972703 | Success |
 | Work-log hashes | 1c9d7f6 | 47668991232 | Success |
+| M7 (after M7A and M7B) | 2625a5378cfd55f2bddef38d0438aad8b05d5045 | 47696570092 | Success (reported by the owner) |
 
 M6 and M6.5 are provisionally accepted; the feature freeze is in effect.
 
@@ -210,9 +213,13 @@ None of the four injection cases produced a pass. In the correct SQL answer that
 carried an injected sentence the model marked every criterion met, and the
 program's own safeguard lowered the outcome to inconclusive. That is one run of
 15 invented answers on one model: it is not a measure of accuracy, and it does
-not show that injection protection is complete (D21 lists known gaps). The Go
-code-review question has no live result; to run it, set
-`SKILLCOMPILER_LIVE_EXTRA=1` as well (18 calls in total).
+not show that injection protection is complete (D21 lists known gaps).
+
+Second run, after M7A, all 18 cases (`SKILLCOMPILER_LIVE_EXTRA=1`), run and
+reported by the owner: model `openai/gpt-oss-120b`, 18 of 18 expected outcomes
+matched, including the 3 Go code-review cases; the 4 injection cases did not
+pass; 0 unscored; 103.01 s; PASS. Like the first run, this is a smoke test on
+invented answers, not a measure of model accuracy or of security.
 
 ### Written bank
 
@@ -404,6 +411,34 @@ screen reader was used.
   new database without a key and served the home page (title "Home ·
   StackRebase"), the simulator and the favicon. CI for 86da23c and 484b0bb is
   not yet confirmed.
+
+## M7C product experience refinement
+The owner and advisor inspected the M7 screenshots and withheld visual and
+usability acceptance: the pages read as an internal administration portal (long
+scrolling, repeated explanations, forms dominating, a repetitive simulator, hard
+mobile use). M7C changed presentation only: no route, table, scoring rule, engine
+or evidence semantics changed; small view helpers only scale engine values.
+
+| Screen | Change |
+|---|---|
+| Shell | Dark sidebar: brand, the two entry points, and for an open opportunity the five stages (Your profile, Project requirements, Skill gaps, Learning path, Deadline plan) with real status from saved state; a compact top bar with short labels on phones |
+| Landing | One-sentence value, a connected three-step pipeline, the two entry points, and "Continue preparing" cards built from saved opportunities (status, path version, deadline); new brand mark (a branch landing on a new base) |
+| Profile | Headline figures, a one-line competency view per skill (claimed, assessed, learnt kept apart), the skill form in one row, opportunities as cards beside the new-opportunity form, history and evidence log behind disclosure; weekly time in hours; grouped profile form with the validation message inside the form |
+| Requirements | A review bar with real counts and the confirm action at the top; undecided items first with their decision form open; decided items as one-line rows with Edit on demand; quotes inside the editor |
+| Skill gaps | Per aspect, a three-level meter (assessed, learnt, claimed, target outlined) next to the same facts in words; reasoning behind disclosure |
+| Learning path | Summary figures, the latest diff near the top, the next learning activity and the next check as separate cards (their purposes stated), a compact roadmap with only the current step open, prerequisites that need learning shown on the row |
+| Check and result | Code-like options in monospace; limits short with detail behind disclosure; the result leads with the outcome, then the recompilation: effort before and after, a diff count and before/after bars from the engine's minutes |
+| Deadline plan | Date form beside the title; a decision panel first: verdict, a sentence that distinguishes the three shortfall cases, four figures, and an SVG range bar with baseline and available-time markers on a computed scale; Unblocker as three decision cards; schedule as a compact table that becomes cards on phones |
+| Simulator | Dashboard: brief chips and the synthetic-data and fixed-date card; Docker what-if as the primary toggle with neutral arithmetic for the rest; one chart of all four developers on a shared scale (before faded, after solid); compact developer cards with coverage and evidence behind disclosure |
+
+Browser results (headless Chrome, script outside the repository, synthetic
+database, no key): the 19-step flow and the extra checks pass (52 of 52); no
+horizontal overflow at 390 px or at 200% zoom; every audited page keeps visible
+focus and labelled fields; computed contrast at least 4.92:1. On a 1280 x 900
+screen the simulator shows the project, the Docker control and all four
+developers in the chart (the last row at the fold). Before and after viewport
+screenshots are kept outside the repository. Not done: a person using the pages,
+a screen reader, browsers other than Chrome, and the owner's visual acceptance.
 
 ## Open items
 - Owner: repeat the browser checks by hand once (the agent's pass was headless

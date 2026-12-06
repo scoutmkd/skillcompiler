@@ -150,7 +150,9 @@ type page struct {
 	Mode  Mode
 	Error string
 	Nav   string // the workflow step shown as current
-	Flow  flow
+	// InlineError: the page shows Error itself, next to the form it is about.
+	InlineError bool
+	Flow        flow
 
 	// Home page.
 	Profiles []learning.Profile
@@ -180,10 +182,30 @@ type page struct {
 }
 
 // flow identifies the goal whose pages are shown, for the progress navigation.
+// flow is the workspace context shown in the navigation: which profile and
+// opportunity, and how far the opportunity has come.
 type flow struct {
 	GoalID      int64
 	ProfileID   int64
 	ProfileName string
+	GoalTitle   string
+	Confirmed   bool   // requirements confirmed and not edited since
+	Undecided   bool   // requirements still need a decision or a new confirmation
+	PathSeq     int    // latest saved path version, 0 when none
+	Deadline    string // empty when none
+	WeeklyMins  int
+}
+
+func (s *Server) flowFor(r *http.Request, g learning.Goal, p learning.Profile) flow {
+	seq, err := s.svc.PathVersion(r.Context(), g.ID)
+	if err != nil {
+		s.log.Warn("path version for navigation", "goal", g.ID, "error", err)
+	}
+	return flow{
+		GoalID: g.ID, ProfileID: p.ID, ProfileName: p.Name, GoalTitle: g.Title,
+		Confirmed: g.Confirmed && !g.Edited(), Undecided: g.NeedsConfirmation(),
+		PathSeq: seq, Deadline: g.Deadline, WeeklyMins: p.WeeklyMinutes,
+	}
 }
 
 type goalForm struct {
@@ -331,7 +353,7 @@ func (s *Server) afterProfileSave(w http.ResponseWriter, r *http.Request, form p
 	var inputErr *app.InputError
 	switch {
 	case errors.As(err, &inputErr):
-		s.render(w, http.StatusUnprocessableEntity, "profile_form", page{Title: "Profile", Nav: "profile", ProfileForm: form, Error: inputErr.Message})
+		s.render(w, http.StatusUnprocessableEntity, "profile_form", page{Title: "Profile", Nav: "profile", ProfileForm: form, Error: inputErr.Message, InlineError: true})
 	case err != nil:
 		s.fail(w, err)
 	default:
@@ -436,7 +458,7 @@ func (s *Server) showGoal(w http.ResponseWriter, r *http.Request) {
 	})
 	s.render(w, http.StatusOK, "goal", page{
 		Title: view.Goal.Title, Nav: "review", View: view, Skills: skills,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -453,7 +475,7 @@ func (s *Server) showGaps(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusOK, "gaps", page{
 		Title: "Skill gaps: " + view.Goal.Title, Nav: "gaps", Gaps: view,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -491,7 +513,7 @@ func (s *Server) showPath(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusOK, "path", page{
 		Title: "Learning path: " + view.Goal.Title, Nav: "path", Path: view,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -640,13 +662,13 @@ func (s *Server) showAssessment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.renderAssessment(w, http.StatusOK, view, "")
+	s.renderAssessment(w, r, http.StatusOK, view, "")
 }
 
-func (s *Server) renderAssessment(w http.ResponseWriter, status int, view app.AssessmentView, message string) {
+func (s *Server) renderAssessment(w http.ResponseWriter, r *http.Request, status int, view app.AssessmentView, message string) {
 	s.render(w, status, "assess", page{
 		Title: "Check: " + view.Step.Name, Nav: "assess", Assess: view, Error: message,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -687,7 +709,7 @@ func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		view.Selected, view.Nonce = answers, in.Nonce
-		s.renderAssessment(w, http.StatusUnprocessableEntity, view, err.Error())
+		s.renderAssessment(w, r, http.StatusUnprocessableEntity, view, err.Error())
 		return
 	}
 	if err != nil {
@@ -713,7 +735,7 @@ func (s *Server) submitWritten(w http.ResponseWriter, r *http.Request, id int64)
 			return
 		}
 		view.Draft, view.Nonce = in.Answer, in.Nonce
-		s.renderAssessment(w, http.StatusUnprocessableEntity, view, answerErr.Message)
+		s.renderAssessment(w, r, http.StatusUnprocessableEntity, view, answerErr.Message)
 		return
 	}
 	if err != nil {
@@ -740,7 +762,7 @@ func (s *Server) showResult(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusOK, "result", page{
 		Title: "Assessment result: " + view.Attempt.Name, Nav: "assess", Result: view,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -755,13 +777,13 @@ func (s *Server) showDeadline(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.renderDeadline(w, http.StatusOK, view, "")
+	s.renderDeadline(w, r, http.StatusOK, view, "")
 }
 
-func (s *Server) renderDeadline(w http.ResponseWriter, status int, view app.DeadlineView, message string) {
+func (s *Server) renderDeadline(w http.ResponseWriter, r *http.Request, status int, view app.DeadlineView, message string) {
 	s.render(w, status, "deadline", page{
 		Title: "Deadline planning: " + view.Goal.Title, Nav: "deadline", Deadline: view, Error: message,
-		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+		Flow: s.flowFor(r, view.Goal, view.Profile),
 	})
 }
 
@@ -783,7 +805,7 @@ func (s *Server) setDeadline(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, again)
 			return
 		}
-		s.renderDeadline(w, http.StatusUnprocessableEntity, view, inputErr.Message)
+		s.renderDeadline(w, r, http.StatusUnprocessableEntity, view, inputErr.Message)
 	case err != nil:
 		s.fail(w, err)
 	default:

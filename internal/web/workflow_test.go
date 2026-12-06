@@ -49,7 +49,7 @@ func TestProfileCreateEditClaimAndRestart(t *testing.T) {
 	status, body, _ := post(t, profile, url.Values{
 		"name": {"Ada L."}, "headline": {"Data engineer"}, "experience": {"Fictional pipelines"}, "years": {"7"}, "weekly_hours": {"9"},
 	})
-	if status != 200 || !strings.Contains(body, "Ada L.") || !strings.Contains(body, "7 years of experience") || !strings.Contains(body, "540 minutes a week") {
+	if status != 200 || !strings.Contains(body, "Ada L.") || !strings.Contains(body, "7 years of experience") || !strings.Contains(body, "9 h a week") {
 		t.Fatalf("edit: %d %s", status, body)
 	}
 	post(t, profile+"/skills", url.Values{"skill": {"PostgreSQL"}, "concept": {"3"}, "practice": {"1"}})

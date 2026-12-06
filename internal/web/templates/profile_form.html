@@ -1,27 +1,37 @@
 {{define "content"}}
 {{$f := .ProfileForm}}
-<h1>{{if $f.ID}}Edit profile{{else}}New profile{{end}}</h1>
-<p class="lead">No account and no email address. Use a name you are happy to see on screen.</p>
+<div class="focus-col">
+<p class="eyebrow">Your profile</p>
+<h1>{{if $f.ID}}Edit profile{{else}}Create your profile{{end}}</h1>
+<p class="lead">A few facts about you and the time you have. Skills come next, on your profile page. No account and no email address.</p>
 
-<form class="card" method="post" action="{{if $f.ID}}/profiles/{{$f.ID}}{{else}}/profiles{{end}}">
-  <label for="name">Profile name</label>
-  <input id="name" name="name" maxlength="80" required value="{{$f.Name}}">
-
-  <label for="headline">Professional headline</label>
-  <input id="headline" name="headline" maxlength="120" value="{{$f.Headline}}" placeholder="For example: Backend developer moving into data engineering">
-
-  <label for="experience">Relevant experience</label>
-  <textarea id="experience" name="experience" rows="5" maxlength="2000">{{$f.Experience}}</textarea>
-
-  <div class="row">
-    <label for="years">Years of experience
-      <input id="years" name="years" type="number" min="0" max="60" required value="{{$f.Years}}">
-    </label>
-    <label for="weekly_hours">Hours per week for learning
-      <input id="weekly_hours" name="weekly_hours" type="number" min="1" max="80" required value="{{$f.WeeklyHours}}">
-    </label>
+<form class="card" method="post" action="{{if $f.ID}}/profiles/{{$f.ID}}{{else}}/profiles{{end}}" {{if .Error}}aria-describedby="form-error"{{end}}>
+  {{if .Error}}<p class="alert danger" role="alert" id="form-error"><strong>Please check:</strong> {{.Error}}</p>{{end}}
+  <fieldset class="group">
+    <legend>About you</legend>
+    <label for="name">Profile name <span class="field-hint">Shown on screen only. Use a name you are happy to see.</span></label>
+    <input id="name" name="name" maxlength="80" required value="{{$f.Name}}" autocomplete="nickname">
+    <label for="headline">Professional headline <span class="field-hint">Optional, for example: Backend developer moving into Go services</span></label>
+    <input id="headline" name="headline" maxlength="120" value="{{$f.Headline}}">
+  </fieldset>
+  <fieldset class="group">
+    <legend>Experience and availability</legend>
+    <div class="row">
+      <label for="years">Years of experience
+        <input id="years" class="short" name="years" type="number" min="0" max="60" required value="{{$f.Years}}" inputmode="numeric">
+      </label>
+      <label for="weekly_hours">Hours a week for learning <span class="field-hint">Used for deadline plans</span>
+        <input id="weekly_hours" class="short" name="weekly_hours" type="number" min="1" max="80" required value="{{$f.WeeklyHours}}" inputmode="numeric">
+      </label>
+    </div>
+    <label for="experience">Relevant experience <span class="field-hint">Optional notes for yourself. Never sent to the AI model.</span></label>
+    <textarea id="experience" name="experience" rows="4" maxlength="2000">{{$f.Experience}}</textarea>
+  </fieldset>
+  <p class="hint">Do not enter confidential or client information.</p>
+  <div class="actions">
+    <button type="submit">{{if $f.ID}}Save changes{{else}}Create profile{{end}}</button>
+    <a href="{{if $f.ID}}/profiles/{{$f.ID}}{{else}}/{{end}}">Cancel</a>
   </div>
-  <p class="hint">Do not enter confidential or client information. Profile text is never sent to the AI model.</p>
-  <button type="submit">{{if $f.ID}}Save changes{{else}}Create profile{{end}}</button>
 </form>
+</div>
 {{end}}
