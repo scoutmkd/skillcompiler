@@ -10,11 +10,52 @@
     <p>What you can do: study it and mark the learning complete if it appears as a learning step, or leave the check open. Either way it stays visible on your path as unverified.</p>
     <p><a class="button" href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
   </section>
+{{else if $a.Written}}
+  <section class="alert warn" aria-labelledby="limit-heading">
+    <h2 id="limit-heading">What this check can and cannot show</h2>
+    <p>{{$a.Limit}}</p>
+    <p>The question and its {{len $a.Written.Criteria}} points are fixed in advance (drafted by the project's coding agent, not yet reviewed by a subject-matter expert). The AI cannot change them and cannot decide your result: it only says which points your answer meets and quotes the passage that shows it. The program checks every quotation against your answer and applies a fixed rule: a pass needs every required point and fewer than half of the points missed; half or more missed is a gap; anything else is inconclusive.</p>
+    <p><strong>Privacy:</strong> your answer is sent to an AI service to be read. Do not put personal or confidential information in it. If the AI cannot be reached or its reading is unusable, nothing is recorded about your level and your answer is kept so you can send it again.</p>
+  </section>
+
+  {{if $a.Repeat}}
+  <p class="alert danger" role="status"><strong>You have already taken this written question.</strong> Taking it again is recorded in your history, but a repeat does not count as new evidence.</p>
+  {{end}}
+  {{if $a.RetryOf}}
+  <p class="alert" role="status">Your earlier answer could not be scored, so nothing was recorded about your level. It is kept in the box below: send it again or edit it first.</p>
+  {{end}}
+
+  {{if not $a.AIReady}}
+  <section class="card" aria-labelledby="noai-heading">
+    <h2 id="noai-heading">Written answers are not available right now</h2>
+    <p>Written answers need a live AI model, and none is configured for this program. Nothing has been sent or recorded.</p>
+    {{if $a.Sets}}<p>You can take the multiple-choice assessment for this check instead. It is a different kind of evidence, scored by an answer key, and not equivalent to a written answer.</p>
+    <p><a class="button" href="/goals/{{$a.Goal.ID}}/assess?step={{$a.Step.ID}}&amp;set={{(index $a.Sets 0).Set.ID}}">Take the multiple-choice assessment</a></p>{{end}}
+  </section>
+  {{else}}
+  <form method="post" action="/goals/{{$a.Goal.ID}}/assess" aria-labelledby="set-heading" data-busy="Sending your answer to the AI to be read. This can take up to 45 seconds. Please do not close the page.">
+    <h2 id="set-heading">{{$a.Written.Title}}</h2>
+    <input type="hidden" name="step" value="{{$a.Step.ID}}">
+    <input type="hidden" name="set" value="{{$a.Written.ID}}">
+    <input type="hidden" name="nonce" value="{{$a.Nonce}}">
+    <div class="card question">
+      <p class="prompt" id="written-prompt">{{$a.Written.Prompt}}</p>
+      <label for="answer">Your answer</label>
+      <textarea id="answer" name="answer" rows="10" required minlength="{{$a.MinAnswer}}" maxlength="{{$a.MaxAnswer}}" aria-describedby="answer-hint written-prompt">{{$a.Draft}}</textarea>
+      <p class="hint" id="answer-hint">{{$a.MinAnswer}} to {{$a.MaxAnswer}} characters. Write in your own words. Text that talks to the grader instead of answering is ignored and can lower your result.</p>
+    </div>
+    <button type="submit">Send answer for AI-assisted reading</button>
+    <p class="hint">Sending twice is safe: the second submission is recognised and the AI is not asked again.</p>
+  </form>
+  {{end}}
+  {{if $a.KeyedNotice}}<p class="hint">{{$a.KeyedNotice}}</p>{{end}}
+
+  {{template "others" $a}}
 {{else}}
   <section class="alert warn" aria-labelledby="limit-heading">
     <h2 id="limit-heading">What this check can and cannot show</h2>
     <p>{{$a.Limit}}</p>
-    <p>Three questions: all three correct supports this level, two is inconclusive, and fewer than two shows a gap. It never proves professional or production-level expertise. The questions were written and checked by people, not by AI, and the answers are scored by fixed rules.</p>
+    <p>Three questions: all three correct supports this level, two is inconclusive, and fewer than two shows a gap. It never proves professional or production-level expertise. The questions are fixed in advance, not made up by AI while you wait, and the answers are scored by fixed rules. They were drafted by the project's coding agent and have not been reviewed by a subject-matter expert.</p>
   </section>
 
   {{if $a.Repeat}}
@@ -39,19 +80,32 @@
     <p class="hint">Submitting records the attempt and updates your path. Submitting twice is safe: the second submission is recognised.</p>
   </form>
 
-  {{if gt (len $a.Sets) 1}}
+  {{template "others" $a}}
+{{end}}
+{{end}}
+
+{{define "others"}}
+  {{if gt (add (len .Sets) (len .WSets)) 1}}
   <section aria-labelledby="sets-heading">
     <h2 id="sets-heading">Assessments for this check</h2>
-    <p class="hint">Each set can count once. A different set is a genuine re-check.</p>
+    <p class="hint">Each assessment can count once. A different one is a genuine re-check. Multiple-choice and written assessments are different kinds of evidence and are never treated as the same thing.</p>
     <ul class="plain">
-      {{range $a.Sets}}
+      {{$cur := ""}}{{if .Written}}{{$cur = .Written.ID}}{{else}}{{$cur = .Set.ID}}{{end}}
+      {{range .Sets}}
       <li>
-        {{if eq .Set.ID $a.Set.ID}}<strong>{{.Set.Title}}</strong> (this page){{else}}<a href="/goals/{{$a.Goal.ID}}/assess?step={{$a.Step.ID}}&amp;set={{.Set.ID}}">{{.Set.Title}}</a>{{end}}
+        {{if eq .Set.ID $cur}}<strong>{{.Set.Title}}</strong> (this page){{else}}<a href="/goals/{{$.Goal.ID}}/assess?step={{$.Step.ID}}&amp;set={{.Set.ID}}">{{.Set.Title}}</a>{{end}}
+        <span class="tag">multiple choice, answer key</span>
+        <span class="tag">{{if .Taken}}taken: {{outcomeLabel .Outcome}}{{else}}not taken{{end}}</span>
+      </li>
+      {{end}}
+      {{range .WSets}}
+      <li>
+        {{if eq .Set.ID $cur}}<strong>{{.Set.Title}}</strong> (this page){{else}}<a href="/goals/{{$.Goal.ID}}/assess?step={{$.Step.ID}}&amp;set={{.Set.ID}}">{{.Set.Title}}</a>{{end}}
+        <span class="tag">written, AI-assisted</span>
         <span class="tag">{{if .Taken}}taken: {{outcomeLabel .Outcome}}{{else}}not taken{{end}}</span>
       </li>
       {{end}}
     </ul>
   </section>
   {{end}}
-{{end}}
 {{end}}

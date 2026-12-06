@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -41,6 +42,23 @@ type AssessmentView struct {
 	Nonce     string
 	Limit     string
 	Selected  map[string]string // answers already chosen, kept when the page is shown again
+
+	// Written assessments. Written is set when the page is for a written question.
+	Written     *assess.WrittenSet
+	WSets       []WrittenStatus
+	AIReady     bool   // a live model is configured, so written answers can be judged
+	Draft       string // the text of an answer to keep in the box (a retry, or an answer to fix)
+	RetryOf     int64  // the attempt that could not be scored, when retrying
+	MinAnswer   int
+	MaxAnswer   int
+	KeyedNotice string // shown with a written question: the keyed alternative is not equivalent
+}
+
+// WrittenStatus is one written set offered for a check.
+type WrittenStatus struct {
+	Set     assess.WrittenSet
+	Taken   bool
+	Outcome learning.Outcome
 }
 
 // newNonce returns a random token that identifies one submission of one form.
@@ -105,7 +123,8 @@ func (s *Service) Assessment(ctx context.Context, goalID int64, stepID, setID st
 	v := AssessmentView{Goal: g, Profile: profile, Step: step, Limit: assess.Limitation(step.Aspect)}
 
 	sets := s.bank.For(step.Skill, step.Aspect, step.Target)
-	if len(sets) == 0 {
+	wsets := s.bank.WrittenFor(step.Skill, step.Aspect, step.Target)
+	if len(sets) == 0 && len(wsets) == 0 {
 		v.Why = s.unsupported(step)
 		return v, nil
 	}
@@ -118,7 +137,28 @@ func (s *Service) Assessment(ctx context.Context, goalID int64, stepID, setID st
 		outcome, was := taken[set.ID]
 		v.Sets = append(v.Sets, SetStatus{Set: set, Taken: was, Outcome: outcome})
 	}
+	for _, set := range wsets {
+		outcome, was := taken[set.ID]
+		v.WSets = append(v.WSets, WrittenStatus{Set: set, Taken: was, Outcome: outcome})
+	}
+	v.AIReady, v.MinAnswer, v.MaxAnswer = s.eval != nil, assess.MinAnswerRunes, assess.MaxAnswerRunes
+	v.Available = true
+	if v.Nonce, err = newNonce(); err != nil {
+		return AssessmentView{}, err
+	}
 
+	// Which set is shown: the one asked for, else the first keyed set not yet taken.
+	asked := slices.IndexFunc(v.WSets, func(x WrittenStatus) bool { return x.Set.ID == setID })
+	if setID != "" && asked >= 0 || len(v.Sets) == 0 {
+		asked = max(asked, 0)
+		set := v.WSets[asked].Set
+		v.Written, v.Repeat = &set, v.WSets[asked].Taken
+		v.Limit = assess.WrittenLimitation(step.Aspect)
+		if len(v.Sets) > 0 {
+			v.KeyedNotice = "The multiple-choice assessment is a different kind of evidence: it is scored by an answer key, not read by AI. It is not equivalent to this one, and the two count separately."
+		}
+		return v, nil
+	}
 	var chosen int
 	switch {
 	case setID != "":
@@ -134,10 +174,24 @@ func (s *Service) Assessment(ctx context.Context, goalID int64, stepID, setID st
 	}
 	v.Set, v.Repeat = v.Sets[chosen].Set, v.Sets[chosen].Taken
 	v.Questions = v.Set.Views()
-	v.Available = true
-	if v.Nonce, err = newNonce(); err != nil {
+	return v, nil
+}
+
+// RetryView prepares the page for answering again after an attempt that could not
+// be scored, with the earlier answer kept in the box and a fresh form token.
+func (s *Service) RetryView(ctx context.Context, goalID, attemptID int64) (AssessmentView, error) {
+	a, err := s.store.Attempt(ctx, attemptID)
+	if err != nil {
 		return AssessmentView{}, err
 	}
+	if a.Goal != goalID || a.Format != learning.FormatRubric || a.Outcome != learning.OutcomeUnscored {
+		return AssessmentView{}, &InputError{"That answer cannot be retried."}
+	}
+	v, err := s.Assessment(ctx, goalID, a.StepID, a.ProbeSet)
+	if err != nil {
+		return AssessmentView{}, err
+	}
+	v.Draft, v.RetryOf = a.WrittenText(), a.ID
 	return v, nil
 }
 
@@ -226,51 +280,71 @@ func (s *Service) SubmitAssessment(ctx context.Context, goalID int64, in SubmitI
 	if err != nil {
 		return learning.Attempt{}, err
 	}
-	kind, _ := outcome.Kind()
-
-	pin, err := s.inputs(ctx, goalID)
-	if err != nil {
-		return learning.Attempt{}, err
-	}
-	counted := !learning.Fold(pin.log).State(set.Skill, set.Aspect).Attempted(set.ID)
-	now := time.Now()
-	record := learning.Evidence{
-		Profile: g.ProfileID, Skill: set.Skill, Name: name, Aspect: set.Aspect, Kind: kind, Level: set.Level,
-		Ref: set.ID, Goal: goalID, At: now,
-		Note: fmt.Sprintf("Multiple choice, %d of %d correct, probe set %s v%d", res.Correct, res.Total, set.ID, set.Version),
-	}
-	if !counted {
-		record.Note += " (repeat: not counted)"
-	}
-
 	attempt := learning.Attempt{
 		Profile: g.ProfileID, Goal: goalID, Skill: set.Skill, Name: name, Aspect: set.Aspect, Level: set.Level,
 		ProbeSet: set.ID, Version: set.Version, Format: set.Format, Nonce: in.Nonce, Answers: res.Answers,
-		Correct: res.Correct, Total: res.Total, Outcome: outcome, Method: learning.KeyedMethod, Counted: counted, At: now,
+		Correct: res.Correct, Total: res.Total, Outcome: outcome, Method: learning.KeyedMethod,
 	}
+	note := fmt.Sprintf("Multiple choice, %d of %d correct, probe set %s v%d", res.Correct, res.Total, set.ID, set.Version)
+	return s.persist(ctx, g, attempt, note)
+}
+
+// persist stores one finished assessment: the attempt, the evidence it produces
+// (none when the attempt could not be scored) and the recompiled path, in one
+// transaction. The caller holds s.mu and has filled in everything about the
+// attempt except what happens here: whether it counts, the time, the step and
+// the path versions. A second submission with the same nonce returns the first.
+func (s *Service) persist(ctx context.Context, g learning.Goal, attempt learning.Attempt, note string) (learning.Attempt, error) {
+	if prior, found, err := s.store.AttemptByNonce(ctx, g.ProfileID, attempt.Nonce); err != nil {
+		return learning.Attempt{}, err
+	} else if found {
+		return prior, nil
+	}
+	pin, err := s.inputs(ctx, g.ID)
+	if err != nil {
+		return learning.Attempt{}, err
+	}
+	scored := attempt.Outcome != learning.OutcomeUnscored
+	attempt.Counted = scored && !learning.Fold(pin.log).State(attempt.Skill, attempt.Aspect).Attempted(attempt.ProbeSet)
+	attempt.At = time.Now()
+
+	var record *learning.Evidence
+	if scored {
+		kind, _ := attempt.Outcome.Kind()
+		if !attempt.Counted {
+			note += " (repeat: not counted)"
+		}
+		record = &learning.Evidence{
+			Profile: g.ProfileID, Skill: attempt.Skill, Name: attempt.Name, Aspect: attempt.Aspect, Kind: kind, Level: attempt.Level,
+			Ref: attempt.ProbeSet, Goal: g.ID, At: attempt.At, Note: note,
+		}
+	}
+
 	var saves []store.PlanSave
-	latest, have, err := s.store.LatestPlan(ctx, goalID)
+	latest, have, err := s.store.LatestPlan(ctx, g.ID)
 	if err != nil {
 		return learning.Attempt{}, err
 	}
 	if have {
 		attempt.SeqBefore = latest.Seq
-		if step, found := latest.Plan.Step("verify:" + string(set.Skill) + ":" + string(set.Aspect)); found {
+		if step, found := latest.Plan.Step("verify:" + string(attempt.Skill) + ":" + string(attempt.Aspect)); found {
 			attempt.StepID = step.ID
 		}
-		if ok, _ := ready(pin.goal); ok {
-			done := completions(pin.log, goalID)
-			trigger := fmt.Sprintf("assessment: %s %s level %d, %s", name, set.Aspect, int(set.Level), outcomeWord(outcome))
-			if saves, err = s.snapshotsFor(ctx, pin, latest, trigger, record, done, done); err != nil {
+		// Only a result changes the path: an attempt that could not be scored
+		// leaves the path, and anything waiting to be recalculated, alone.
+		if ok, _ := ready(pin.goal); ok && record != nil {
+			done := completions(pin.log, g.ID)
+			trigger := fmt.Sprintf("assessment: %s %s level %d, %s", attempt.Name, attempt.Aspect, int(attempt.Level), outcomeWord(attempt.Outcome))
+			if saves, err = s.snapshotsFor(ctx, pin, latest, trigger, *record, done, done); err != nil {
 				return learning.Attempt{}, err
 			}
 		}
 	}
 
 	// Finish the write even if the page is closed: it is all or nothing.
-	saved, err := s.store.SaveAssessment(context.WithoutCancel(ctx), store.AssessmentSave{Attempt: attempt, Evidence: &record, Plans: saves})
+	saved, err := s.store.SaveAssessment(context.WithoutCancel(ctx), store.AssessmentSave{Attempt: attempt, Evidence: record, Plans: saves})
 	if errors.Is(err, store.ErrDuplicateAttempt) {
-		prior, found, lookup := s.store.AttemptByNonce(ctx, g.ProfileID, in.Nonce)
+		prior, found, lookup := s.store.AttemptByNonce(ctx, g.ProfileID, attempt.Nonce)
 		if lookup != nil || !found {
 			return learning.Attempt{}, errors.Join(err, lookup)
 		}
@@ -321,8 +395,18 @@ type ResultView struct {
 	Profile   learning.Profile
 	Statement assess.Statement
 	Set       assess.ProbeSet
+	Title     string // of the keyed or written set
 	Review    []assess.Item
 	Missing   string // why the questions cannot be shown again, when they cannot
+
+	// Written assessments.
+	Written    bool
+	Prompt     string
+	Answer     string
+	Rubric     []CriterionRow
+	Detail     learning.RubricDetail
+	Failure    assess.Failure // when the answer could not be scored
+	KeyedLinks []SetLink      // multiple-choice alternatives, never presented as equivalent
 
 	Earlier []EvidenceRow // evidence for this skill and aspect from before this attempt
 	Before  StatusLine
@@ -339,8 +423,27 @@ type ResultView struct {
 	ChecksLeft    int
 	PathNote      string // why the path was not updated, when it was not
 
-	OtherSets []assess.ProbeSet // untaken sets for a genuine recheck
+	OtherSets []SetLink // untaken sets for a genuine recheck
 	Others    []OtherPath
+}
+
+// SetLink is a link to another assessment of the same check.
+type SetLink struct {
+	ID      string
+	Title   string
+	Written bool
+}
+
+// CriterionRow is one rubric criterion beside what was judged for it.
+type CriterionRow struct {
+	ID            string
+	Understanding string
+	Required      bool
+	Judged        bool
+	Met           bool
+	Quote         string
+	Explanation   string
+	Note          string
 }
 
 // Result assembles the page for one attempt of one goal.
@@ -370,27 +473,10 @@ func (s *Service) Result(ctx context.Context, goalID, attemptID int64) (ResultVi
 		return ResultView{}, err
 	}
 	v := ResultView{Attempt: a, Goal: g, Profile: profile}
-	set, ok := s.bank.Set(a.ProbeSet)
-	switch {
-	case !ok || set.Version != a.Version:
-		v.Missing = "The questions of this probe set have changed since you took it, so they cannot be shown again. The result and the evidence it produced are unchanged."
-		set = assess.ProbeSet{ID: a.ProbeSet, Version: a.Version, Skill: a.Skill, Aspect: a.Aspect, Level: a.Level}
-	default:
-		answers := map[string]string{}
-		for _, x := range a.Answers {
-			answers[x.Question] = x.Option
-		}
-		if res, err := assess.Score(set, answers); err == nil {
-			v.Review = res.Items
-		} else {
-			v.Missing = "The submitted answers cannot be matched to the questions any more."
-		}
-	}
-	v.Set = set
-	v.Statement = assess.Explain(set, a.Name, a.Correct, a.Outcome, a.Counted)
-	if len(set.Questions) == 0 {
-		v.Statement.Headline = fmt.Sprintf("%d of %d correct", a.Correct, a.Total)
-		v.Statement.Limit = assess.Limitation(a.Aspect)
+	if a.Format == learning.FormatRubric {
+		s.describeWritten(&v)
+	} else {
+		s.describeKeyed(&v)
 	}
 
 	// Evidence for the same skill and aspect, with the assessment behind each record.
@@ -422,13 +508,79 @@ func (s *Service) Result(ctx context.Context, goalID, attemptID int64) (ResultVi
 	taken := takenSets(attempts)
 	for _, other := range s.bank.For(a.Skill, a.Aspect, a.Level) {
 		if _, was := taken[other.ID]; !was {
-			v.OtherSets = append(v.OtherSets, other)
+			v.OtherSets = append(v.OtherSets, SetLink{ID: other.ID, Title: other.Title})
+		}
+	}
+	for _, other := range s.bank.WrittenFor(a.Skill, a.Aspect, a.Level) {
+		if _, was := taken[other.ID]; !was && s.eval != nil {
+			v.OtherSets = append(v.OtherSets, SetLink{ID: other.ID, Title: other.Title + " (written, AI-assisted)", Written: true})
 		}
 	}
 	if v.Others, err = s.outOfDate(ctx, a.Profile, goalID); err != nil {
 		return ResultView{}, err
 	}
 	return v, nil
+}
+
+// describeKeyed fills in the questions and the statement of a multiple-choice attempt.
+func (s *Service) describeKeyed(v *ResultView) {
+	a := v.Attempt
+	set, ok := s.bank.Set(a.ProbeSet)
+	switch {
+	case !ok || set.Version != a.Version:
+		v.Missing = "The questions of this probe set have changed since you took it, so they cannot be shown again. The result and the evidence it produced are unchanged."
+		set = assess.ProbeSet{ID: a.ProbeSet, Version: a.Version, Skill: a.Skill, Aspect: a.Aspect, Level: a.Level}
+	default:
+		answers := map[string]string{}
+		for _, x := range a.Answers {
+			answers[x.Question] = x.Option
+		}
+		if res, err := assess.Score(set, answers); err == nil {
+			v.Review = res.Items
+		} else {
+			v.Missing = "The submitted answers cannot be matched to the questions any more."
+		}
+	}
+	v.Set, v.Title = set, set.Title
+	v.Statement = assess.Explain(set, a.Name, a.Correct, a.Outcome, a.Counted)
+	if len(set.Questions) == 0 {
+		v.Statement.Headline = fmt.Sprintf("%d of %d correct", a.Correct, a.Total)
+		v.Statement.Limit = assess.Limitation(a.Aspect)
+	}
+}
+
+// describeWritten fills in the rubric, the answer and what was judged for a
+// written attempt, or says plainly that it could not be scored.
+func (s *Service) describeWritten(v *ResultView) {
+	a := v.Attempt
+	v.Written, v.Answer = true, a.WrittenText()
+	if err := json.Unmarshal([]byte(a.Detail), &v.Detail); err != nil {
+		s.log.Warn("unreadable assessment detail", "attempt", a.ID, "error", err)
+	}
+	set, ok := s.bank.Written(a.ProbeSet)
+	if !ok || set.Version != a.Version {
+		v.Missing = "The rubric of this question has changed since you took it, so it cannot be shown again. The result and the evidence it produced are unchanged."
+		set = assess.WrittenSet{ID: a.ProbeSet, Version: a.Version, Skill: a.Skill, Aspect: a.Aspect, Level: a.Level}
+	}
+	v.Title, v.Prompt = set.Title, set.Prompt
+	judged := map[string]learning.CriterionResult{}
+	for _, r := range v.Detail.Criteria {
+		judged[r.ID] = r
+	}
+	for _, k := range set.Criteria {
+		row := CriterionRow{ID: k.ID, Understanding: k.Understanding, Required: k.Required}
+		if r, found := judged[k.ID]; found {
+			row.Judged, row.Met, row.Quote, row.Explanation, row.Note = true, r.Met, r.Quote, r.Explanation, r.Note
+		}
+		v.Rubric = append(v.Rubric, row)
+	}
+	v.Statement = assess.ExplainWritten(set, a.Name, a.Correct, a.Total, a.Outcome, a.Counted, len(v.Detail.Flagged) > 0, v.Detail.Capped)
+	if a.Outcome == learning.OutcomeUnscored {
+		v.Failure = assess.FailureFor(a.Failure)
+		for _, k := range s.bank.For(a.Skill, a.Aspect, a.Level) {
+			v.KeyedLinks = append(v.KeyedLinks, SetLink{ID: k.ID, Title: k.Title})
+		}
+	}
 }
 
 // evidenceRow says in plain words where a record came from.
@@ -443,6 +595,8 @@ func (s *Service) evidenceRow(e learning.Evidence, attempts map[int64]learning.A
 		row.Source = "Assessment " + e.Ref
 		if set, ok := s.bank.Set(e.Ref); ok {
 			row.Source = "Assessment: " + set.Title
+		} else if w, ok := s.bank.Written(e.Ref); ok {
+			row.Source = "Written assessment (AI-assisted): " + w.Title
 		}
 		if a, ok := attempts[e.ID]; ok && !a.Counted {
 			row.Counted = false

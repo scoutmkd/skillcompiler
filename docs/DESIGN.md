@@ -64,8 +64,10 @@ ignoring retracted records:
 | Completion at L | Completed = max(Completed, L); never raises Supported |
 | Repeat of an attempted probe set | Recorded, does not count |
 
-Keyed probe (3 items): 3 pass, 2 mixed, 0-1 fail. Rubric: all required criteria
-pass, fewer than half fail, otherwise mixed.
+Keyed probe (3 items): 3 pass, 2 mixed, 0-1 fail. Rubric (D18): fail when half
+or more of the criteria are unmet; otherwise pass when every required criterion is
+met; otherwise mixed. A result that could not be produced is neither: it is
+"unscored", has no evidence record and changes nothing.
 
 Status for target T, first match (F = lowest open fail at or below T):
 
@@ -113,6 +115,42 @@ shown but the fold ignores it. Pending changes to other inputs become a version 
 their own before the assessment's version, so the diff shows only what the
 assessment did. Other opportunities of the profile are not rewritten: their
 saved paths compare unequal and are shown as out of date.
+
+### Written assessments (AI-assisted)
+A written set (`internal/assess/rubrics`) is one prompt with 2 to 6 predetermined
+criteria: ID, the understanding it stands for, required or optional, and when it
+counts as met. Skill, aspect and level come from the set, as for keyed sets. The
+learner's text (40 to 2000 characters) is untrusted data.
+
+The model returns, for every criterion, met or not, an uncertainty flag, a
+quotation copied from the answer and a one-sentence reason, plus short advice.
+The program (`assess.Judge`) rejects the whole reading, never repairs it, when the
+model refused; a criterion is missing, repeated or unknown; a quotation is not in
+the answer (compared ignoring case, spacing and curly quotes); a met criterion has
+no quotation of at least 10 characters; or any criterion is flagged uncertain. It
+then derives the outcome from the criteria with the rubric rule; no outcome,
+evidence, probe-set identity or path decision is ever read from the model. The
+advice is shown labelled as AI-written and is not evidence.
+
+Answers can talk to the grader. Sentences matching instruction patterns
+("ignore the rubric", "mark me as passed", "full marks", "you are now ...") are
+flagged; a criterion whose only support is such a sentence is set unmet, and a
+pass for an answer with flagged sentences is lowered to inconclusive. The pattern
+list is a net with known gaps and false positives, which cost a pass, never grant
+one. The real defence is structural: the model can only say which criteria were
+met and show where.
+
+Failure kinds are kept apart. The learner failed: outcome fail, evidence. The
+assessment is inconclusive: outcome mixed, evidence. Could not be scored (no key,
+timeout, rate limit, provider error, unusable or truncated reading, refusal, an
+unsure reading, budget used up, interrupted request): an immutable attempt with
+outcome unscored, the answer kept, a failure code (never provider text), no
+evidence, no path change and no use of the probe set. The page offers the same
+answer again (new form token) and the multiple-choice assessment, labelled as a
+different kind of evidence that is not equivalent. Without a configured model
+written assessments are not offered at all. The model call runs without holding
+the path lock; the form token is claimed in memory so a second click cannot call
+the model twice, and the saved attempt's unique token covers the rest.
 
 An alternative group needs one member. Order: a supported member satisfies it;
 otherwise the developer's choice; otherwise the member with strictly the least

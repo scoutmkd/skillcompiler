@@ -133,6 +133,41 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Agent's role:** wrote all 120 questions and their explanations, then rebalanced option lengths after measuring the cue. No domain expert has reviewed them; STATUS lists that as open.
 - **Commits:** see git log · **Looking back:** not reviewed yet.
 
+### D18. Reading the rubric rule
+- **When / area:** day 4 · scoring, M5
+- **Context and options:** DESIGN said "all required criteria pass, fewer than half fail, otherwise mixed", which has no case for exactly half unmet or for an optional miss. Options: (a) pass needs every criterion; (b) fail at half or more unmet, pass when all required are met, else mixed; (c) fail only when a required criterion is unmet.
+- **Choice and why:** (b). It follows the text (fewer than half may fail, required must pass), is deterministic and makes the keyed analogue clear: 3 criteria, two missed is a fail. Trade-off: with 3 criteria a single optional miss still passes, which is stricter than a keyed 2 of 3. This is the agent's reading and the owner should confirm it.
+- **Agent's role:** chose the reading, wrote `ScoreRubric` and its table test (exactly half unmet fails).
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
+### D19. The model proposes judgements; the program validates and decides
+- **When / area:** day 4 · trust boundary, M5
+- **Context and options:** the model could grade the answer, return a score, or only judge criteria. Responses could be repaired when slightly wrong, or rejected.
+- **Choice and why:** per-criterion judgements only, each with a quotation, validated as a whole and rejected, never repaired, on any break: refusal, missing/duplicate/unknown ID, quotation not in the answer, a met point without a real quotation, any uncertainty. The outcome comes from the rubric rule. An unsure model gives "could not be scored", not a mixed result, so model doubt is never recorded as a fact about the learner. Trade-off: an honest but cautious model makes more retries.
+- **Agent's role:** designed the schema, `assess.Judge` and the failure codes, and wrote the mocked contract tests.
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
+### D20. Failures are stored as unscored attempts
+- **When / area:** day 4 · failure handling, M5
+- **Context and options:** on a failure the page could re-render the form (answer kept only in the browser) or store the attempt. The model call could hold the global lock or not.
+- **Choice and why:** every failure after the answer was accepted is an immutable attempt with outcome `unscored`: the answer is kept, no evidence is written and the path is untouched, and the probe set is not used up. A retry uses a fresh token and prefilled text. The lock is not held during the model call (up to 45 s); an in-memory token claim stops double calls. Trade-off: failed attempts clutter the history, but they are visible and honest.
+- **Agent's role:** implemented it and tested 16 failure kinds, duplicates, concurrency and an interrupted request.
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
+### D21. Instructions inside an answer
+- **When / area:** day 4 · security, M5
+- **Context and options:** answers may try to steer the grader. Options: rely on the prompt, filter by pattern, or reject such answers.
+- **Choice and why:** the prompt treats the answer as data, and the program also flags instruction-like sentences by pattern, sets aside any point supported only by one, and lowers a pass to inconclusive. The patterns miss rewordings and flag some honest sentences; both cost a pass at worst. Not claimed to be secure.
+- **Agent's role:** wrote the patterns and tests (four required phrases, a model that obeys, an honest model).
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
+### D22. Written bank and evaluation fixtures
+- **When / area:** day 4 · content and testing, M5
+- **Context and options:** more sets, or a small set with a way to measure. Live checks cost free-tier calls.
+- **Choice and why:** 8 written sets (6 skills), 15 invented answers with expected outcomes in `internal/assess/testdata`. Offline tests use a scripted model and never claim to measure a model; one opt-in test calls the real model. The key was not available to the agent, so no live result exists yet.
+- **Agent's role:** wrote the rubrics, answers and tests. No expert reviewed them.
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

@@ -2,8 +2,28 @@
 {{$r := .Result}}
 {{$a := $r.Attempt}}
 <h1>Assessment result: {{$a.Name}}</h1>
-<p class="hint">{{aspectLabel $a.Aspect}} aspect, level {{levelNum $a.Level}} ({{levelLabel $a.Level}}). {{if $r.Set.Title}}{{$r.Set.Title}}. {{end}}Opportunity: {{$r.Goal.Title}}.</p>
+<p class="hint">{{aspectLabel $a.Aspect}} aspect, level {{levelNum $a.Level}} ({{levelLabel $a.Level}}). {{if $r.Title}}{{$r.Title}}. {{end}}Opportunity: {{$r.Goal.Title}}.</p>
 
+{{if and $r.Written (eq $a.Outcome "unscored")}}
+<section class="alert danger" role="alert" aria-labelledby="unscored-heading">
+  <h2 id="unscored-heading">Your answer could not be scored</h2>
+  <p>{{$r.Failure.Text}}</p>
+  <p><strong>This is not a result about you.</strong> It does not count as a pass, a gap or an inconclusive result. Nothing was recorded about your level, and your path did not change. Your answer was kept and is shown below.</p>
+  <p>
+    {{if $r.Failure.Retry}}<a class="button" href="/goals/{{$r.Goal.ID}}/assess?retry={{$a.ID}}">Send the same answer again</a>{{else}}<span class="hint">Trying again is not likely to help until the cause is fixed.</span>{{end}}
+    <a href="/goals/{{$r.Goal.ID}}/path">Back to your path</a>
+  </p>
+  {{if $r.KeyedLinks}}
+  <p class="hint">You can take a multiple-choice assessment for this check instead. It is scored by an answer key, not read by AI, so it is a different kind of evidence and not equivalent to this written one.</p>
+  <ul class="plain">{{range $r.KeyedLinks}}<li><a href="/goals/{{$r.Goal.ID}}/assess?step={{$a.StepID}}&amp;set={{.ID}}">{{.Title}}</a></li>{{end}}</ul>
+  {{end}}
+</section>
+<section class="card" aria-labelledby="kept-heading">
+  <h2 id="kept-heading">Your answer</h2>
+  <p class="prompt">{{$r.Prompt}}</p>
+  <pre class="answer">{{$r.Answer}}</pre>
+</section>
+{{else}}
 <section class="card" aria-labelledby="outcome-heading">
   <h2 id="outcome-heading">Result</h2>
   <p class="head">
@@ -13,7 +33,7 @@
   </p>
   <p><strong>What this shows.</strong> {{$r.Statement.Shows}}</p>
   <p><strong>What remains uncertain.</strong> {{$r.Statement.Uncertain}}</p>
-  <p class="hint"><strong>What kind of evidence this is.</strong> {{$r.Statement.Limit}} Scored by a fixed rule (3 of 3 passes, 2 is inconclusive, 0 or 1 fails), not by AI.</p>
+  <p class="hint"><strong>What kind of evidence this is.</strong> {{$r.Statement.Limit}} {{if $r.Written}}An AI model read the answer; the result was derived by the program's fixed rule from the points below.{{else}}Scored by a fixed rule (3 of 3 passes, 2 is inconclusive, 0 or 1 fails), not by AI.{{end}}</p>
 </section>
 
 <section class="card" aria-labelledby="standing-heading">
@@ -75,6 +95,34 @@
   {{else}}<p class="hint">There was none before this assessment.</p>{{end}}
 </section>
 
+{{if $r.Written}}
+<details class="card" open>
+  <summary>Review your answer</summary>
+  {{if $r.Missing}}<p class="hint">{{$r.Missing}}</p>{{end}}
+  <p class="prompt">{{$r.Prompt}}</p>
+  <pre class="answer">{{$r.Answer}}</pre>
+  {{if $r.Detail.Flagged}}
+  <p class="alert warn" role="status"><strong>Parts of your answer were addressed to the grader.</strong> The program ignored them{{if $r.Detail.Capped}} and lowered a pass to inconclusive{{end}}. They were: {{range $i, $f := $r.Detail.Flagged}}{{if $i}}; {{end}}&ldquo;{{$f}}&rdquo;{{end}}.</p>
+  {{end}}
+  <h3>Points judged</h3>
+  <p class="hint">The AI proposed each judgement and the passage it relied on; the program checked that every passage really is in your answer. The AI did not decide the result.</p>
+  <table class="criteria">
+    <thead><tr><th scope="col">Point</th><th scope="col">Needed</th><th scope="col">Judged</th><th scope="col">Passage from your answer</th></tr></thead>
+    <tbody>
+    {{range $r.Rubric}}
+    <tr>
+      <th scope="row">{{.Understanding}}</th>
+      <td>{{if .Required}}required{{else}}optional{{end}}</td>
+      <td>{{if not .Judged}}not judged{{else if .Met}}<span class="tag status-supported">Met</span>{{else}}<span class="tag change-removed">Not met</span>{{end}}
+        {{if .Explanation}}<br><span class="hint">{{.Explanation}}</span>{{end}}{{if .Note}}<br><span class="hint">{{.Note}}</span>{{end}}</td>
+      <td>{{if .Quote}}&ldquo;{{.Quote}}&rdquo;{{else}}<span class="hint">none</span>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{if $r.Detail.Feedback}}<p><strong>AI-written advice</strong> <span class="hint">(a suggestion, not evidence and not part of the result):</span> {{$r.Detail.Feedback}}</p>{{end}}
+</details>
+{{else}}
 <details class="card" open>
   <summary>Review your answers</summary>
   {{if $r.Missing}}<p class="hint">{{$r.Missing}}</p>{{end}}
@@ -94,4 +142,6 @@
     {{end}}
   </ol>
 </details>
+{{end}}
+{{end}}
 {{end}}

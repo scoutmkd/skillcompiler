@@ -29,6 +29,17 @@ We build services in Java or Go.`
 // stops it, so a test can restart on the same data.
 func start(t *testing.T, dbPath string, fault llm.Fault) (base string, stop func()) {
 	t.Helper()
+	var live app.Extractor
+	if fault != llm.FaultNone {
+		// The real client with a faulty transport: nothing leaves the process.
+		live = llm.New(llm.Config{APIKey: "unused", Transport: fault.Transport()})
+	}
+	return startWith(t, dbPath, live, fault)
+}
+
+// startWith runs the server with the given model client, which may be nil.
+func startWith(t *testing.T, dbPath string, live app.Extractor, fault llm.Fault) (base string, stop func()) {
+	t.Helper()
 	log := slog.New(slog.DiscardHandler)
 	st, err := store.Open(context.Background(), dbPath)
 	if err != nil {
@@ -37,11 +48,6 @@ func start(t *testing.T, dbPath string, fault llm.Fault) (base string, stop func
 	tax, err := taxonomy.Load(skillcompiler.SkillsJSON)
 	if err != nil {
 		t.Fatal(err)
-	}
-	var live app.Extractor
-	if fault != llm.FaultNone {
-		// The real client with a faulty transport: nothing leaves the process.
-		live = llm.New(llm.Config{APIKey: "unused", Transport: fault.Transport()})
 	}
 	srv, err := New(app.New(st, tax, live, 10*time.Second, log), Mode{Live: live != nil, Model: "m", Fault: fault}, nil, log)
 	if err != nil {

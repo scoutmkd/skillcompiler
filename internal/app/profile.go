@@ -177,6 +177,8 @@ type ProfileView struct {
 type AttemptRow struct {
 	learning.Attempt
 	Title string // the probe set's title, when it is still in the bank
+	Kind  string // how it was taken, in words
+	Score string // the count, or why there is none
 }
 
 // Profile returns a profile with its skills, evidence log and goals.
@@ -199,9 +201,18 @@ func (s *Service) Profile(ctx context.Context, id int64) (ProfileView, error) {
 		return ProfileView{}, err
 	}
 	for _, a := range attempts {
-		row := AttemptRow{Attempt: a, Title: a.ProbeSet}
+		row := AttemptRow{Attempt: a, Title: a.ProbeSet, Kind: "multiple choice", Score: fmt.Sprintf("%d of %d correct", a.Correct, a.Total)}
 		if set, ok := s.bank.Set(a.ProbeSet); ok {
 			row.Title = set.Title
+		}
+		if a.Format == learning.FormatRubric {
+			row.Kind, row.Score = "written, AI-assisted", fmt.Sprintf("%d of %d points met", a.Correct, a.Total)
+			if w, ok := s.bank.Written(a.ProbeSet); ok {
+				row.Title = w.Title
+			}
+		}
+		if a.Outcome == learning.OutcomeUnscored {
+			row.Score = "nothing recorded about your level"
 		}
 		view.Taken = append(view.Taken, row)
 	}

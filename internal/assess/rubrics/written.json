@@ -1,0 +1,244 @@
+{
+ "sets": [
+  {
+   "id": "sql-written-concept-2-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "concept",
+   "level": 2,
+   "title": "SQL in writing: WHERE and HAVING",
+   "format": "rubric",
+   "prompt": "In your own words, explain the difference between WHERE and HAVING in a query that uses GROUP BY, and when each one is applied. Give a short example of a condition that belongs in each.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "WHERE filters individual rows before they are grouped or aggregated.",
+     "satisfied": "The answer says WHERE is applied to rows before grouping, or before aggregates are computed."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "HAVING filters groups after aggregation and can use aggregate functions.",
+     "satisfied": "The answer says HAVING is applied to the groups after grouping, and that it can refer to aggregates such as COUNT or SUM."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "Each clause is illustrated by a fitting example.",
+     "satisfied": "The answer gives one example condition for WHERE (a condition on a row's own columns) and one for HAVING (a condition on an aggregate)."
+    }
+   ]
+  },
+  {
+   "id": "sql-written-practice-2-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "practice",
+   "level": 2,
+   "title": "SQL in writing: finding frequent customers",
+   "format": "rubric",
+   "prompt": "A table orders has the columns id, customer_id, placed_at and total. Describe, step by step, how you would find the customers who placed more than 5 orders during 2025, and how you would check that your result is correct.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "Orders are restricted to 2025 by a date range on placed_at before the counting happens.",
+     "satisfied": "The answer limits the rows to 2025 using a condition on placed_at (for example a range from the start of 2025 up to the start of 2026) before or while grouping."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Orders are grouped per customer, counted, and only groups with a count above 5 are kept.",
+     "satisfied": "The answer groups by customer_id, counts the orders in each group, and keeps the groups whose count is greater than 5 (with HAVING, or an equivalent subquery or filter on the counts)."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "The result is checked, for example by comparing one customer's count with a separate query or by testing boundary dates.",
+     "satisfied": "The answer describes at least one concrete check, such as counting one customer's 2025 orders separately or testing orders on the first and last day of the year."
+    }
+   ]
+  },
+  {
+   "id": "docker-written-concept-2-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Docker in writing: images, containers and data",
+   "format": "rubric",
+   "prompt": "Explain the difference between a Docker image and a container, and say what happens to files that a container writes if no volume is used and the container is then removed.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "An image is a read-only template; a container is a running instance created from an image.",
+     "satisfied": "The answer says an image is a template (blueprint or package) and a container is a running or runnable instance made from it."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Without a volume or bind mount, data written in the container's writable layer is lost when the container is removed.",
+     "satisfied": "The answer says the files are lost (deleted) when the container is removed if no volume or bind mount was used."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "Volumes or bind mounts are the way to keep data beyond the life of a container.",
+     "satisfied": "The answer names a volume or a bind mount as the way to keep the data."
+    }
+   ]
+  },
+  {
+   "id": "docker-written-practice-2-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Docker in writing: two containers that cannot connect",
+   "format": "rubric",
+   "prompt": "A web container cannot reach a database container: connecting to localhost:5432 from inside the web container fails. Describe how you would find the cause and fix it.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "Inside the web container, localhost refers to that container itself, not to the database container.",
+     "satisfied": "The answer says localhost inside the web container points to the web container itself (each container has its own network), so the database is not there."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "The fix is to put both containers on the same user-defined network (or use Compose) and connect using the database container's or service's name as the host.",
+     "satisfied": "The answer proposes a shared network or Docker Compose and connecting to the database by its container or service name instead of localhost."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "A concrete way to investigate is described.",
+     "satisfied": "The answer names at least one concrete check, such as reading the logs, listing containers and networks, or trying to connect from inside the web container."
+    }
+   ]
+  },
+  {
+   "id": "python-written-concept-2-a",
+   "version": 1,
+   "skill": "px:75",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Python in writing: mutable default arguments",
+   "format": "rubric",
+   "prompt": "Explain why using an empty list as a default argument, as in def add(item, items=[]), is a common bug in Python, and show how to write the function safely.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "The default value is evaluated once, when the function is defined, not on every call.",
+     "satisfied": "The answer says the default list is created once at definition time, not each time the function is called."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Because the same list object is reused, changes made in one call are visible in later calls.",
+     "satisfied": "The answer says the same list is shared by calls that omit the argument, so items accumulate between calls."
+    },
+    {
+     "id": "c3",
+     "required": true,
+     "understanding": "The safe pattern uses None as the default and creates a new list inside the function.",
+     "satisfied": "The answer shows or describes a default of None and creating a new list inside the function when the argument is None."
+    }
+   ]
+  },
+  {
+   "id": "go-written-concept-2-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Go in writing: errors",
+   "format": "rubric",
+   "prompt": "Explain how errors are normally handled in Go, and why wrapping an error with fmt.Errorf and the %w verb is useful.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "Functions return an error as an ordinary value, usually as the last result, and the caller checks it; Go does not use exceptions for this.",
+     "satisfied": "The answer says a function returns an error value and the caller checks whether it is nil (for example with if err != nil)."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Wrapping with %w adds context while keeping the original error, so callers can still test for it with errors.Is or errors.As.",
+     "satisfied": "The answer says %w keeps the original error inside the new one and that callers can inspect it, for example with errors.Is or errors.As."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "Wrapping lets the message say what operation failed.",
+     "satisfied": "The answer says the wrapping message adds context, such as which step or operation failed."
+    }
+   ]
+  },
+  {
+   "id": "java-written-concept-2-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Java in writing: equals and hashCode",
+   "format": "rubric",
+   "prompt": "Explain why a class used as a key in a HashMap should override both equals and hashCode, and what can go wrong if only one of them is overridden.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "A HashMap uses hashCode to choose a bucket and equals to compare keys inside it.",
+     "satisfied": "The answer says hashCode is used to find where a key is stored and equals is used to decide whether two keys are the same."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Equal objects must have equal hash codes; otherwise equal keys can land in different buckets and lookups fail.",
+     "satisfied": "The answer says that if equals is overridden without hashCode, two equal keys can have different hash codes, so a lookup can fail to find the entry or a duplicate can be stored."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "The reverse mistake, or mutable keys, is also understood.",
+     "satisfied": "The answer mentions that overriding only hashCode leaves equals comparing identity, or that changing a key's fields after insertion can make it unfindable."
+    }
+   ]
+  },
+  {
+   "id": "postgresql-written-concept-2-a",
+   "version": 1,
+   "skill": "px:14",
+   "aspect": "concept",
+   "level": 2,
+   "title": "PostgreSQL in writing: MVCC and VACUUM",
+   "format": "rubric",
+   "prompt": "Explain what MVCC means in PostgreSQL and why VACUUM is needed.",
+   "criteria": [
+    {
+     "id": "c1",
+     "required": true,
+     "understanding": "MVCC keeps several versions of a row so that readers and writers do not normally block each other.",
+     "satisfied": "The answer says PostgreSQL keeps multiple versions of rows, so that readers see a consistent snapshot without blocking writers (and the reverse)."
+    },
+    {
+     "id": "c2",
+     "required": true,
+     "understanding": "Updates and deletes leave dead row versions behind, and VACUUM makes their space reusable; without it tables grow (bloat).",
+     "satisfied": "The answer says updates and deletes leave old row versions, and that VACUUM cleans them up or marks their space as reusable, otherwise tables and indexes grow."
+    },
+    {
+     "id": "c3",
+     "required": false,
+     "understanding": "Autovacuum normally does this automatically, or long-running transactions can hold cleanup back.",
+     "satisfied": "The answer mentions autovacuum, or says that open old transactions can stop dead rows from being removed."
+    }
+   ]
+  }
+ ]
+}

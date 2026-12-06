@@ -70,6 +70,7 @@ func templateFuncs() template.FuncMap {
 			return string(k)
 		},
 		"inc":      func(i int) int { return i + 1 },
+		"add":      func(a, b int) int { return a + b },
 		"estimate": formatMinutes,
 		"outcomeLabel": func(o learning.Outcome) string {
 			switch o {

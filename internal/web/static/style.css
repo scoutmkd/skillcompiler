@@ -131,3 +131,9 @@ ol.steps { list-style: none; padding: 0; }
 .standing dd { margin: 0; }
 .review { padding-left: 1.2rem; }
 .change-preserved { background: var(--warn); color: #6b4b00; }
+
+/* Written assessments */
+textarea { min-height: 10rem; resize: vertical; }
+pre.answer { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--bg); border: 1px solid var(--line); padding: .75rem; border-radius: .4rem; }
+table.criteria { width: 100%; border-collapse: collapse; }
+table.criteria th, table.criteria td { text-align: left; vertical-align: top; padding: .5rem; border-top: 1px solid var(--line); font-weight: normal; }

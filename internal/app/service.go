@@ -26,6 +26,13 @@ type Extractor interface {
 	Model() string
 }
 
+// Evaluator is the second thing the app asks of a model client: a reading of a
+// written answer against a rubric. A client that cannot do this simply does not
+// implement it, and written assessments are then not offered.
+type Evaluator interface {
+	EvaluateAnswer(ctx context.Context, set assess.WrittenSet, skillName, answer string) (llm.Evaluation, error)
+}
+
 // Input limits, in characters.
 const (
 	MaxTitleRunes = 120
@@ -43,15 +50,21 @@ type Service struct {
 	tax     *taxonomy.Taxonomy
 	live    Extractor // nil when no model is configured
 	bank    *assess.Bank
+	eval    Evaluator // nil when written assessments are unavailable
 	timeout time.Duration
 	log     *slog.Logger
 	mu      sync.Mutex // serialises path changes: read, compile and write as one step
+
+	flightMu sync.Mutex
+	inflight map[string]bool // nonces of written answers being judged right now
 }
 
 // New builds a Service. live must be a nil interface, not a nil pointer, when
 // no model is configured. timeout bounds one whole model call, retry included.
 func New(st *store.Store, tax *taxonomy.Taxonomy, live Extractor, timeout time.Duration, log *slog.Logger) *Service {
-	return &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log}
+	svc := &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log, inflight: map[string]bool{}}
+	svc.eval, _ = live.(Evaluator) // stays nil when there is no model or it cannot evaluate
+	return svc
 }
 
 // CreateGoal saves the goal first and only then analyses it, so a failed model

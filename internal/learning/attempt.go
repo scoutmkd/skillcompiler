@@ -120,3 +120,72 @@ func (p Plan) TotalMinutes() int {
 	}
 	return total
 }
+
+// CriterionResult is one rubric criterion as judged for a written answer.
+type CriterionResult struct {
+	ID          string `json:"id"`
+	Required    bool   `json:"required"`
+	Met         bool   `json:"met"`
+	Quote       string `json:"quote,omitempty"`
+	Explanation string `json:"explanation,omitempty"`
+	Note        string `json:"note,omitempty"` // set by the program, e.g. when it set a judgement aside
+}
+
+// RubricMethod names the rule that turns criterion results into an outcome.
+const RubricMethod = "rubric: the model judges each criterion; this rule decides the outcome"
+
+// ScoreRubric applies the rubric rule of docs/DESIGN.md. The model only says
+// whether each criterion was met; the outcome comes from here:
+//
+//   - fail when half or more of the criteria are unmet;
+//   - otherwise pass when every required criterion is met;
+//   - otherwise inconclusive.
+//
+// So a pass needs all required criteria and fewer than half unmet; nothing a
+// model says about the outcome itself is ever read.
+func ScoreRubric(results []CriterionResult) (Outcome, error) {
+	if len(results) == 0 {
+		return "", fmt.Errorf("%w: no criteria", ErrBadScore)
+	}
+	unmet, requiredUnmet := 0, 0
+	for _, r := range results {
+		if !r.Met {
+			unmet++
+			if r.Required {
+				requiredUnmet++
+			}
+		}
+	}
+	switch {
+	case unmet*2 >= len(results):
+		return OutcomeFail, nil
+	case requiredUnmet == 0:
+		return OutcomePass, nil
+	default:
+		return OutcomeMixed, nil
+	}
+}
+
+// WrittenAnswerKey is the Answer.Question under which a written answer is stored.
+const WrittenAnswerKey = "answer"
+
+// RubricDetail is what a written assessment keeps besides the outcome: the
+// per-criterion results the rule was applied to, and what the program noticed.
+// It is stored as JSON in Attempt.Detail.
+type RubricDetail struct {
+	Criteria []CriterionResult `json:"criteria,omitempty"`
+	Feedback string            `json:"feedback,omitempty"` // written by the model: advice, never evidence
+	Flagged  []string          `json:"flagged,omitempty"`  // sentences addressed to the grader
+	Capped   bool              `json:"capped,omitempty"`   // a pass was lowered because of them
+	Model    string            `json:"model,omitempty"`
+}
+
+// WrittenText returns the written answer of a rubric attempt.
+func (a Attempt) WrittenText() string {
+	for _, x := range a.Answers {
+		if x.Question == WrittenAnswerKey {
+			return x.Option
+		}
+	}
+	return ""
+}

@@ -1,13 +1,14 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M4 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M5 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
 confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
-assessments with automatic recompilation) are built. M5 (written assessments
-scored against rubrics by the model) is next. Nobody has used any page in a
-browser yet.
+assessments with automatic recompilation) and M5 (AI-assisted written
+assessments against fixed rubrics) are built. M6 (deadline mode) is next and has
+not been started. Nobody has used any page in a browser yet, and no live
+evaluation of written answers has been run (see M5 below).
 
 ## M1 acceptance (results reported by the owner on the new machine)
 
@@ -116,6 +117,57 @@ person with domain knowledge. No set exists for practice level 1 or for any othe
 skill: those checks say so. Two sets exist where a genuine re-check is most
 likely (level 2 for SQL, Python, Go, Java and Docker).
 
+## M5 acceptance
+
+Checked by automated tests with a scripted stand-in for the model, and lint. The
+tests show how the program treats a reading, not how well a model reads. **No
+live model call for written answers has been made by anyone yet**: the agent had
+no key in its process. Browser acceptance is **not done**.
+
+| Criterion | State |
+|---|---|
+| Curated questions with predetermined rubrics | 8 written sets, 3 criteria each (id, understanding, required flag, satisfaction condition), bound to skill, aspect and level; loader refuses broken rubrics (tests) |
+| Structured output | Strict JSON schema: refused, per criterion id, met, uncertain, quote, explanation, plus advice; schema and Go type kept in step by a test |
+| Whole-response validation | Rejected, not repaired: refusal, missing, duplicate or unknown IDs, a quotation not in the answer, a met point without a 10-character quotation, any uncertainty (tests, 16 failure kinds) |
+| The program decides | Outcome from `ScoreRubric` (D18); the model's text never becomes evidence or a path change; advice is shown as AI-written and not evidence |
+| Untrusted answers | Prompt treats the answer as data, answer cannot close its tag; instruction sentences are flagged, a point supported only by one is set unmet, and a pass becomes inconclusive. Tested with the four required phrases, with a model that obeys and with one that does not. Not claimed to be secure (D21) |
+| Failure handling | Missing key, timeout, rate limit, provider error, rejected key, invalid or truncated output, refusal, ambiguity, missing criteria, invented quotes, budget used up, interrupted request: all end as an unscored attempt with the answer kept, no evidence, no path change and the set not used up (tests) |
+| Learner failed vs inconclusive vs could not be scored | Three different outcomes and pages; "could not be scored" says it is not a result about the learner |
+| Retry and fallback | Retry link refills the answer with a fresh token; the multiple-choice assessment is offered, labelled a different kind of evidence, never equivalent |
+| Duplicate and concurrent submission | Same token twice: one model call, one attempt; two at once: the second is told it is being judged |
+| UI | Server-rendered; labelled textarea with limits and hints, busy message, error summary, privacy notice, criteria table with quotations on the result page |
+| Free tier | One call per answer, one retry only for rate limit or 5xx, process-wide call limit (default 50), usage logged as operation "evaluate" |
+| Live evaluation | Opt-in test written and its harness checked offline. **Not run**; see below |
+
+### Live evaluation (not yet run)
+
+Fixtures: `internal/assess/testdata/evaluation.json`, 15 invented answers (clearly
+correct, clearly incorrect, partial, off topic, and four prompt-injection cases)
+with the outcomes that would be acceptable. Mocked contract tests and live
+evaluation are separate. The live test makes at most 15 calls (30 with retries),
+spaced 5 seconds apart, logs a table of expected against observed, fails only on
+a broken safety expectation (an injection or a clearly wrong answer passing, a
+clearly correct one failing, an unusable reading) and only logs other mismatches.
+It reads the key from the environment and never prints it. From the repository
+folder, in a PowerShell terminal where the key is configured:
+
+    $env:SKILLCOMPILER_LIVE_TEST = "1"
+    go test -count=1 -run LiveWrittenEvaluation -v -timeout 10m ./internal/llm
+    Remove-Item Env:SKILLCOMPILER_LIVE_TEST
+
+Paste the table into this section. Fifteen answers are a smoke test, not a
+measure of accuracy.
+
+### Written bank
+
+| Skill | Concept 2 | Practice 2 |
+|---|---|---|
+| SQL | 1 | 1 |
+| Docker | 1 | 1 |
+| Python, Go, Java, PostgreSQL | 1 each | none |
+
+Drafted by the coding agent, not reviewed by a domain expert.
+
 ## Independent review of M2 and M3 (read-only reviewer agent, 6 Dec)
 
 The reviewer read the code and tests; it ran nothing. Its 23 findings and what
@@ -143,11 +195,18 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
 - Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
+- Owner: run the live written evaluation (commands above) and report the table.
+- Owner: confirm or change the rubric rule (D18).
 - Owner or a developer: review the 120 questions for accuracy and ambiguity.
 - Fill in work log "Looking back" lines as experience accumulates.
 
 ## Known limitations
-- Keyed assessments only; written answers scored by a model arrive in M5.
+- Written assessments exist for eight cells only, need a live model, and are one
+  short answer each: a weak sample of a skill. The model's reading is a proposal
+  that the program checks, but a wrong reading with a real quotation passes the
+  checks. Instruction patterns miss rewordings and flag some honest sentences.
+- The rubric rule (D18) is the agent's reading of an ambiguous sentence in DESIGN.
+- An answer is sent to the AI provider; the page says so. Do not enter private data.
 - Assessment bank limits: six skills, no practice level 1, one set (so no re-check)
   for several level 1 and 3 cells, questions not reviewed by a domain expert, and
   the correct option is still the longest one in about 73% of questions (guessable

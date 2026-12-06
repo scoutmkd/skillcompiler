@@ -613,7 +613,17 @@ func (s *Server) showAssessment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	view, err := s.svc.Assessment(r.Context(), id, r.URL.Query().Get("step"), r.URL.Query().Get("set"))
+	var view app.AssessmentView
+	if retry := r.URL.Query().Get("retry"); retry != "" {
+		var attempt int64
+		if attempt, err = strconv.ParseInt(retry, 10, 64); err != nil {
+			err = store.ErrNotFound
+		} else {
+			view, err = s.svc.RetryView(r.Context(), id, attempt)
+		}
+	} else {
+		view, err = s.svc.Assessment(r.Context(), id, r.URL.Query().Get("step"), r.URL.Query().Get("set"))
+	}
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -633,10 +643,16 @@ func (s *Server) renderAssessment(w http.ResponseWriter, status int, view app.As
 func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err == nil {
+		// Even the longest written answer is far below this.
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		err = r.ParseForm()
 	}
 	if err != nil {
 		s.fail(w, err)
+		return
+	}
+	if s.svc.IsWritten(r.PostForm.Get("set")) {
+		s.submitWritten(w, r, id)
 		return
 	}
 	answers := map[string]string{}
@@ -660,6 +676,32 @@ func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
 		}
 		view.Selected, view.Nonce = answers, in.Nonce
 		s.renderAssessment(w, http.StatusUnprocessableEntity, view, err.Error())
+		return
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/assessments/"+strconv.FormatInt(attempt.ID, 10), http.StatusSeeOther)
+}
+
+// submitWritten stores a written answer. A problem with the text itself shows the
+// form again with the text kept; any other outcome, including an answer that
+// could not be scored, is a result page, so nothing the learner typed is lost.
+func (s *Server) submitWritten(w http.ResponseWriter, r *http.Request, id int64) {
+	in := app.WrittenInput{
+		StepID: r.PostForm.Get("step"), SetID: r.PostForm.Get("set"), Nonce: r.PostForm.Get("nonce"), Answer: r.PostForm.Get("answer"),
+	}
+	attempt, err := s.svc.SubmitWritten(r.Context(), id, in)
+	var answerErr *app.AnswerError
+	if errors.As(err, &answerErr) {
+		view, again := s.svc.Assessment(r.Context(), id, in.StepID, in.SetID)
+		if again != nil {
+			s.fail(w, again)
+			return
+		}
+		view.Draft, view.Nonce = in.Answer, in.Nonce
+		s.renderAssessment(w, http.StatusUnprocessableEntity, view, answerErr.Message)
 		return
 	}
 	if err != nil {

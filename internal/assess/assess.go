@@ -18,7 +18,7 @@ import (
 	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
 )
 
-//go:embed bank/*.json
+//go:embed bank/*.json rubrics/*.json
 var bankFiles embed.FS
 
 // Option is one answer choice. Its ID is a letter, a to d.
@@ -122,6 +122,9 @@ func Score(set ProbeSet, submitted map[string]string) (Result, error) {
 type Bank struct {
 	sets []ProbeSet
 	byID map[string]int
+
+	written     []WrittenSet
+	writtenByID map[string]int
 }
 
 type rawQuestion struct {
@@ -182,6 +185,9 @@ func Load(fsys fs.FS) (*Bank, error) {
 	slices.SortFunc(b.sets, func(a, c ProbeSet) int { return strings.Compare(a.ID, c.ID) })
 	for i, s := range b.sets {
 		b.byID[s.ID] = i
+	}
+	if err := b.loadWritten(fsys); err != nil {
+		return nil, err
 	}
 	return b, nil
 }
@@ -293,6 +299,11 @@ func (b *Bank) Validate(g Known) error {
 	for _, s := range b.sets {
 		if _, ok := g.Lookup(s.Skill); !ok {
 			errs = append(errs, fmt.Errorf("probe set %s: unknown skill %s", s.ID, s.Skill))
+		}
+	}
+	for _, s := range b.written {
+		if _, ok := g.Lookup(s.Skill); !ok {
+			errs = append(errs, fmt.Errorf("written set %s: unknown skill %s", s.ID, s.Skill))
 		}
 	}
 	return errors.Join(errs...)
