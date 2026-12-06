@@ -92,7 +92,28 @@ step; completion never raises Supported; completion then fail keeps Done and add
 work; fail then completion awaits re-check; later pass resolves; mixed keeps
 support; retraction; repeats ignored; input order irrelevant.
 
-## Alternatives
+## Assessments
+A check (verify step) offers the curated probe sets for exactly its skill,
+aspect and level; a set for another level never stands in. Where none exists the
+page says so, the need stays open and nothing is marked verified. Sets are fixed
+and versioned (`internal/assess/bank`), three multiple-choice questions each.
+Concept sets ask conceptual questions; practice sets ask scenario questions that
+test applied reasoning, and every page says they are not proof that someone can
+write or run production code. No user code is ever run, and no model writes or
+scores a keyed question.
+
+A submission carries the probe set, a one-time nonce and the answers. Skill,
+aspect, level and profile come from the probe set and the goal, never from the
+form. The key is not in the page; every question must be answered. In one
+transaction the program stores the evidence record (pass, fail or mixed, with the
+probe set as its reference), the path snapshots that follow and an immutable
+attempt row tying them together; if any part fails nothing is kept. The same
+nonce twice returns the first attempt. A repeat of a probe set is stored and
+shown but the fold ignores it. Pending changes to other inputs become a version of
+their own before the assessment's version, so the diff shows only what the
+assessment did. Other opportunities of the profile are not rewritten: their
+saved paths compare unequal and are shown as out of date.
+
 An alternative group needs one member. Order: a supported member satisfies it;
 otherwise the developer's choice; otherwise the member with strictly the least
 estimated work is suggested (labelled, changeable); otherwise nothing is chosen

@@ -59,7 +59,7 @@ func TestPathFromProfileToProgress(t *testing.T) {
 		"Docker",
 		"(estimate)",
 		"Do this next",
-		"Checks cannot be taken yet",
+		"Take assessment",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("path page lacks %q", want)

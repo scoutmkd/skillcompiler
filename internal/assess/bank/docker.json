@@ -1,0 +1,354 @@
+{
+ "sets": [
+  {
+   "id": "docker-concept-1-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "concept",
+   "level": 1,
+   "title": "Docker fundamentals",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What is a container image?",
+     "options": [
+      "A running instance of an application with its own process",
+      "A complete virtual machine disk including its own operating system kernel",
+      "A configuration file for the Docker daemon",
+      "A read-only template, holding an application and its dependencies, from which containers are started"
+     ],
+     "correct": "d",
+     "why": "An image is the template; a container is a running instance of it.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "How do containers differ from virtual machines?",
+     "options": [
+      "Containers share the host's kernel and isolate processes; a VM runs a full guest operating system",
+      "Each container boots its own kernel, in the same way that a virtual machine does",
+      "Containers are heavier than virtual machines because they bundle more software",
+      "There is no difference apart from the name of the tooling that is used"
+     ],
+     "correct": "a",
+     "why": "Sharing the kernel is why containers start quickly and use less memory than virtual machines.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is a Dockerfile for?",
+     "options": [
+      "It records which containers are currently running",
+      "It stores the network settings of the Docker host",
+      "It lists the instructions Docker follows to build an image",
+      "It archives the log output of a container"
+     ],
+     "correct": "c",
+     "why": "A Dockerfile is the recipe for an image.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "docker-concept-2-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Docker working knowledge",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A container writes files to its own writable layer, with no volume mounted. What happens to them when the container is removed?",
+     "options": [
+      "They are saved into the image automatically",
+      "They are copied to the host's home directory",
+      "They move to the next container that starts from the same image",
+      "They are lost together with the container"
+     ],
+     "correct": "d",
+     "why": "Use a volume or a bind mount for data that must outlive the container.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "Why do Dockerfiles usually copy the dependency manifest and install dependencies before copying the rest of the source?",
+     "options": [
+      "Because Docker refuses to copy directories before files",
+      "So that the dependency layer stays cached and is not rebuilt when only the source code changes",
+      "Because dependencies must be installed before any file exists in the image",
+      "Because it always makes the final image smaller"
+     ],
+     "correct": "b",
+     "why": "Layers are cached in order. A change invalidates its own layer and every layer after it.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does EXPOSE 8080 in a Dockerfile do on its own?",
+     "options": [
+      "It publishes port 8080 to the host automatically when the container starts",
+      "It opens port 8080 in the host's firewall for incoming connections",
+      "It documents the port the app listens on; it does not publish the port to the host",
+      "It makes the container use the host's network instead of its own"
+     ],
+     "correct": "c",
+     "why": "EXPOSE is metadata. Publishing is a separate step when the container is run.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "docker-concept-2-b",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Docker working knowledge (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What is the difference between ENTRYPOINT and CMD in a Dockerfile?",
+     "options": [
+      "ENTRYPOINT sets the executable that always runs; CMD gives default arguments you can override",
+      "CMD runs while the image is built; ENTRYPOINT runs when the container starts",
+      "ENTRYPOINT can be overridden on the command line; CMD can never be overridden",
+      "They are two names for the same instruction"
+     ],
+     "correct": "a",
+     "why": "Together they define the start command. docker run arguments replace CMD, not ENTRYPOINT.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is the difference between a bind mount and a named volume?",
+     "options": [
+      "A bind mount maps a chosen host path into the container; a named volume is managed by Docker",
+      "A bind mount is copied into the image at build time; a named volume is not",
+      "A named volume is deleted when the container stops; a bind mount is not",
+      "A bind mount works only between two containers that share one network"
+     ],
+     "correct": "a",
+     "why": "Bind mounts depend on the host's directory layout. Named volumes are managed by Docker.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "Two containers run on the same user-defined bridge network. How can one reach the other?",
+     "options": [
+      "Only through a port published to the host",
+      "Only through the host's IP address",
+      "By the other container's name or service name, which Docker's built-in DNS resolves",
+      "They cannot reach each other without a Kubernetes cluster"
+     ],
+     "correct": "c",
+     "why": "On a user-defined network containers can resolve each other by name. The default bridge does not offer that.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "docker-concept-3-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "concept",
+   "level": 3,
+   "title": "Docker in depth",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What is the main reason to use a multi-stage build?",
+     "options": [
+      "To run several containers from a single Dockerfile at the same time, one per stage",
+      "To keep build tools and sources out of the final image, copying only the build output into it",
+      "To build the image for several CPU architectures in a single pass",
+      "To make docker pull faster by compressing the layers twice"
+     ],
+     "correct": "b",
+     "why": "Earlier stages can hold compilers and caches; only what is copied forward ends up in the final image.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "An application started with the shell form CMD python app.py ignores docker stop and is killed after the grace period. What is a likely cause?",
+     "options": [
+      "Docker sends SIGKILL immediately and never sends SIGTERM to any container",
+      "Python programs cannot receive signals when they run inside a container",
+      "The container needs the --privileged flag before it can receive signals from Docker",
+      "The shell is process 1 and may not forward SIGTERM; the exec form of CMD avoids this"
+     ],
+     "correct": "d",
+     "why": "docker stop sends SIGTERM to process 1. In shell form that process is the shell.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "Which statement about running a container's process as root is correct?",
+     "options": [
+      "Root inside a container has no special rights, because the container is isolated from the host",
+      "Root inside the container can never reach files on the host, whatever is mounted into it",
+      "Root in the container is user ID 0 on the host kernel, so an escape is serious; a non-root user lowers the risk",
+      "A non-root user cannot be used in a container, because ports below 1024 would then be unavailable"
+     ],
+     "correct": "c",
+     "why": "Containers are isolated by the kernel, not by a separate machine, so privileges still matter.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "docker-practice-2-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Docker scenarios: everyday tasks",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "An app container started with docker run cannot reach a database container; connecting to localhost:5432 from the app fails. What is the likely cause and fix?",
+     "options": [
+      "localhost is the app container itself; use one user-defined network or Compose and connect by the database's name",
+      "The database needs the --privileged flag so that other containers are allowed to reach it",
+      "The app image must be rebuilt with EXPOSE 5432 before it can connect to the database",
+      "The app must connect to 0.0.0.0 instead of localhost, because 0.0.0.0 reaches every container"
+     ],
+     "correct": "a",
+     "why": "Each container has its own network namespace, so localhost is not the host.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A container named web is running and you want to read its output. Which command do you use?",
+     "options": [
+      "docker inspect web, which prints the container's log output",
+      "docker exec web logs, which runs a logs program inside it",
+      "docker image logs web, which shows the logs of the image",
+      "docker logs web, with -f to follow new output"
+     ],
+     "correct": "d",
+     "why": "docker logs shows what the container's main process wrote to stdout and stderr.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You change the source and run docker build -t app . again, but the running container still shows the old behaviour. What is missing?",
+     "options": [
+      "The build used cached layers, so build again with --no-cache and the running container will update",
+      "The existing container still runs the old image; stop and remove it and start a new one from the rebuilt image",
+      "Docker must be restarted before it sees a rebuilt image",
+      "The Dockerfile needs an EXPOSE line for the change to apply"
+     ],
+     "correct": "b",
+     "why": "A container is created from an image at start. Rebuilding the image does not change containers that already exist.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "docker-practice-2-b",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Docker scenarios: everyday tasks (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "Builds are slow because Docker sends an 800 MB build context that includes .git and node_modules. What fixes this?",
+     "options": [
+      "Build with --no-cache so that stale files are not sent",
+      "Add a .dockerignore file that excludes those directories",
+      "Add more memory to the Docker host so that the transfer is faster",
+      "Add EXPOSE lines to the Dockerfile so that fewer files are copied"
+     ],
+     "correct": "b",
+     "why": ".dockerignore keeps unneeded files out of the build context, which speeds up transfer and avoids copying them into layers.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You want a local PostgreSQL container whose data survives removing the container. How do you run it?",
+     "options": [
+      "Run docker commit after every change, so that the data is saved in the image",
+      "Store the data in the container's writable layer, which is kept after removal",
+      "Start the container with --rm so that it is cleaned up properly",
+      "Mount a named volume at /var/lib/postgresql/data when starting the container"
+     ],
+     "correct": "d",
+     "why": "A volume lives outside the container's lifecycle.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "In Docker Compose, web depends on db, but web crashes at start because db is not yet accepting connections. What is the best fix?",
+     "options": [
+      "Give db a health check and make web wait for it with depends_on and condition: service_healthy",
+      "Rely on depends_on alone, which waits until db accepts connections",
+      "Add a one-second sleep to the web image's Dockerfile",
+      "Run the database process inside the web container, so that they start together"
+     ],
+     "correct": "a",
+     "why": "depends_on by itself orders start-up only; it does not wait for the service to be ready.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "docker-practice-3-a",
+   "version": 1,
+   "skill": "px:13",
+   "aspect": "practice",
+   "level": 3,
+   "title": "Docker scenarios: production concerns",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A production image runs as root, includes compilers, and has a secret baked in through an ARG used during the build. Which changes address these risks?",
+     "options": [
+      "Delete the secret in a later RUN instruction, which removes it from the image history as well",
+      "Keep running as root, but keep the image in a private registry so that only staff can pull it",
+      "Use a multi-stage build, run as a non-root USER, and supply secrets at run time or through build secret mounts",
+      "Base64-encode the secret and store it in an ENV instruction, so that it is not readable"
+     ],
+     "correct": "c",
+     "why": "Anything written to an earlier layer stays in the image history. Encoding is not protection.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A container exits with code 137 under load in production but not on a developer's machine. What do you check first?",
+     "options": [
+      "Remove the memory limits from every container on the host, so that none can be killed",
+      "Add a restart policy and ignore the exit code, since the container comes back",
+      "Rebuild the image with a newer base image, in case the old one has a bug",
+      "Whether it was killed for exceeding its memory limit; compare the limit with real usage"
+     ],
+     "correct": "d",
+     "why": "Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A rolling deployment of a new image version drops in-flight requests. Which changes help most?",
+     "options": [
+      "Give the containers more CPU so that requests finish before the old version stops",
+      "Handle SIGTERM in the app, allow a stop grace period, and use health checks before routing traffic",
+      "Deploy the new version under the latest tag so that it replaces the old one",
+      "Run the old and new versions on the same host port so that traffic is shared"
+     ],
+     "correct": "b",
+     "why": "Graceful shutdown and readiness checks let old instances finish their work and keep traffic away from instances not yet ready.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  }
+ ]
+}

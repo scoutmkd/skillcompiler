@@ -1,13 +1,13 @@
 # Status
 
-Last updated: Sun 6 Dec 2026. Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M4 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
-confirmation, gaps) and M3 (deterministic path, completion, diff) are built.
-**M4 (assessments and evidence-driven recompilation) has not started** and needs
-the owner's go-ahead. The whole application is not complete: there is no way yet
-to prove a skill, which is the flagship feature.
+confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
+assessments with automatic recompilation) are built. M5 (written assessments
+scored against rubrics by the model) is next. Nobody has used any page in a
+browser yet.
 
 ## M1 acceptance (results reported by the owner on the new machine)
 
@@ -78,6 +78,44 @@ run itself.
 Still open and **not** claimed as done: browser, keyboard and visual acceptance
 of the M1 to M3 pages.
 
+## M4 acceptance
+
+Checked by automated tests (domain, store, service, HTTP and a restart) and lint.
+Browser, keyboard and visual acceptance of the new pages is **not done**.
+
+| Criterion | State |
+|---|---|
+| Take an assessment from a check on the path | Tested end to end over HTTP: path, "Take assessment", questions, result, updated path |
+| Works with no model and no key | The bank is compiled in; scoring is code. Tests run with no key |
+| Scoring is deterministic and covers pass, mixed and fail | 3 of 3 passes, 2 is inconclusive, 0 or 1 fails: domain, service and HTTP tests |
+| Evidence is scoped to the exact skill, aspect and level | Tested: a level 2 practice pass supports neither level 3 nor the concept aspect |
+| Attempt history persists across restarts | Tested at store, service and HTTP level; schema 3 databases migrate (tested) |
+| Repeats cannot inflate | Tested: a repeat is stored, marked "not counted", and the fold ignores it |
+| Duplicate and concurrent submissions | Tested: same nonce returns the first attempt; eight concurrent submissions of one set count once |
+| Integrity | Key never in the page; unknown question, option or set, missing answers and skills the goal does not ask for are refused with nothing recorded; the database refuses edits, deletes, another profile's goal and an attempt that disagrees with its evidence; a failed save leaves no evidence or snapshot |
+| Automatic recompilation and diff | One transaction: attempt, evidence, snapshots. The result page lists the actual changes and the estimated time before and after |
+| Completed work preserved | Tested: completion survives an assessment and is shown as kept |
+| Other opportunities | Marked out of date and listed on the result page; not rewritten |
+| Unsupported assessments | Tested: the path and the check page say none exists, offer no quiz, mark nothing verified |
+| Failure, mixed and repeat explained | Result page states what was shown, what remains uncertain, and what kind of evidence this is |
+| M1 to M3 still work | Their tests pass (two expectations changed for the review fixes) |
+
+### Assessment bank (probe sets; three questions each)
+
+| Skill | Concept 1 | Concept 2 | Concept 3 | Practice 2 | Practice 3 |
+|---|---|---|---|---|---|
+| SQL | 1 | 2 | 1 | 2 | 1 |
+| PostgreSQL | 1 | 1 | 1 | 1 | 1 |
+| Python | 1 | 2 | 1 | 2 | 1 |
+| Go | 1 | 2 | 1 | 2 | 1 |
+| Java | 1 | 2 | 1 | 2 | 1 |
+| Docker | 1 | 2 | 1 | 2 | 1 |
+
+40 sets, 120 questions, all written by the coding agent and not yet reviewed by a
+person with domain knowledge. No set exists for practice level 1 or for any other
+skill: those checks say so. Two sets exist where a genuine re-check is most
+likely (level 2 for SQL, Python, Go, Java and Docker).
+
 ## Independent review of M2 and M3 (read-only reviewer agent, 6 Dec)
 
 The reviewer read the code and tests; it ran nothing. Its 23 findings and what
@@ -105,15 +143,21 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
 - Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
+- Owner or a developer: review the 120 questions for accuracy and ambiguity.
 - Fill in work log "Looking back" lines as experience accumulates.
 
 ## Known limitations
-- No assessments yet: nothing writes a pass, fail or inconclusive record. The
-  contracts exist and are tested; checks that would write them arrive in M4.
-  Pages say "a check is not available yet" instead of faking one.
+- Keyed assessments only; written answers scored by a model arrive in M5.
+- Assessment bank limits: six skills, no practice level 1, one set (so no re-check)
+  for several level 1 and 3 cells, questions not reviewed by a domain expert, and
+  the correct option is still the longest one in about 73% of questions (guessable
+  by length; tested to stay under 80%).
+- A pass at a level supports only that level and aspect. A practice pass is
+  scenario reasoning, not proof of implementing or running anything.
+- A path version's questions can only be shown again while the bank still holds
+  the same version of that probe set.
 - Fallback levels are defaults, not read from the text.
 - A requirement edit after confirming needs a new confirmation.
-- Check steps are listed first on the path but cannot be taken (M4).
 - Curated activities exist for ten skills; others get a labelled template exercise.
 - Learning estimates are one table of minutes per level, scaled for a few skills.
   They are rough guesses, labelled as estimates, not measured or sourced.

@@ -1,0 +1,97 @@
+{{define "content"}}
+{{$r := .Result}}
+{{$a := $r.Attempt}}
+<h1>Assessment result: {{$a.Name}}</h1>
+<p class="hint">{{aspectLabel $a.Aspect}} aspect, level {{levelNum $a.Level}} ({{levelLabel $a.Level}}). {{if $r.Set.Title}}{{$r.Set.Title}}. {{end}}Opportunity: {{$r.Goal.Title}}.</p>
+
+<section class="card" aria-labelledby="outcome-heading">
+  <h2 id="outcome-heading">Result</h2>
+  <p class="head">
+    <strong>{{$r.Statement.Headline}}</strong>
+    <span class="tag {{if eq $a.Outcome "pass"}}status-supported{{end}}">{{outcomeLabel $a.Outcome}}</span>
+    <span class="tag">{{if $a.Counted}}counted as evidence{{else}}repeat: recorded, not counted{{end}}</span>
+  </p>
+  <p><strong>What this shows.</strong> {{$r.Statement.Shows}}</p>
+  <p><strong>What remains uncertain.</strong> {{$r.Statement.Uncertain}}</p>
+  <p class="hint"><strong>What kind of evidence this is.</strong> {{$r.Statement.Limit}} Scored by a fixed rule (3 of 3 passes, 2 is inconclusive, 0 or 1 fails), not by AI.</p>
+</section>
+
+<section class="card" aria-labelledby="standing-heading">
+  <h2 id="standing-heading">Your standing for this requirement</h2>
+  <dl class="standing">
+    <dt>Before</dt><dd>{{$r.Before.Label}}. <span class="hint">{{$r.Before.Detail}}</span></dd>
+    <dt>After</dt><dd>{{$r.After.Label}}. <span class="hint">{{$r.After.Detail}}</span></dd>
+  </dl>
+  <p class="hint">Completed learning and assessment evidence are kept apart: only a passed check counts as supported.</p>
+</section>
+
+<section class="card" aria-labelledby="path-heading">
+  <h2 id="path-heading">What changed in your path</h2>
+  {{if $r.PathSaved}}
+    {{if $r.Changed}}
+      <p>Your path is now version {{$r.Seq}}. {{if $r.AlsoRecalced}}Other changes to your profile or requirements that were still waiting were applied first, as their own version, so the list below shows only what this assessment did.{{end}}</p>
+      <ul class="changes">
+        {{range $r.Changes}}<li><span class="tag change-{{.Kind}}">{{changeLabel .Kind}}</span> <strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}). {{.Text}}</li>{{end}}
+      </ul>
+      <p><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
+    {{else}}
+      <p>This result did not change your path.{{if $r.PathNote}} {{$r.PathNote}}{{end}}</p>
+    {{end}}
+    {{with $r.Next}}
+    <p><strong>Next step:</strong> {{.Name}} ({{aspectLabel .Aspect}}). {{.Activity}}</p>
+    {{else}}
+      {{if $r.ChecksLeft}}<p><strong>Next step:</strong> {{$r.ChecksLeft}} check(s) are still open on your path.</p>{{else}}<p><strong>Next step:</strong> nothing is left on this path.</p>{{end}}
+    {{end}}
+    <p><a class="button" href="/goals/{{$r.Goal.ID}}/path">Open your learning path</a></p>
+  {{else}}
+    <p>{{$r.PathNote}}</p>
+    <p><a class="button" href="/goals/{{$r.Goal.ID}}/path">Open this opportunity's path</a></p>
+  {{end}}
+  {{if $r.Others}}
+  <div class="alert warn" role="status">
+    <p>This result is evidence about you, so it also affects your other opportunities. Their saved paths are now out of date:</p>
+    <ul>{{range $r.Others}}<li><a href="/goals/{{.Goal.ID}}/path">{{.Goal.Title}}</a></li>{{end}}</ul>
+    <p class="hint">Nothing was rewritten. Open each path to see a preview and recalculate it.</p>
+  </div>
+  {{end}}
+</section>
+
+{{if $r.OtherSets}}{{if not (and (eq $a.Outcome "pass") $a.Counted)}}
+<section class="card" aria-labelledby="again-heading">
+  <h2 id="again-heading">Check again</h2>
+  <p>A repeat of the same set does not count, but a different set does. It is best to review or learn first.</p>
+  <ul class="plain">{{range $r.OtherSets}}<li><a href="/goals/{{$r.Goal.ID}}/assess?step={{$a.StepID}}&amp;set={{.ID}}">{{.Title}}</a></li>{{end}}</ul>
+</section>
+{{end}}{{end}}
+
+<section aria-labelledby="earlier-heading">
+  <h2 id="earlier-heading">Earlier evidence for {{$a.Name}} ({{aspectLabel $a.Aspect}})</h2>
+  {{if $r.Earlier}}
+  <ul class="plain ledger">
+    {{range $r.Earlier}}
+    <li class="card {{if .Retracted}}retracted{{end}}">{{kindLabel .Kind}}, level {{levelNum .Level}}. <span class="hint">{{.Source}}{{if .Retracted}}, retracted{{end}}</span></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="hint">There was none before this assessment.</p>{{end}}
+</section>
+
+<details class="card" open>
+  <summary>Review your answers</summary>
+  {{if $r.Missing}}<p class="hint">{{$r.Missing}}</p>{{end}}
+  <ol class="review">
+    {{range $r.Review}}
+    <li>
+      <p class="prompt">{{.Question.Prompt}}</p>
+      <ul class="plain">
+        {{range .Question.Options}}
+        <li>{{.ID}}) {{.Text}}</li>
+        {{end}}
+      </ul>
+      <p>{{if .Right}}<span class="tag status-supported">Correct</span>{{else}}<span class="tag change-removed">Not correct</span>{{end}}
+        You chose {{.Chosen}}. The answer is {{.Question.Correct}}.</p>
+      <p class="hint">{{.Question.Why}}</p>
+    </li>
+    {{end}}
+  </ol>
+</details>
+{{end}}

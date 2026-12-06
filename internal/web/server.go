@@ -62,7 +62,7 @@ func New(svc *app.Service, mode Mode, extraHosts []string, log *slog.Logger) (*S
 	for _, h := range slices.Concat(loopbackHosts, extraHosts) {
 		s.allowed[strings.ToLower(strings.Trim(h, "[]"))] = true
 	}
-	for _, name := range []string{"home", "goal", "gaps", "path", "profile", "profile_form", "error"} {
+	for _, name := range []string{"home", "goal", "gaps", "path", "assess", "result", "profile", "profile_form", "error"} {
 		t, err := template.New("layout.html").Funcs(templateFuncs()).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
@@ -98,6 +98,9 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /goals/{id}/path", s.recalculate)
 	mux.HandleFunc("POST /goals/{id}/path/complete", s.completeStep)
 	mux.HandleFunc("POST /goals/{id}/path/undo", s.undoCompletion)
+	mux.HandleFunc("GET /goals/{id}/assess", s.showAssessment)
+	mux.HandleFunc("POST /goals/{id}/assess", s.submitAssessment)
+	mux.HandleFunc("GET /goals/{id}/assessments/{attempt}", s.showResult)
 	mux.HandleFunc("POST /goals/{id}/extract", s.extract)
 	mux.HandleFunc("POST /goals/{id}/requirements", s.addRequirement)
 	mux.HandleFunc("POST /goals/{id}/requirements/{rid}", s.updateRequirement)
@@ -158,6 +161,10 @@ type page struct {
 	Skills []taxonomy.Skill
 	Gaps   app.GapView
 	Path   app.PathView
+
+	// Assessment pages.
+	Assess app.AssessmentView
+	Result app.ResultView
 }
 
 // flow identifies the goal whose pages are shown, for the progress navigation.
@@ -598,4 +605,87 @@ func pathID(r *http.Request, name string) (int64, error) {
 
 func redirectToGoal(w http.ResponseWriter, r *http.Request, id int64) {
 	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
+func (s *Server) showAssessment(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	view, err := s.svc.Assessment(r.Context(), id, r.URL.Query().Get("step"), r.URL.Query().Get("set"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.renderAssessment(w, http.StatusOK, view, "")
+}
+
+func (s *Server) renderAssessment(w http.ResponseWriter, status int, view app.AssessmentView, message string) {
+	s.render(w, status, "assess", page{
+		Title: "Check: " + view.Step.Name, Nav: "assess", Assess: view, Error: message,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
+}
+
+// submitAssessment reads the answers (fields named q_<question>) and stores the
+// attempt. An incomplete form is shown again with the answers already chosen.
+func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	answers := map[string]string{}
+	for key, values := range r.PostForm {
+		if question, ok := strings.CutPrefix(key, "q_"); ok {
+			answers[question] = "multiple answers"
+			if len(values) == 1 {
+				answers[question] = values[0]
+			}
+		}
+	}
+	in := app.SubmitInput{
+		StepID: r.PostForm.Get("step"), SetID: r.PostForm.Get("set"), Nonce: r.PostForm.Get("nonce"), Answers: answers,
+	}
+	attempt, err := s.svc.SubmitAssessment(r.Context(), id, in)
+	if errors.Is(err, app.ErrIncomplete) {
+		view, again := s.svc.Assessment(r.Context(), id, in.StepID, in.SetID)
+		if again != nil {
+			s.fail(w, again)
+			return
+		}
+		view.Selected, view.Nonce = answers, in.Nonce
+		s.renderAssessment(w, http.StatusUnprocessableEntity, view, err.Error())
+		return
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/assessments/"+strconv.FormatInt(attempt.ID, 10), http.StatusSeeOther)
+}
+
+func (s *Server) showResult(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	var attempt int64
+	if err == nil {
+		attempt, err = pathID(r, "attempt")
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	view, err := s.svc.Result(r.Context(), id, attempt)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, http.StatusOK, "result", page{
+		Title: "Assessment result: " + view.Attempt.Name, Nav: "assess", Result: view,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
 }

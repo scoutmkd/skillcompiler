@@ -1,0 +1,354 @@
+{
+ "sets": [
+  {
+   "id": "java-concept-1-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "concept",
+   "level": 1,
+   "title": "Java fundamentals",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What does the Java Virtual Machine (JVM) do?",
+     "options": [
+      "It converts Java source code into machine code for one specific operating system only",
+      "It downloads and installs the libraries a program needs",
+      "It stores the program's data in a database",
+      "It runs compiled Java bytecode, so the same compiled program can run on any platform that has a JVM"
+     ],
+     "correct": "d",
+     "why": "Java is compiled to bytecode, which the JVM executes.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is the difference between a class and an object?",
+     "options": [
+      "A class is a blueprint of fields and methods; an object is an instance made from it",
+      "An object is a blueprint for classes; a class is one instance of an object",
+      "A class holds data only; an object holds only methods",
+      "They are two words for the same thing"
+     ],
+     "correct": "a",
+     "why": "Many objects can be created from one class.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is an interface in Java?",
+     "options": [
+      "A window or screen that a user interacts with, such as a form",
+      "A special class that can be instantiated only once per program",
+      "A type that declares methods a class promises to provide",
+      "A file that lists the libraries a project uses and their versions"
+     ],
+     "correct": "c",
+     "why": "A class that implements an interface must supply its methods, which lets code depend on behaviour instead of a concrete class.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "java-concept-2-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Java working knowledge",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "String a = new String(\"x\"); String b = new String(\"x\"); what do a == b and a.equals(b) give?",
+     "options": [
+      "Both are true, because the strings have the same text in them",
+      "a == b is true and a.equals(b) is false, because equals compares identity",
+      "Both are false, because new always creates objects that are not equal",
+      "a == b is false (different objects); a.equals(b) is true (equal contents)"
+     ],
+     "correct": "d",
+     "why": "== compares references; equals compares contents for String.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is the difference between checked and unchecked exceptions?",
+     "options": [
+      "Checked exceptions occur at run time only; unchecked exceptions occur at compile time",
+      "Checked exceptions must be caught or declared, which the compiler enforces; unchecked ones need not be",
+      "Unchecked exceptions must be declared with throws; checked exceptions need not be",
+      "Checked exceptions are the ones the JVM logs automatically"
+     ],
+     "correct": "b",
+     "why": "Checked exceptions are part of a method's contract; unchecked ones usually signal programming errors.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What must be true of a class used as a HashMap key for lookups to work correctly?",
+     "options": [
+      "It must implement Comparable so that the keys can be put in order",
+      "It must implement Serializable so that the map can be saved to disk",
+      "It must implement equals and hashCode consistently with each other",
+      "It must override toString so that keys can be printed"
+     ],
+     "correct": "c",
+     "why": "HashMap finds a bucket with hashCode and then compares keys with equals.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "java-concept-2-b",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Java working knowledge (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What usually happens if you remove items from an ArrayList inside an enhanced for loop that iterates over it?",
+     "options": [
+      "A ConcurrentModificationException is usually thrown",
+      "The loop skips nothing and finishes normally, with the items removed",
+      "The removed items are restored when the loop ends",
+      "The compiler refuses to compile a loop that removes items from the list"
+     ],
+     "correct": "a",
+     "why": "Use Iterator.remove or removeIf to remove while iterating.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does it mean to declare a reference variable final?",
+     "options": [
+      "The variable cannot refer to a different object, but a mutable object can still change",
+      "The object it refers to becomes immutable and can no longer be modified",
+      "The variable can be reassigned once, after which it is locked",
+      "The variable is stored in a faster area of memory, which speeds up access"
+     ],
+     "correct": "a",
+     "why": "final protects the reference, not the object's state.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is try-with-resources used for?",
+     "options": [
+      "It retries the block until no exception is thrown, up to a limit",
+      "It runs the block on a separate thread so that it cannot block the caller",
+      "It closes AutoCloseable resources automatically when the block ends, even after an exception",
+      "It allocates the resources before the program starts, so that they are ready"
+     ],
+     "correct": "c",
+     "why": "It replaces manual finally blocks for streams, connections and similar resources.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "java-concept-3-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "concept",
+   "level": 3,
+   "title": "Java in depth",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "An object is put into a HashMap and then a field used by its hashCode is changed. What is the likely result?",
+     "options": [
+      "The map automatically moves the entry to the correct bucket when the field changes",
+      "The entry usually cannot be found with get, because the object now hashes to another bucket",
+      "get still finds it, because the map compares references and not hash codes",
+      "The map throws an exception as soon as the field is changed"
+     ],
+     "correct": "b",
+     "why": "Keys should be effectively immutable while they are in a map.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does the volatile keyword guarantee?",
+     "options": [
+      "Every operation on the variable is atomic, including increments and compound updates",
+      "The variable is kept in the processor cache, which makes every access faster",
+      "Only one thread at a time can read or write the variable, as with a lock",
+      "Writes become visible to other threads and are ordered, but count++ is still not atomic"
+     ],
+     "correct": "d",
+     "why": "Use an atomic class or a lock when a read and a write must happen as one step.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "When can the garbage collector reclaim an object?",
+     "options": [
+      "Immediately after the variable that referred to it is set to null, always",
+      "Only when the program calls System.gc()",
+      "When it is no longer reachable from any live thread, static field or other root",
+      "Only after the object's finalize method has run"
+     ],
+     "correct": "c",
+     "why": "Reachability decides, and the collector chooses when. System.gc() is only a hint.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "java-practice-2-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Java scenarios: everyday tasks",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A method may return null and you need to call a method on its result without risking a NullPointerException. What is a sound approach?",
+     "options": [
+      "Check for null before using the result, or return Optional and handle the empty case",
+      "Catch NullPointerException and ignore it whenever it happens",
+      "Cast the result to Object before calling the method on it",
+      "Assign an empty string to the variable and call the method on it"
+     ],
+     "correct": "a",
+     "why": "Handle the absent case explicitly instead of letting the exception decide.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You must sort a List<Person> by last name and then by first name. Which is correct?",
+     "options": [
+      "Collections.sort(people), which sorts by the fields automatically",
+      "people.sort(Comparator.comparing(Person::hashCode))",
+      "Put the people in a HashSet, which keeps them sorted by name",
+      "people.sort(Comparator.comparing(Person::getLastName).thenComparing(Person::getFirstName))"
+     ],
+     "correct": "d",
+     "why": "A Comparator can chain keys with thenComparing.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A method reads from an InputStream, and the stream must be closed even if reading throws. What should it use?",
+     "options": [
+      "A catch block that closes the stream only when an exception occurs",
+      "A try-with-resources statement",
+      "Nothing: the garbage collector closes it promptly",
+      "A close call placed before the first read"
+     ],
+     "correct": "b",
+     "why": "try-with-resources closes on every exit path.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "java-practice-2-b",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Java scenarios: everyday tasks (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "You must remove every element matching a condition from an ArrayList safely. What do you use?",
+     "options": [
+      "A for-each loop that calls list.remove(item)",
+      "list.removeIf(condition), or an Iterator and its remove method",
+      "An ascending index loop that calls list.remove(i) without adjusting i",
+      "list.forEach(item -> { if (matches(item)) list.remove(item); })"
+     ],
+     "correct": "b",
+     "why": "removeIf is safe and concise. The other loops either throw or skip elements.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You need the number of times each word occurs in a list of words. Which is idiomatic?",
+     "options": [
+      "A Set<String>, which counts duplicates as it adds them",
+      "A List<String> with contains() called for each word",
+      "An int array indexed by the first letter of each word",
+      "A Map<String, Integer> updated with counts.merge(word, 1, Integer::sum)"
+     ],
+     "correct": "d",
+     "why": "merge inserts 1 for a new key or combines the old value with 1.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A JUnit 5 test must check that parse(-1) throws IllegalArgumentException. What is the clearest way?",
+     "options": [
+      "assertThrows(IllegalArgumentException.class, () -> parse(-1))",
+      "Call parse(-1) inside try and catch, and do nothing in the catch",
+      "assertEquals(null, parse(-1))",
+      "Annotate the test with @Disabled"
+     ],
+     "correct": "a",
+     "why": "assertThrows fails the test if no exception, or a different one, is thrown.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "java-practice-3-a",
+   "version": 1,
+   "skill": "px:56",
+   "aspect": "practice",
+   "level": 3,
+   "title": "Java scenarios: concurrency and reliability",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A web service shares one SimpleDateFormat field between request threads and occasionally produces wrong dates. What is the best fix?",
+     "options": [
+      "Mark the field volatile so that every thread sees the latest formatter",
+      "Make the field static so that all threads share one instance",
+      "Use java.time.DateTimeFormatter, which is immutable and thread-safe",
+      "Add synchronized to every method of the service, so only one request runs at a time"
+     ],
+     "correct": "c",
+     "why": "SimpleDateFormat keeps internal state and is not thread-safe. volatile does not make its methods safe.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "The heap grows until the service fails. A heap dump shows millions of objects held by a static HashMap used as a cache with no eviction. What is the best fix?",
+     "options": [
+      "Raise -Xmx and leave the cache unbounded",
+      "Call System.gc() at regular intervals to clear the cache",
+      "Declare the map volatile so that every thread sees it",
+      "Bound the cache with a size limit or an expiry time"
+     ],
+     "correct": "d",
+     "why": "A static map keeps every entry reachable, so the collector cannot free it. The cache needs a bound.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A service has 200 request threads, and when one remote dependency slows down the whole service stalls. Which measures help?",
+     "options": [
+      "Remove the timeouts so that requests are never abandoned too early",
+      "Set timeouts, limit the concurrency used for that dependency, and fail fast",
+      "Retry every failed call immediately, without limit, until it works",
+      "Reduce the pool to one thread, so that requests queue up in order"
+     ],
+     "correct": "b",
+     "why": "Without limits, slow calls hold every thread. Timeouts and isolation keep one dependency from taking the whole service down.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  }
+ ]
+}

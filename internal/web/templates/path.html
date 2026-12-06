@@ -40,7 +40,7 @@
     <p>
       {{len .Path.Steps}} step(s): learning time {{estimate $snap.Plan.LearnMinutes}} (estimate){{if .Path.Weeks}}, about {{.Path.Weeks}} week(s) at {{.Path.Profile.WeeklyMinutes}} minutes a week{{end}}.
     </p>
-    {{if .Path.Unchecked}}<p class="hint">{{.Path.Unchecked}} check(s) are listed first. Checks cannot be taken yet; they arrive with the assessment feature.</p>{{end}}
+    {{if .Path.Unchecked}}<p class="hint">{{.Path.Unchecked}} check(s) are listed first. A check is a short multiple-choice assessment: passing it supports the level you need and removes the check, failing it adds learning.</p>{{end}}
     {{if not .Path.Steps}}<p>Nothing is left to learn for the confirmed requirements.</p>{{end}}
   </section>
 
@@ -54,6 +54,13 @@
     <p><strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}): {{.Activity}}</p>
     <p><a href="#step-{{.Number}}">See the full step</a></p>
   </section>
+  {{else}}
+  {{if .Path.Unchecked}}
+  <section class="card next" aria-labelledby="next-heading">
+    <h2 id="next-heading">Next step</h2>
+    <p>Take a check: it can prove what you already claim or know, so that nothing needs learning for it.</p>
+  </section>
+  {{end}}
   {{end}}
 
   {{if .Path.Steps}}
@@ -90,7 +97,12 @@
         <p class="hint">Marking complete records that you did the work. It does not prove the level: only a check can do that.</p>
         {{end}}
       {{else}}
-        <p class="hint">A check can only be closed by taking it, never by marking it done. Checks are not available yet.</p>
+        {{if gt .Assessments 0}}
+        <p><a class="button" href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Take assessment<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}, level {{levelNum .Target}}</span></a></p>
+        <p class="hint">{{.Assessments}} curated assessment(s) for exactly this level, {{.Untaken}} not taken yet. A check can only be closed by passing it, never by marking it done, and a pass supports only this skill, aspect and level.</p>
+        {{else}}
+        <p class="alert warn" role="status"><strong>No assessment is available yet.</strong> This check stays open, and {{.Name}} ({{aspectLabel .Aspect}}, level {{levelNum .Target}}) is not verified. <a href="/goals/{{$goal.ID}}/assess?step={{.ID}}">Why?</a></p>
+        {{end}}
       {{end}}
     </li>
   {{end}}

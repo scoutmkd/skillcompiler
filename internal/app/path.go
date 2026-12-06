@@ -15,6 +15,11 @@ type StepView struct {
 	learning.Step
 	Number int
 	Next   bool // the first learning step: the one to do now
+
+	// For a check: how many curated assessments exist for exactly this step, and
+	// how many of them this profile has not taken yet. Zero means unsupported.
+	Assessments int
+	Untaken     int
 }
 
 // LedgerRow is one piece of completed work. Completed work is not assessed
@@ -43,7 +48,7 @@ type PathView struct {
 	History   []learning.Snapshot
 	Weeks     int // estimated weeks of learning at the profile's weekly time, rounded up
 	NextStep  *StepView
-	Unchecked int // verify steps that cannot be closed yet
+	Unchecked int // verify steps: checks still to take
 }
 
 // CompileError means the taxonomy could not be turned into a path.
@@ -156,10 +161,21 @@ func (s *Service) Path(ctx context.Context, goalID int64) (PathView, error) {
 
 	if ok {
 		v.Snapshot = &latest
+		attempts, err := s.store.Attempts(ctx, in.goal.ProfileID)
+		if err != nil {
+			return PathView{}, err
+		}
+		taken := takenSets(attempts)
 		next := true
 		for i, step := range latest.Plan.Steps {
 			sv := StepView{Step: step, Number: i + 1}
 			if step.Kind == learning.StepVerify {
+				for _, set := range s.bank.For(step.Skill, step.Aspect, step.Target) {
+					sv.Assessments++
+					if _, was := taken[set.ID]; !was {
+						sv.Untaken++
+					}
+				}
 				v.Unchecked++
 			} else if next {
 				sv.Next, next = true, false

@@ -121,6 +121,55 @@ var migrations = []string{
 		BEGIN SELECT RAISE(ABORT, 'a path snapshot is immutable'); END;
 	CREATE TRIGGER plans_no_delete BEFORE DELETE ON plans
 		BEGIN SELECT RAISE(ABORT, 'a path snapshot is immutable'); END;`,
+
+	// Schema 4: assessment attempts. An attempt is written once, together with the
+	// evidence it produced and the path snapshots that followed. The triggers keep
+	// it consistent with that evidence and with its goal's profile, so an attempt
+	// cannot point at another profile's data, or at another skill or level than the
+	// evidence it explains. outcome 'unscored' marks an answer that could not be
+	// judged (written assessments): it has no evidence and no effect on any level.
+	`CREATE TABLE attempts (
+		id            INTEGER PRIMARY KEY,
+		profile_id    INTEGER NOT NULL REFERENCES profiles(id),
+		goal_id       INTEGER NOT NULL REFERENCES goals(id),
+		step_id       TEXT NOT NULL DEFAULT '',
+		skill_id      TEXT NOT NULL,
+		skill_name    TEXT NOT NULL,
+		aspect        TEXT NOT NULL CHECK (aspect IN ('concept','practice')),
+		level         INTEGER NOT NULL CHECK (level BETWEEN 1 AND 3),
+		probe_id      TEXT NOT NULL CHECK (probe_id <> ''),
+		probe_version INTEGER NOT NULL CHECK (probe_version >= 1),
+		format        TEXT NOT NULL CHECK (format IN ('keyed','rubric')),
+		nonce         TEXT NOT NULL CHECK (nonce <> ''),
+		answers       TEXT NOT NULL,
+		correct       INTEGER NOT NULL DEFAULT 0,
+		total         INTEGER NOT NULL DEFAULT 0,
+		outcome       TEXT NOT NULL CHECK (outcome IN ('pass','mixed','fail','unscored')),
+		method        TEXT NOT NULL,
+		evidence_id   INTEGER UNIQUE REFERENCES evidence(id),
+		counted       INTEGER NOT NULL CHECK (counted IN (0,1)),
+		failure       TEXT NOT NULL DEFAULT '',
+		detail        TEXT NOT NULL DEFAULT '',
+		seq_before    INTEGER NOT NULL DEFAULT 0,
+		seq_after     INTEGER NOT NULL DEFAULT 0,
+		created_at    TEXT NOT NULL,
+		UNIQUE (profile_id, nonce),
+		CHECK ((outcome = 'unscored') = (evidence_id IS NULL))
+	) STRICT;
+	CREATE INDEX attempts_by_profile ON attempts (profile_id, id);
+	CREATE TRIGGER attempts_no_update BEFORE UPDATE ON attempts
+		BEGIN SELECT RAISE(ABORT, 'an attempt is immutable'); END;
+	CREATE TRIGGER attempts_no_delete BEFORE DELETE ON attempts
+		BEGIN SELECT RAISE(ABORT, 'an attempt is immutable'); END;
+	CREATE TRIGGER attempts_match_goal BEFORE INSERT ON attempts
+		WHEN NOT EXISTS (SELECT 1 FROM goals WHERE id = NEW.goal_id AND profile_id = NEW.profile_id)
+		BEGIN SELECT RAISE(ABORT, 'an attempt must belong to its goal''s profile'); END;
+	CREATE TRIGGER attempts_match_evidence BEFORE INSERT ON attempts
+		WHEN NEW.evidence_id IS NOT NULL AND NOT EXISTS (
+			SELECT 1 FROM evidence WHERE id = NEW.evidence_id AND profile_id = NEW.profile_id
+				AND skill_id = NEW.skill_id AND aspect = NEW.aspect AND level = NEW.level
+				AND ref = NEW.probe_id AND kind = NEW.outcome)
+		BEGIN SELECT RAISE(ABORT, 'an attempt must match the evidence it produced'); END;`,
 }
 
 // Store is safe for concurrent use.

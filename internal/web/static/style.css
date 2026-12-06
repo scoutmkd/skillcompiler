@@ -120,4 +120,14 @@ ol.steps { list-style: none; padding: 0; }
 .change-added { background: var(--ok); color: #14532d; }
 .change-removed { background: var(--danger); color: #7a1c1c; }
 .change-changed { background: #e5ebfd; color: #1f3a99; }
+.question { border: 1px solid var(--line); }
+.question legend { font-weight: 600; padding: 0 .4rem; }
+.prompt { font-weight: 600; }
+.option { display: flex; gap: .6rem; align-items: flex-start; padding: .45rem .5rem; border-radius: .4rem; cursor: pointer; }
+.option:hover { background: var(--bg); }
+.option input { margin-top: .3rem; }
+.standing { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+.standing dt { font-weight: 600; }
+.standing dd { margin: 0; }
+.review { padding-left: 1.2rem; }
 .change-preserved { background: var(--warn); color: #6b4b00; }

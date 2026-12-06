@@ -1,0 +1,57 @@
+{{define "content"}}
+{{$a := .Assess}}
+<h1>Check: {{$a.Step.Name}}</h1>
+<p class="hint">{{aspectLabel $a.Step.Aspect}} aspect, level {{levelNum $a.Step.Target}} ({{levelLabel $a.Step.Target}}). Opportunity: {{$a.Goal.Title}}. <a href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
+
+{{if not $a.Available}}
+  <section class="card" aria-labelledby="none-heading">
+    <h2 id="none-heading">No assessment is available for this check</h2>
+    <p>{{$a.Why}}</p>
+    <p>What you can do: study it and mark the learning complete if it appears as a learning step, or leave the check open. Either way it stays visible on your path as unverified.</p>
+    <p><a class="button" href="/goals/{{$a.Goal.ID}}/path">Back to your path</a></p>
+  </section>
+{{else}}
+  <section class="alert warn" aria-labelledby="limit-heading">
+    <h2 id="limit-heading">What this check can and cannot show</h2>
+    <p>{{$a.Limit}}</p>
+    <p>Three questions: all three correct supports this level, two is inconclusive, and fewer than two shows a gap. It never proves professional or production-level expertise. The questions were written and checked by people, not by AI, and the answers are scored by fixed rules.</p>
+  </section>
+
+  {{if $a.Repeat}}
+  <p class="alert danger" role="status"><strong>You have already taken this set.</strong> Taking it again is recorded in your history, but a repeat does not count as new evidence. {{if gt (len $a.Sets) 1}}A different set below can count.{{else}}No other set exists for this check yet.{{end}}</p>
+  {{end}}
+
+  <form method="post" action="/goals/{{$a.Goal.ID}}/assess" aria-labelledby="set-heading">
+    <h2 id="set-heading">{{$a.Set.Title}}</h2>
+    <input type="hidden" name="step" value="{{$a.Step.ID}}">
+    <input type="hidden" name="set" value="{{$a.Set.ID}}">
+    <input type="hidden" name="nonce" value="{{$a.Nonce}}">
+    {{range $i, $q := $a.Questions}}
+    <fieldset class="card question">
+      <legend>Question {{$i | inc}} of {{len $a.Questions}}</legend>
+      <p class="prompt">{{$q.Prompt}}</p>
+      {{range $q.Options}}
+      <label class="option"><input type="radio" name="q_{{$q.ID}}" value="{{.ID}}" {{if eq (index $a.Selected $q.ID) .ID}}checked{{end}} required> <span>{{.Text}}</span></label>
+      {{end}}
+    </fieldset>
+    {{end}}
+    <button type="submit">Submit answers</button>
+    <p class="hint">Submitting records the attempt and updates your path. Submitting twice is safe: the second submission is recognised.</p>
+  </form>
+
+  {{if gt (len $a.Sets) 1}}
+  <section aria-labelledby="sets-heading">
+    <h2 id="sets-heading">Assessments for this check</h2>
+    <p class="hint">Each set can count once. A different set is a genuine re-check.</p>
+    <ul class="plain">
+      {{range $a.Sets}}
+      <li>
+        {{if eq .Set.ID $a.Set.ID}}<strong>{{.Set.Title}}</strong> (this page){{else}}<a href="/goals/{{$a.Goal.ID}}/assess?step={{$a.Step.ID}}&amp;set={{.Set.ID}}">{{.Set.Title}}</a>{{end}}
+        <span class="tag">{{if .Taken}}taken: {{outcomeLabel .Outcome}}{{else}}not taken{{end}}</span>
+      </li>
+      {{end}}
+    </ul>
+  </section>
+  {{end}}
+{{end}}
+{{end}}

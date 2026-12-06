@@ -1,0 +1,354 @@
+{
+ "sets": [
+  {
+   "id": "sql-concept-1-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "concept",
+   "level": 1,
+   "title": "SQL fundamentals",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What is the main job of a primary key in a relational table?",
+     "options": [
+      "To make the database return the table's rows in a fixed sorted order",
+      "To hide the column's values from users who lack permission",
+      "To identify each row uniquely, so that other tables can refer to it",
+      "To store a second copy of every row in another table"
+     ],
+     "correct": "c",
+     "why": "A primary key is a unique row identifier. Other tables point at it with foreign keys. It does not promise any ordering.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "Customers and their orders are stored in two tables. Which SQL feature lets one query return each customer next to their orders?",
+     "options": [
+      "A JOIN on the column that links the two tables",
+      "An ORDER BY that names both tables",
+      "A DISTINCT applied to the customer name",
+      "A LIMIT applied to the orders table"
+     ],
+     "correct": "a",
+     "why": "A JOIN combines rows from two tables where a condition, normally a key match, holds.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is the difference between DELETE FROM orders WHERE status = 'void' and DROP TABLE orders?",
+     "options": [
+      "DELETE removes the table definition; DROP removes only the rows that match a condition",
+      "Both remove only the rows that match the condition and differ only in speed",
+      "DELETE removes every row of the table; DROP removes only the oldest rows",
+      "DELETE removes the matching rows and keeps the table; DROP removes the table itself together with all its rows"
+     ],
+     "correct": "d",
+     "why": "DELETE works on rows. DROP TABLE removes the table, its rows and its indexes.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "sql-concept-2-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "concept",
+   "level": 2,
+   "title": "SQL working knowledge",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "In a query that uses GROUP BY, what is the difference between WHERE and HAVING?",
+     "options": [
+      "WHERE filters the groups after aggregation; HAVING filters individual rows before grouping",
+      "WHERE filters individual rows before they are grouped; HAVING filters the groups after aggregation",
+      "HAVING can only be used on columns that have an index; WHERE can be used on any column",
+      "They are interchangeable: the database moves the condition to whichever clause fits"
+     ],
+     "correct": "b",
+     "why": "WHERE runs before grouping and cannot see aggregates. HAVING runs after grouping and can use them.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does SELECT * FROM t WHERE col = NULL return in standard SQL?",
+     "options": [
+      "Every row in which col has no value, since NULL means no value",
+      "No rows, because comparison with NULL is unknown, not true; IS NULL is the right test",
+      "Every row of the table, because NULL matches any value",
+      "An error, because NULL cannot appear in a comparison at all"
+     ],
+     "correct": "b",
+     "why": "A comparison with NULL yields UNKNOWN, and WHERE keeps only rows where the condition is true. Use IS NULL.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "Given customers LEFT JOIN orders ON orders.customer_id = customers.id, which rows are returned?",
+     "options": [
+      "Only customers who have at least one order placed",
+      "Only customers who have no orders at all",
+      "Every possible pairing of a customer with an order, whether they match or not",
+      "Every customer; the order columns are NULL for customers with no orders"
+     ],
+     "correct": "d",
+     "why": "A LEFT JOIN keeps all rows from the left table and fills the right side with NULL where nothing matches.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "sql-concept-2-b",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "concept",
+   "level": 2,
+   "title": "SQL working knowledge (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "Why can COUNT(email) and COUNT(*) return different numbers for the same table?",
+     "options": [
+      "COUNT(email) skips rows where email is NULL, while COUNT(*) counts every row",
+      "COUNT(email) counts only distinct values, while COUNT(*) counts all of them",
+      "COUNT(*) skips rows in which any column is NULL",
+      "COUNT(*) can only be used together with GROUP BY"
+     ],
+     "correct": "a",
+     "why": "Aggregates over a column ignore NULLs. COUNT(*) counts rows.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does adding an index on a frequently filtered column usually trade off?",
+     "options": [
+      "Faster inserts and updates, paid for with slower reads of that column",
+      "A guarantee that the column holds no duplicates, paid for with extra storage",
+      "Faster lookups and filters on that column, paid for with extra storage and slower inserts and updates",
+      "Faster reads of every column in the table with no cost on writes"
+     ],
+     "correct": "c",
+     "why": "An index is a separate structure that must be maintained on every write.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "A transaction updates two rows and then fails before COMMIT. What does atomicity guarantee?",
+     "options": [
+      "The first update is kept and only the failing one is discarded",
+      "Other sessions can already see the first update",
+      "The database retries the transaction until it succeeds",
+      "Either both updates are applied or neither is"
+     ],
+     "correct": "d",
+     "why": "Atomicity means a transaction's changes take effect as a whole or not at all.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "sql-concept-3-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "concept",
+   "level": 3,
+   "title": "SQL in depth",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "Two concurrent transactions each read a balance, add 10 in the application and write the result back, and one increase is lost. Which approach prevents this lost update?",
+     "options": [
+      "Add an index on the balance column so that reads and writes are quicker",
+      "Read the row with a lock (SELECT ... FOR UPDATE), or use one atomic UPDATE ... SET balance = balance + 10",
+      "Wrap the read and the write in a transaction; that is enough at every isolation level",
+      "Add DISTINCT to the SELECT that reads the balance, so each row is read once"
+     ],
+     "correct": "b",
+     "why": "At the common READ COMMITTED level a plain transaction still allows lost updates. Locking, atomic updates or version checks avoid them.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "An orders table repeats customer_name and customer_email on every order row. Which problem does this design most directly create?",
+     "options": [
+      "Joins between the tables become impossible",
+      "The table can no longer have a primary key",
+      "Update anomalies: changing an email means changing many rows, and copies can drift apart",
+      "Every SELECT on the table becomes slower, whatever it filters on"
+     ],
+     "correct": "c",
+     "why": "Duplicated facts must be kept in step. Normalising them into a customers table stores each fact once.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "A query filters on WHERE LOWER(email) = 'a@example.com' and email has an ordinary index. Why is that index often not used?",
+     "options": [
+      "The index holds email values, not LOWER(email); a function on the column needs an expression index",
+      "Indexes cannot be used for equality comparisons on text columns of any kind",
+      "Indexes are only ever used for numeric columns, never for text",
+      "LOWER is not deterministic, so that its result can never be indexed"
+     ],
+     "correct": "a",
+     "why": "A plain index matches the stored values. Expression indexes (where supported) index the function's result.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "sql-practice-2-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "practice",
+   "level": 2,
+   "title": "SQL scenarios: queries",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "departments(id, name) and employees(id, department_id, name). You need every department with its number of employees, including departments that have none. Which query is correct?",
+     "options": [
+      "SELECT d.name, COUNT(e.id) FROM departments d LEFT JOIN employees e ON e.department_id = d.id GROUP BY d.id, d.name",
+      "SELECT d.name, COUNT(e.id) FROM departments d INNER JOIN employees e ON e.department_id = d.id GROUP BY d.id, d.name",
+      "SELECT d.name, COUNT(*) FROM departments d LEFT JOIN employees e ON e.department_id = d.id GROUP BY d.id, d.name",
+      "SELECT d.name, COUNT(e.id) FROM employees e LEFT JOIN departments d ON e.department_id = d.id GROUP BY d.name"
+     ],
+     "correct": "a",
+     "why": "LEFT JOIN keeps empty departments, and COUNT(e.id) ignores the NULL row, giving 0. COUNT(*) would report 1 for an empty department.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "orders(id, customer_id, placed_at). You need the customers who placed more than 5 orders during 2025. Which query is correct?",
+     "options": [
+      "SELECT customer_id FROM orders WHERE COUNT(*) > 5 AND placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id",
+      "SELECT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id LIMIT 5",
+      "SELECT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id HAVING COUNT(*) > 5",
+      "SELECT DISTINCT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' ORDER BY COUNT(*) DESC"
+     ],
+     "correct": "c",
+     "why": "Filter rows by date with WHERE, group, then keep groups with HAVING. An aggregate cannot be used inside WHERE.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You must change the plan of exactly three customers in a production table with an UPDATE. What is the safest way to run it?",
+     "options": [
+      "Run it without a WHERE clause first, then correct the other rows afterwards",
+      "Run it inside a transaction after checking the WHERE clause with a SELECT, confirm the affected row count is 3, then commit",
+      "Run it in autocommit mode and rely on the database's undo history to reverse mistakes",
+      "Disable the table's constraints first so that the statement cannot fail"
+     ],
+     "correct": "b",
+     "why": "A transaction lets you inspect the result and roll back. Most databases in autocommit mode keep no automatic way to undo.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "sql-practice-2-b",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "practice",
+   "level": 2,
+   "title": "SQL scenarios: queries (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "products(id, name) and order_items(product_id, quantity). You need the products that have never been ordered. Which query is correct?",
+     "options": [
+      "SELECT p.name FROM products p INNER JOIN order_items oi ON oi.product_id = p.id WHERE oi.product_id IS NULL",
+      "SELECT p.name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id WHERE oi.product_id = NULL",
+      "SELECT DISTINCT oi.product_id FROM order_items oi",
+      "SELECT p.name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id WHERE oi.product_id IS NULL"
+     ],
+     "correct": "d",
+     "why": "A LEFT JOIN followed by an IS NULL test on the other side finds rows with no match. An INNER JOIN cannot, and = NULL is never true.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "orders(id, placed_at, total) holds a year of orders. You need the revenue for each calendar month of 2025. Which query is correct?",
+     "options": [
+      "SELECT placed_at, SUM(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY placed_at",
+      "SELECT EXTRACT(MONTH FROM placed_at) AS month, SUM(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01'",
+      "SELECT EXTRACT(MONTH FROM placed_at) AS month, SUM(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY EXTRACT(MONTH FROM placed_at)",
+      "SELECT EXTRACT(MONTH FROM placed_at) AS month, COUNT(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY EXTRACT(MONTH FROM placed_at)"
+     ],
+     "correct": "c",
+     "why": "Group by the month and sum the totals. Grouping by the raw timestamp gives one group per instant; COUNT counts orders, not revenue.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A migration loaded some users twice. You want to list the emails that occur more than once in users(id, email). Which query is correct?",
+     "options": [
+      "SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1",
+      "SELECT DISTINCT email FROM users",
+      "SELECT email FROM users WHERE COUNT(email) > 1",
+      "SELECT email FROM users ORDER BY email LIMIT 1"
+     ],
+     "correct": "a",
+     "why": "Group by the column and keep groups with more than one row. DISTINCT hides duplicates instead of finding them.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "sql-practice-3-a",
+   "version": 1,
+   "skill": "px:92",
+   "aspect": "practice",
+   "level": 3,
+   "title": "SQL scenarios: performance and design",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A feed page uses ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 100000 and is slow on a large table. Which change addresses the cause most directly?",
+     "options": [
+      "Raise the LIMIT so that fewer pages and fewer offsets are needed",
+      "Remove the ORDER BY so that the database can stop reading earlier",
+      "Add DISTINCT so that duplicate rows are not counted in the offset",
+      "Keyset pagination: filter on the last seen (created_at, id) and keep a matching index"
+     ],
+     "correct": "d",
+     "why": "OFFSET still reads and discards all skipped rows. Keyset pagination seeks straight to the next page.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "Each category needs its top 3 products by revenue from a table of per-product revenue. Which approach is correct?",
+     "options": [
+      "GROUP BY category together with LIMIT 3, which keeps three rows per group",
+      "Rank rows with ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) and keep ranks up to 3",
+      "ORDER BY revenue DESC LIMIT 3, which applies to each category separately",
+      "GROUP BY category HAVING COUNT(*) <= 3, which keeps three products per group"
+     ],
+     "correct": "b",
+     "why": "LIMIT applies to the whole result, not to each group. A window function ranks rows within each partition.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A report joins orders (50 million rows) with order_items (200 million rows). EXPLAIN shows a full scan of order_items for the join on order_id. Which first change is most likely to help?",
+     "options": [
+      "Add SELECT DISTINCT to the query",
+      "Create an index on order_items(order_id) and look at the plan again",
+      "Drop the foreign key from order_items to orders",
+      "Select fewer columns, because the width of the rows decides the join strategy"
+     ],
+     "correct": "b",
+     "why": "A join column without an index forces large scans. Measure the plan after adding it rather than assuming.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  }
+ ]
+}

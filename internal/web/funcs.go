@@ -69,7 +69,31 @@ func templateFuncs() template.FuncMap {
 			}
 			return string(k)
 		},
+		"inc":      func(i int) int { return i + 1 },
 		"estimate": formatMinutes,
+		"outcomeLabel": func(o learning.Outcome) string {
+			switch o {
+			case learning.OutcomePass:
+				return "Passed"
+			case learning.OutcomeMixed:
+				return "Inconclusive"
+			case learning.OutcomeFail:
+				return "Not passed"
+			case learning.OutcomeUnscored:
+				return "Could not be scored"
+			}
+			return string(o)
+		},
+		"minutesDelta": func(before, after int) string {
+			switch d := after - before; {
+			case d < 0:
+				return formatMinutes(-d) + " less"
+			case d > 0:
+				return formatMinutes(d) + " more"
+			default:
+				return "no change"
+			}
+		},
 		"changeLabel": func(k learning.ChangeKind) string {
 			switch k {
 			case learning.ChangeAdded:

@@ -1,0 +1,354 @@
+{
+ "sets": [
+  {
+   "id": "go-concept-1-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "concept",
+   "level": 1,
+   "title": "Go fundamentals",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What does the go build command do?",
+     "options": [
+      "It downloads and installs every package the project might need",
+      "It runs the program's tests and reports the coverage",
+      "It compiles a package and its dependencies, and for a main package it produces an executable",
+      "It starts the program in a debugger"
+     ],
+     "correct": "c",
+     "why": "go build compiles; go run compiles and runs; go test runs tests.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is a goroutine?",
+     "options": [
+      "A lightweight unit of concurrent execution, started with the go keyword",
+      "An operating system process created for each function call",
+      "A pool of reusable threads that is configured in the build file",
+      "A garbage-collection task that runs in the background"
+     ],
+     "correct": "a",
+     "why": "Goroutines are cheap and are scheduled by the Go runtime onto operating system threads.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "How does idiomatic Go code usually report that a function failed?",
+     "options": [
+      "The function throws an exception that the caller catches with try and catch",
+      "The function sets a global error number that the caller reads",
+      "The function calls panic, and the caller recovers",
+      "The function returns an error value as an extra result, and the caller checks it"
+     ],
+     "correct": "d",
+     "why": "Go uses ordinary return values for errors. Panic is for unrecoverable programming errors.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "go-concept-2-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Go working knowledge",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "What happens when a program assigns a value to a key of a nil map?",
+     "options": [
+      "The map is created automatically and the value is stored in it",
+      "The program panics at run time; the map must be made with make first",
+      "The assignment is ignored without any error or warning",
+      "The compiler rejects the program, because the map is nil"
+     ],
+     "correct": "b",
+     "why": "Reading from a nil map is fine, but writing to one panics.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "When does a send on an unbuffered channel complete?",
+     "options": [
+      "Immediately, because the value is queued in a buffer of one",
+      "When another goroutine is ready to receive the value",
+      "After the runtime's next scheduling tick",
+      "When the receiving goroutine finishes"
+     ],
+     "correct": "b",
+     "why": "An unbuffered channel synchronises the sender and the receiver.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does defer do?",
+     "options": [
+      "It starts the call in a new goroutine and carries on immediately",
+      "It runs the call only when the whole program exits normally",
+      "It runs the call when the whole program exits",
+      "It schedules a call to run when the function returns, in last-in, first-out order"
+     ],
+     "correct": "d",
+     "why": "defer is commonly used to release resources, such as closing a file.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "go-concept-2-b",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "concept",
+   "level": 2,
+   "title": "Go working knowledge (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "How does a type satisfy an interface in Go?",
+     "options": [
+      "Implicitly: it has all the methods the interface lists, and no declaration is needed",
+      "By declaring implements InterfaceName in the type's definition",
+      "By embedding the interface in the struct and registering it at start-up",
+      "By being defined in the same package as the interface"
+     ],
+     "correct": "a",
+     "why": "Interfaces are satisfied structurally, which lets the consumer define the interface it needs.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What is the main difference between a value receiver and a pointer receiver on a method?",
+     "options": [
+      "A value receiver can be called on nil; a pointer receiver cannot be called on a variable",
+      "A pointer receiver can only be used on struct types defined in another package",
+      "A pointer receiver can modify the original value and avoids copying it; a value receiver works on a copy",
+      "There is no difference in behaviour, only in style"
+     ],
+     "correct": "c",
+     "why": "A method with a value receiver receives a copy, so changes to its fields are not visible to the caller.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does errors.Is(err, target) do?",
+     "options": [
+      "It compares the text of the two error messages",
+      "It converts err into the type of target",
+      "It panics if err is not equal to target",
+      "It reports whether any error in err's wrapped chain matches target"
+     ],
+     "correct": "d",
+     "why": "Wrapping with %w keeps the chain that errors.Is and errors.As walk.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "go-concept-3-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "concept",
+   "level": 3,
+   "title": "Go in depth",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "var p *MyErr = nil; var err error = p; what is the value of err != nil?",
+     "options": [
+      "false, because the pointer inside is nil",
+      "true, because the interface holds a type (*MyErr) even though the pointer inside it is nil",
+      "It does not compile, because a nil pointer cannot be assigned to an interface",
+      "It panics at run time"
+     ],
+     "correct": "b",
+     "why": "An interface is nil only when both its type and its value are nil. Return a plain nil, not a typed nil pointer.",
+     "id": "q1",
+     "kind": "concept"
+    },
+    {
+     "prompt": "How does a goroutine leak happen?",
+     "options": [
+      "A goroutine that returns normally is never freed by the runtime and stays in memory",
+      "Goroutines leak only when they call panic",
+      "A goroutine blocks forever, for example on a channel that no other goroutine will complete",
+      "The garbage collector cannot free any goroutine"
+     ],
+     "correct": "c",
+     "why": "A blocked goroutine keeps its stack and anything it references. Give goroutines a way to stop, for example with a context.",
+     "id": "q2",
+     "kind": "concept"
+    },
+    {
+     "prompt": "What does cancelling a context.Context do?",
+     "options": [
+      "It closes the Done channel, a signal that cooperating code must check; it does not stop goroutines by force",
+      "It forcibly terminates every goroutine that was started with that context",
+      "It only matters for timeouts, and has no effect on manual cancellation",
+      "It is required before a goroutine can be started, to register it with the runtime"
+     ],
+     "correct": "a",
+     "why": "Cancellation is cooperative: code has to select on Done or pass the context to calls that honour it.",
+     "id": "q3",
+     "kind": "concept"
+    }
+   ]
+  },
+  {
+   "id": "go-practice-2-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Go scenarios: everyday tasks",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A function starts five goroutines and must wait for all of them to finish before it returns. What should it use?",
+     "options": [
+      "A sync.WaitGroup, with Add, Done in each goroutine, and Wait",
+      "time.Sleep for a duration that is long enough in practice",
+      "A package-level bool that each goroutine sets to true when it is done",
+      "A defer in the function that starts the goroutines"
+     ],
+     "correct": "a",
+     "why": "A WaitGroup counts the running goroutines, and a sleep can only guess.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A function reads a config file and fails. Which return keeps the cause and adds context?",
+     "options": [
+      "return fmt.Errorf(\"read config: %v\", err)",
+      "return errors.New(\"read config failed\")",
+      "return fmt.Errorf(\"read config: %w\", err)",
+      "panic(err)"
+     ],
+     "correct": "c",
+     "why": "%w wraps the original error so callers can still test it with errors.Is or errors.As.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "Several goroutines increment a shared counter and the final total is sometimes too low. What is the fix?",
+     "options": [
+      "Declare the counter as a package-level variable",
+      "Protect the counter with a sync.Mutex, or use an atomic operation",
+      "Raise GOMAXPROCS so that goroutines do not collide",
+      "Add a defer to each increment"
+     ],
+     "correct": "b",
+     "why": "Unsynchronised access from several goroutines is a data race. go test -race detects it.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "go-practice-2-b",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "practice",
+   "level": 2,
+   "title": "Go scenarios: everyday tasks (second set)",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A struct field UserName is not filled when decoding JSON that contains \"user_name\". What is the fix?",
+     "options": [
+      "Rename the field to user_name so that it is exported",
+      "Pass the struct to json.Unmarshal by value instead of by pointer",
+      "Convert the JSON text to lower case before decoding",
+      "Add a struct tag to the field: `json:\"user_name\"`"
+     ],
+     "correct": "d",
+     "why": "encoding/json maps names using the field name or its tag, and decoding needs a pointer.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "An HTTP handler calls a slow database and should stop the work if the client disconnects. What should it do?",
+     "options": [
+      "Start the call in a goroutine and ignore its result",
+      "Store a global flag that is set when a connection closes",
+      "Pass r.Context() to the database call so that cancellation reaches it",
+      "Wrap the call in recover()"
+     ],
+     "correct": "c",
+     "why": "The request's context is cancelled when the client goes away. Calls that accept a context stop early.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "You need to test a function against many input and expected-output pairs. What is the idiomatic Go approach?",
+     "options": [
+      "A table-driven test: a slice of cases run with t.Run subtests",
+      "One copied test function per case",
+      "A main function that prints the results for a person to compare",
+      "A test that panics on the first unexpected result"
+     ],
+     "correct": "a",
+     "why": "Table-driven tests keep cases compact, and subtests name each failure.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  },
+  {
+   "id": "go-practice-3-a",
+   "version": 1,
+   "skill": "px:52",
+   "aspect": "practice",
+   "level": 3,
+   "title": "Go scenarios: concurrency and reliability",
+   "format": "keyed",
+   "questions": [
+    {
+     "prompt": "A pipeline has a producer sending jobs on a channel and workers that use for range jobs. At the end of the run the program hangs. What is the likely cause and fix?",
+     "options": [
+      "The workers must close the channel after they finish processing jobs",
+      "The channel must be buffered with a capacity equal to the number of jobs",
+      "The workers need a select statement with a default case",
+      "The producer never closes the channel, so range never ends; the sender should close it"
+     ],
+     "correct": "d",
+     "why": "A range over a channel ends only when the channel is closed. The sender closes, never the receiver.",
+     "id": "q1",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A service calls other services with http.Get on the default client. In a network incident requests hang for minutes and goroutines pile up. What is the right change?",
+     "options": [
+      "Retry each request without limit until the remote service finally answers",
+      "Use an http.Client with a timeout and a context deadline per request; close response bodies",
+      "Increase the number of goroutines so that more requests can wait",
+      "Turn off keep-alive connections, so that connections are never reused, and change nothing else"
+     ],
+     "correct": "b",
+     "why": "The default client has no timeout. Bounding each call keeps waiting goroutines from accumulating.",
+     "id": "q2",
+     "kind": "scenario"
+    },
+    {
+     "prompt": "A profile shows a hot loop that appends to a slice whose final length is known up front, and it allocates heavily. What helps most?",
+     "options": [
+      "Use a map instead of a slice, which grows without copying",
+      "Create the slice with make([]T, 0, n) so that append does not reallocate",
+      "Start a goroutine for each element, to fill the slice in parallel",
+      "Store the elements as interface{} values, so the slice type never changes"
+     ],
+     "correct": "b",
+     "why": "Preallocating capacity avoids the repeated growth and copying of the backing array.",
+     "id": "q3",
+     "kind": "scenario"
+    }
+   ]
+  }
+ ]
+}

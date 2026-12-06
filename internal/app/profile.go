@@ -170,6 +170,13 @@ type ProfileView struct {
 	Skills  []SkillRow
 	History []HistoryRow // newest first, including retracted records
 	Goals   []learning.Goal
+	Taken   []AttemptRow // assessments, newest first
+}
+
+// AttemptRow is one assessment in a profile's history.
+type AttemptRow struct {
+	learning.Attempt
+	Title string // the probe set's title, when it is still in the bank
 }
 
 // Profile returns a profile with its skills, evidence log and goals.
@@ -187,6 +194,17 @@ func (s *Service) Profile(ctx context.Context, id int64) (ProfileView, error) {
 		return ProfileView{}, err
 	}
 	view := ProfileView{Profile: p, Goals: goals, Skills: skillRows(learning.Fold(log), log)}
+	attempts, err := s.store.Attempts(ctx, id)
+	if err != nil {
+		return ProfileView{}, err
+	}
+	for _, a := range attempts {
+		row := AttemptRow{Attempt: a, Title: a.ProbeSet}
+		if set, ok := s.bank.Set(a.ProbeSet); ok {
+			row.Title = set.Title
+		}
+		view.Taken = append(view.Taken, row)
+	}
 
 	retracted := learning.RetractedIDs(log)
 	for _, e := range slices.Backward(log) {

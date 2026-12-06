@@ -71,6 +71,14 @@ func Diff(before *Snapshot, now Plan, analysis Analysis, done []Evidence) []Chan
 				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
 				Code: "CHANGED", Text: changedText(prev, s), OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
 			})
+		case prev.Reason.Code != s.Reason.Code:
+			// Same step, same size, but the evidence behind it moved, for example a
+			// check that is now inconclusive. A saved version always says why.
+			changes = append(changes, Change{
+				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
+				Code: "REASON_CHANGED", Text: fmt.Sprintf("%s (%s) stays on the path, for a new reason. %s", s.Name, s.Aspect, s.Reason.Text),
+				OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
+			})
 		}
 	}
 	for _, s := range before.Plan.Steps {
