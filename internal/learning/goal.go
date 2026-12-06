@@ -45,6 +45,7 @@ type Goal struct {
 	Source    Source
 	Note      string // what happened during the last extraction
 	CreatedAt time.Time
+	Deadline  string // optional preparation deadline, YYYY-MM-DD; empty for none
 
 	// Revision counts changes to the requirements. The developer confirms one
 	// revision at a time; any later change makes the confirmation out of date.

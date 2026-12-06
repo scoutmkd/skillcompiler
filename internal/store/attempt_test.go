@@ -203,3 +203,61 @@ func TestMigrationFromSchema3KeepsEverything(t *testing.T) {
 		t.Errorf("the migrated database cannot store an attempt: %v", err)
 	}
 }
+
+func TestMigrationFromSchema4KeepsEverythingAndAddsDeadlines(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "old4.db")
+	old, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		migrations[0], migrations[1], migrations[2], migrations[3], `PRAGMA user_version = 4`,
+		`INSERT INTO profiles (id, name, created_at, updated_at) VALUES (1, 'Ada', '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z')`,
+		`INSERT INTO goals (id, kind, title, source_text, source, note, created_at, profile_id) VALUES (3, 'job', 'Role', 'SQL', 'none', '', '2026-12-01T10:00:00Z', 1)`,
+		`INSERT INTO evidence (profile_id, skill_id, skill_name, aspect, kind, level, ref, created_at) VALUES (1, 'px:92', 'SQL', 'practice', 'self_report', 2, '', '2026-12-01T10:00:00Z')`,
+		`INSERT INTO plans (goal_id, seq, trigger, plan_hash, body, created_at) VALUES (3, 1, 'first path', 'h', '{"plan":{"steps":[]},"changes":[]}', '2026-12-01T10:00:00Z')`,
+	} {
+		if _, err := old.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%.60s: %v", stmt, err)
+		}
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s := open(t, path)
+	g, err := s.Goal(ctx, 3)
+	if err != nil || g.Title != "Role" || g.Deadline != "" {
+		t.Fatalf("goal = %+v, %v", g, err)
+	}
+	if log, _ := s.Evidence(ctx, 1); len(log) != 1 {
+		t.Errorf("evidence = %+v", log)
+	}
+	if snap, ok, _ := s.LatestPlan(ctx, 3); !ok || snap.Seq != 1 {
+		t.Errorf("plan = %+v", snap)
+	}
+
+	if err := s.SetDeadline(ctx, 3, "2027-01-15"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := s.Goal(ctx, 3); g.Deadline != "2027-01-15" || g.Title != "Role" {
+		t.Errorf("goal = %+v", g)
+	}
+	if err := s.SetDeadline(ctx, 3, ""); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := s.Goal(ctx, 3); g.Deadline != "" {
+		t.Errorf("deadline not cleared: %+v", g)
+	}
+	if err := s.SetDeadline(ctx, 3, "soon"); err == nil {
+		t.Error("the database accepted a deadline that is not a date")
+	}
+	if err := s.SetDeadline(ctx, 99, "2027-01-15"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown goal: %v", err)
+	}
+	// A deadline is not part of the path: no snapshot was written.
+	if plans, _ := s.Plans(ctx, 3); len(plans) != 1 {
+		t.Errorf("plans = %d", len(plans))
+	}
+}

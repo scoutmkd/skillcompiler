@@ -1,13 +1,13 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M5 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M6 built). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
 confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
 assessments with automatic recompilation) and M5 (AI-assisted written
-assessments against fixed rubrics) are built. M6 (deadline mode) is next and has
-not been started. Nobody has used any page in a browser yet. The owner ran the
+assessments against fixed rubrics) and M6 (deadline-aware preparation with the
+Deadline Unblocker) are built. M6.5 (client simulator) is next. Nobody has used any page in a browser yet. The owner ran the
 live written evaluation of the original 15 fixtures (see M5); the Go code-review
 question has not had a live run.
 
@@ -217,6 +217,28 @@ Fixtures: three extra cases (correct, incorrect, partial) with scripted
 readings checked offline; the live test skips them unless
 `SKILLCOMPILER_LIVE_EXTRA=1`, so the default stays at 15 calls (18 with them).
 
+## M6 acceptance (deadline mode)
+Automated, run on Windows (`go test -count=1 ./...`, vet, gofmt, golangci-lint;
+the race detector runs only in CI):
+- Capacity arithmetic, partial weeks, rounding down, zero weekly time, invalid,
+  expired, same-day and far dates; deadline set, changed and cleared; a
+  schema-4 database migrates to 5 without losing data.
+- Range ordering (lower <= baseline <= upper), a custom policy, policy parsing.
+- Closures: shared prerequisites counted once, a prerequisite of a mandatory
+  step stays mandatory, desirable work is deferred before mandatory work,
+  unresolved alternatives and checks without an assessment are reported rather
+  than hidden, and an incomplete plan is never labelled as fitting.
+- Unblocker: weekly time and later deadline recomputed and checked back against
+  the capacity function; requirement what-ifs recomputed by the real planner,
+  alternative groups handled as one unit, nothing saved changes (goal,
+  requirements, evidence, saved paths compared before and after).
+- Assessment to deadline: a passed assessment recompiles the path and the
+  mandatory estimate falls.
+- HTTP: set, clear, refuse bad dates (422, escaped), expired and same-day,
+  unresolved alternatives, unblocker visible and non-destructive, no model needed.
+Not done: a browser check of the new page, and CI for this commit (to be
+recorded when seen).
+
 ## Independent review of M2 and M3 (read-only reviewer agent, 6 Dec)
 
 The reviewer read the code and tests; it ran nothing. Its 23 findings and what
@@ -244,6 +266,7 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
 - Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
+- Owner: read the deadline page in a browser, especially the Unblocker wording.
 - Owner: a live run of the Go code-review question (`SKILLCOMPILER_LIVE_EXTRA=1`), when convenient.
 - Owner: confirm or change the rubric rule (D18).
 - Owner or a developer: review the 120 questions for accuracy and ambiguity.
@@ -273,6 +296,13 @@ Not verified by the reviewer: tests, lint, CI, the llm package, several template
   it is not tracked.
 - Profile edits do not recompile the path by themselves; a banner asks for it.
 - Transfer and prerequisite edges are the agent's judgement, few and unsourced (technical review pending). Transfers are capped at level 1 and never complete a target.
+- Deadline numbers inherit the rough minutes-per-level table. The 75% and 150%
+  range is a stated convention, not a measured error band, and a failed check
+  adds learning the range does not include.
+- Deadline mode uses the saved path; if it is stale the page asks for a
+  recalculation instead of showing numbers. Planning weeks are counted at the
+  weekly time and are not calendar dates. The date is the server's local date.
+- The Unblocker tries one requirement at a time; combinations are not tried.
 - No login. Loopback only; other Host headers are refused.
 - Refusal detection is defensive: Groq's documentation shows no refusal field.
 - The race detector runs only in CI (no C compiler locally).

@@ -8,6 +8,7 @@ import (
 
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 	"github.com/scoutmkd/skillcompiler/internal/store"
+	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
 )
 
 // StepView is a step of the current path with its place in it.
@@ -81,6 +82,23 @@ func (s *Service) inputs(ctx context.Context, goalID int64) (pathInputs, error) 
 	return pathInputs{goal: g, profile: p, log: log}, nil
 }
 
+// requirements loads a goal's requirements and the developer's route choices.
+func (s *Service) requirements(ctx context.Context, goalID int64) ([]learning.Requirement, map[int]taxonomy.ID, error) {
+	reqs, err := s.store.Requirements(ctx, goalID)
+	if err != nil {
+		return nil, nil, err
+	}
+	choices, err := s.store.AltChoices(ctx, goalID)
+	if err != nil {
+		return nil, nil, err
+	}
+	domain := make([]learning.Requirement, len(reqs))
+	for i, r := range reqs {
+		domain[i] = r.Requirement
+	}
+	return domain, choices, nil
+}
+
 // compile builds the path for the goal from the evidence log plus any records
 // about to be added. Records not yet stored get provisional IDs that sort last.
 func (s *Service) compile(ctx context.Context, in pathInputs, extra ...learning.Evidence) (learning.Plan, learning.Analysis, error) {
@@ -95,20 +113,11 @@ func (s *Service) compile(ctx context.Context, in pathInputs, extra ...learning.
 	}
 	comp := learning.Fold(log)
 
-	reqs, err := s.store.Requirements(ctx, in.goal.ID)
+	domain, choices, err := s.requirements(ctx, in.goal.ID)
 	if err != nil {
 		return learning.Plan{}, learning.Analysis{}, err
 	}
-	choices, err := s.store.AltChoices(ctx, in.goal.ID)
-	if err != nil {
-		return learning.Plan{}, learning.Analysis{}, err
-	}
-	domain := make([]learning.Requirement, len(reqs))
-	for i, r := range reqs {
-		domain[i] = r.Requirement
-	}
-	an := learning.Analyse(domain, comp, s.tax, choices)
-	plan, err := learning.BuildPlan(an, comp, s.tax)
+	plan, an, err := learning.PlanFor(domain, comp, s.tax, choices)
 	if err != nil {
 		return learning.Plan{}, learning.Analysis{}, &CompileError{Err: err}
 	}

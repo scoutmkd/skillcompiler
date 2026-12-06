@@ -181,9 +181,45 @@ or undoing a step recompiles in the same transaction; other changes show a stale
 banner and a preview until the developer recalculates. The diff lists added,
 removed and changed steps with a reason code, and completed work as kept.
 
-Deadline mode (later): capacity = weekly minutes x days left / 7; add whole
-prerequisite closures, must-haves first, never shrinking estimates; report the
-shortfall. Steps already carry minutes and a priority for this.
+## Deadline mode
+A goal may carry a preparation deadline (a civil date; set, changed or cleared;
+stored in the goal, so evidence and saved paths are untouched). The pure code in
+`internal/learning` takes today as an argument and never reads the clock.
+
+- **Capacity.** Whole calendar days from today up to, not including, the deadline,
+  times one seventh of the weekly minutes, rounded down. A missing, expired
+  (past) or same-day deadline is a named state; the last two leave no time.
+  Zero weekly time gives zero capacity. Dates over ten years away are refused.
+- **Work.** From the saved path (only if it is current: no numbers are shown for
+  a stale, missing or unconfirmed path). Mandatory learning, required checks,
+  desirable learning and checks, the total, capacity and the margin (shortfall
+  or spare) are separate rows. A prerequisite shared by steps is counted once
+  because the path already holds one step for it; a prerequisite of a mandatory
+  step is mandatory (the planner's closure).
+- **Range.** One policy: lower and upper scale each learning estimate by 75% and
+  150% of the baseline (`SKILLCOMPILER_ESTIMATE_RANGE`). Checks are not scaled.
+  It is illustrative, not statistical, and does not cover a failed check that
+  adds learning. Evidence is never changed by time.
+- **Labels.** Only four, plus "No deadline set": fits the estimated learning
+  budget (upper estimate fits and nothing is left unresolved); may fit
+  (baseline fits, upper does not, or a check has no assessment); exceeds the
+  available capacity; cannot estimate until unresolved requirements are
+  addressed (an alternative group is undecided). Never "ready", never a
+  percentage, never a date promise.
+- **Schedule.** Mandatory steps first, then desirable ones, each in the
+  planner's order (prerequisites before dependents). Running totals use the
+  baseline; the first step that does not fit closes the schedule, so nothing is
+  shown as reached while a prerequisite is not. Outstanding mandatory work is
+  listed with a reason; the path itself is never shortened.
+- **Deadline Unblocker.** Shown only when the upper estimate does not fit. No
+  model. (A) weekly time needed, rounded up to 30 minutes, for the baseline and
+  the upper estimate; (B) the deadline needed at the current weekly time;
+  (C) for each mandatory requirement, or whole alternative group, the planner
+  is run again with that one requirement made desirable and the real effort is
+  compared. Single changes only, never combined; the page says plainly when none
+  closes the shortfall. Results are labelled simulated, framed as scenarios for
+  the people who own the requirements, and change nothing: a real change goes
+  through requirement review and confirmation.
 
 ## LLM
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict

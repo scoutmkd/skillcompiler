@@ -50,7 +50,8 @@ type Service struct {
 	tax     *taxonomy.Taxonomy
 	live    Extractor // nil when no model is configured
 	bank    *assess.Bank
-	eval    Evaluator // nil when written assessments are unavailable
+	eval    Evaluator       // nil when written assessments are unavailable
+	policy  learning.Policy // the estimate range used by deadline planning
 	timeout time.Duration
 	log     *slog.Logger
 	mu      sync.Mutex // serialises path changes: read, compile and write as one step
@@ -62,7 +63,7 @@ type Service struct {
 // New builds a Service. live must be a nil interface, not a nil pointer, when
 // no model is configured. timeout bounds one whole model call, retry included.
 func New(st *store.Store, tax *taxonomy.Taxonomy, live Extractor, timeout time.Duration, log *slog.Logger) *Service {
-	svc := &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log, inflight: map[string]bool{}}
+	svc := &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log, inflight: map[string]bool{}, policy: learning.DefaultPolicy}
 	svc.eval, _ = live.(Evaluator) // stays nil when there is no model or it cannot evaluate
 	return svc
 }

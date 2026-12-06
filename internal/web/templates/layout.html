@@ -30,6 +30,7 @@
         <li><a href="/goals/{{.Flow.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}>Requirements</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}>Skill gaps</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}/path" {{if eq .Nav "path"}}aria-current="step"{{end}}>Learning path</a></li>
+        <li><a href="/goals/{{.Flow.GoalID}}/deadline" {{if eq .Nav "deadline"}}aria-current="step"{{end}}>Deadline</a></li>
       </ol>
     </nav>
     {{end}}

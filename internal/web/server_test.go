@@ -25,6 +25,10 @@ const jobText = `Fictional role. You need strong SQL.
 Python experience is not required.
 We build services in Java or Go.`
 
+// testToday is the date every test server believes it is, so deadline results
+// do not depend on the day the tests run.
+var testToday = time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC)
+
 // start runs the real server on the database at dbPath. The returned function
 // stops it, so a test can restart on the same data.
 func start(t *testing.T, dbPath string, fault llm.Fault) (base string, stop func()) {
@@ -53,6 +57,7 @@ func startWith(t *testing.T, dbPath string, live app.Extractor, fault llm.Fault)
 	if err != nil {
 		t.Fatal(err)
 	}
+	srv.now = func() time.Time { return testToday }
 	handler, err := srv.Handler()
 	if err != nil {
 		t.Fatal(err)

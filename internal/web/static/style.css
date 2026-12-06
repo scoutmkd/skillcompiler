@@ -138,3 +138,6 @@ pre.answer, pre.code { white-space: pre-wrap; overflow-wrap: anywhere; font: inh
 table.criteria { width: 100%; border-collapse: collapse; }
 table.criteria th, table.criteria td { text-align: left; vertical-align: top; padding: .5rem; border-top: 1px solid var(--line); font-weight: normal; }
 pre.code { overflow-x: auto; white-space: pre; font: .9rem/1.45 ui-monospace, monospace; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+form.inline input[type=date] { max-width: 14rem; }
+table.criteria caption { text-align: left; padding-bottom: .5rem; }

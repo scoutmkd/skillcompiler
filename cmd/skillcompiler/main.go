@@ -17,6 +17,7 @@ import (
 
 	"github.com/scoutmkd/skillcompiler"
 	"github.com/scoutmkd/skillcompiler/internal/app"
+	"github.com/scoutmkd/skillcompiler/internal/learning"
 	"github.com/scoutmkd/skillcompiler/internal/llm"
 	"github.com/scoutmkd/skillcompiler/internal/store"
 	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
@@ -89,7 +90,17 @@ func run(log *slog.Logger) error {
 		mode.Live, mode.Model = true, client.Model()
 	}
 
-	ui, err := web.New(app.New(st, tax, live, modelTimeout, log), mode, allowedHosts(addr), log)
+	svc := app.New(st, tax, live, modelTimeout, log)
+	if v := os.Getenv("SKILLCOMPILER_ESTIMATE_RANGE"); v != "" {
+		p, err := learning.ParsePolicy(v)
+		if err != nil {
+			return fmt.Errorf("SKILLCOMPILER_ESTIMATE_RANGE: %w", err)
+		}
+		if err := svc.SetEstimatePolicy(p); err != nil {
+			return fmt.Errorf("SKILLCOMPILER_ESTIMATE_RANGE: %w", err)
+		}
+	}
+	ui, err := web.New(svc, mode, allowedHosts(addr), log)
 	if err != nil {
 		return err
 	}

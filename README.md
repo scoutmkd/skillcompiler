@@ -71,6 +71,7 @@ All are environment variables. The app does not read `.env` files;
 | `SKILLCOMPILER_LLM_FAULT` | none | `timeout`, `ratelimit`, `server`, `invalid` or `refusal` |
 | `SKILLCOMPILER_ADDR` | `127.0.0.1:8080` | There is no login: keep it on loopback |
 | `SKILLCOMPILER_ALLOWED_HOSTS` | none | Extra host names accepted in the address bar, comma separated. Other names get 403 (DNS rebinding) |
+| `SKILLCOMPILER_ESTIMATE_RANGE` | `75,150` | Lower and upper planning estimate as percentages of each learning estimate (lower 1 to 100, upper 100 to 300). An illustrative range, not a statistical one |
 | `SKILLCOMPILER_DB` | `skillcompiler.db` | Database file |
 
 To see failure handling without a key, set `SKILLCOMPILER_LLM_FAULT=server` and

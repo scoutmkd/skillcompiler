@@ -71,6 +71,8 @@ func templateFuncs() template.FuncMap {
 		},
 		"inc":      func(i int) int { return i + 1 },
 		"add":      func(a, b int) int { return a + b },
+		"mins":     exactMinutes,
+		"margin":   margin,
 		"estimate": formatMinutes,
 		"outcomeLabel": func(o learning.Outcome) string {
 			switch o {
@@ -123,6 +125,32 @@ func templateFuncs() template.FuncMap {
 
 // formatMinutes writes an estimate such as "about 2 h 30 min". The word
 // "about" is deliberate: these are planning estimates, not measurements.
+// exactMinutes writes minutes without "about": for estimates that are summed
+// and compared, where rounding in the text would make the columns disagree.
+func exactMinutes(m int) string {
+	m = max(m, 0)
+	switch {
+	case m < 60:
+		return fmt.Sprintf("%d min", m)
+	case m%60 == 0:
+		return fmt.Sprintf("%d h", m/60)
+	default:
+		return fmt.Sprintf("%d h %d min", m/60, m%60)
+	}
+}
+
+// margin writes spare time or a shortfall in words, never as a bare sign.
+func margin(m int) string {
+	switch {
+	case m < 0:
+		return exactMinutes(-m) + " short"
+	case m == 0:
+		return "exactly enough"
+	default:
+		return exactMinutes(m) + " spare"
+	}
+}
+
 func formatMinutes(m int) string {
 	switch {
 	case m <= 0:

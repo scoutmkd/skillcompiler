@@ -42,6 +42,7 @@
     </p>
     {{if .Path.Unchecked}}<p class="hint">{{.Path.Unchecked}} check(s) are listed first. A check is a short multiple-choice assessment: passing it supports the level you need and removes the check, failing it adds learning.</p>{{end}}
     {{if not .Path.Steps}}<p>Nothing is left to learn for the confirmed requirements.</p>{{end}}
+    <p><a href="/goals/{{$goal.ID}}/deadline">Plan against a deadline{{if $goal.Deadline}} (set: {{$goal.Deadline}}){{end}}</a></p>
   </section>
 
   {{range $snap.Plan.Pending}}

@@ -170,6 +170,11 @@ var migrations = []string{
 				AND skill_id = NEW.skill_id AND aspect = NEW.aspect AND level = NEW.level
 				AND ref = NEW.probe_id AND kind = NEW.outcome)
 		BEGIN SELECT RAISE(ABORT, 'an attempt must match the evidence it produced'); END;`,
+
+	// Schema 5: an optional preparation deadline for a goal, a calendar date. It
+	// only adds a column, so every earlier row is kept and starts with no deadline.
+	`ALTER TABLE goals ADD COLUMN deadline TEXT NOT NULL DEFAULT ''
+		CHECK (deadline = '' OR deadline GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');`,
 }
 
 // Store is safe for concurrent use.
@@ -246,7 +251,7 @@ func (s *Store) CreateGoal(ctx context.Context, g learning.Goal) (int64, error) 
 	return res.LastInsertId()
 }
 
-const goalColumns = `id, profile_id, kind, title, source_text, source, note, created_at, rev, confirmed_rev`
+const goalColumns = `id, profile_id, kind, title, source_text, source, note, created_at, rev, confirmed_rev, deadline`
 
 // scanner is satisfied by both *sql.Row and *sql.Rows.
 type scanner interface{ Scan(...any) error }
@@ -256,7 +261,7 @@ func scanGoal(row scanner) (learning.Goal, error) {
 	var created string
 	var confirmed sql.NullInt64
 	if err := row.Scan(&g.ID, &g.ProfileID, &g.Kind, &g.Title, &g.Text, &g.Source, &g.Note, &created,
-		&g.Revision, &confirmed); err != nil {
+		&g.Revision, &confirmed, &g.Deadline); err != nil {
 		return learning.Goal{}, err
 	}
 	g.Confirmed, g.ConfirmedRev = confirmed.Valid, int(confirmed.Int64)
@@ -266,6 +271,19 @@ func scanGoal(row scanner) (learning.Goal, error) {
 	}
 	g.CreatedAt = at
 	return g, nil
+}
+
+// SetDeadline sets a goal's preparation deadline (YYYY-MM-DD), or clears it with
+// an empty string. It changes nothing else: a deadline is not part of the path.
+func (s *Store) SetDeadline(ctx context.Context, id int64, date string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE goals SET deadline = ? WHERE id = ?`, date, id)
+	if err != nil {
+		return fmt.Errorf("set deadline: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return fmt.Errorf("goal %d: %w", id, ErrNotFound)
+	}
+	return nil
 }
 
 // Goal returns one goal.

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/scoutmkd/skillcompiler/internal/app"
 	"github.com/scoutmkd/skillcompiler/internal/learning"
@@ -41,7 +42,8 @@ type Server struct {
 	mode    Mode
 	log     *slog.Logger
 	pages   map[string]*template.Template
-	allowed map[string]bool // host names this server answers to
+	allowed map[string]bool  // host names this server answers to
+	now     func() time.Time // today's date for deadline planning; replaced in tests
 }
 
 // loopbackHosts are always accepted: the application is meant for the local machine.
@@ -58,11 +60,11 @@ var importanceLabels = map[learning.Importance]string{
 // extraHosts lists host names, besides the loopback ones, that may be used in
 // the address bar; requests with any other Host header are refused.
 func New(svc *app.Service, mode Mode, extraHosts []string, log *slog.Logger) (*Server, error) {
-	s := &Server{svc: svc, mode: mode, log: log, pages: map[string]*template.Template{}, allowed: map[string]bool{}}
+	s := &Server{svc: svc, mode: mode, log: log, pages: map[string]*template.Template{}, allowed: map[string]bool{}, now: time.Now}
 	for _, h := range slices.Concat(loopbackHosts, extraHosts) {
 		s.allowed[strings.ToLower(strings.Trim(h, "[]"))] = true
 	}
-	for _, name := range []string{"home", "goal", "gaps", "path", "assess", "result", "profile", "profile_form", "error"} {
+	for _, name := range []string{"home", "goal", "gaps", "path", "assess", "result", "deadline", "simulator", "profile", "profile_form", "error"} {
 		t, err := template.New("layout.html").Funcs(templateFuncs()).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
@@ -98,6 +100,8 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /goals/{id}/path", s.recalculate)
 	mux.HandleFunc("POST /goals/{id}/path/complete", s.completeStep)
 	mux.HandleFunc("POST /goals/{id}/path/undo", s.undoCompletion)
+	mux.HandleFunc("GET /goals/{id}/deadline", s.showDeadline)
+	mux.HandleFunc("POST /goals/{id}/deadline", s.setDeadline)
 	mux.HandleFunc("GET /goals/{id}/assess", s.showAssessment)
 	mux.HandleFunc("POST /goals/{id}/assess", s.submitAssessment)
 	mux.HandleFunc("GET /goals/{id}/assessments/{attempt}", s.showResult)
@@ -161,6 +165,9 @@ type page struct {
 	Skills []taxonomy.Skill
 	Gaps   app.GapView
 	Path   app.PathView
+
+	// Deadline page.
+	Deadline app.DeadlineView
 
 	// Assessment pages.
 	Assess app.AssessmentView
@@ -730,4 +737,51 @@ func (s *Server) showResult(w http.ResponseWriter, r *http.Request) {
 		Title: "Assessment result: " + view.Attempt.Name, Nav: "assess", Result: view,
 		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
 	})
+}
+
+func (s *Server) showDeadline(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	view, err := s.svc.Deadline(r.Context(), id, s.now())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.renderDeadline(w, http.StatusOK, view, "")
+}
+
+func (s *Server) renderDeadline(w http.ResponseWriter, status int, view app.DeadlineView, message string) {
+	s.render(w, status, "deadline", page{
+		Title: "Deadline planning: " + view.Goal.Title, Nav: "deadline", Deadline: view, Error: message,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
+}
+
+// setDeadline stores or clears the date (an empty field clears it).
+func (s *Server) setDeadline(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var inputErr *app.InputError
+	switch err = s.svc.SetDeadline(r.Context(), id, strings.TrimSpace(r.PostForm.Get("deadline")), s.now()); {
+	case errors.As(err, &inputErr):
+		view, again := s.svc.Deadline(r.Context(), id, s.now())
+		if again != nil {
+			s.fail(w, again)
+			return
+		}
+		s.renderDeadline(w, http.StatusUnprocessableEntity, view, inputErr.Message)
+	case err != nil:
+		s.fail(w, err)
+	default:
+		http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/deadline", http.StatusSeeOther)
+	}
 }

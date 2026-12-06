@@ -128,7 +128,19 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the advisor found the Go written question too abstract. Options: a new competency or format; a code-execution exercise; one more written set whose prompt carries a short snippet that is shown, never run.
 - **Choice and why:** the last: `go-written-practice-2-a`, an HTTP handler that logs a lookup error but keeps going (200 with `null`), under the existing skill, aspect and level (Go, practice, 2), four criteria (three required), the model sees the snippet as context. Existing IDs and attempts are untouched. Trade-off: one snippet is a narrow sample, and the page says so.
 - **Agent's role:** drafted the snippet, rubric and three fixtures; the content has had no domain-expert validation. The advisor proposed the exercise; the owner authorised it.
-- **Commits:** see the M5 follow-up commit · **Looking back:** not reviewed yet.
+- **Commits:** 3b3cd98 · **Looking back:** not reviewed yet.
+
+### D24. Deadline planning: pure projection over the saved path, one range policy (day 4 · M6)
+- **Context and options:** the path already has minutes per step. Options: store a duration per goal; compute a date forecast; project the saved path against calendar capacity with a labelled range. Range options: a statistical model; per-skill ranges; one convention.
+- **Choice and why:** capacity = whole days x weekly/7, rounded down, from a caller-supplied today (no clock in the domain); the deadline is a nullable goal column (schema 5, additive, tested from a schema-4 file); the range is 75% / 150% of learning estimates (checks unscaled), configurable, called illustrative; four cautious labels, no readiness wording; numbers only for a current saved path. Trade-off: honest but coarse, and the range does not cover failed checks.
+- **Agent's role:** designed and wrote the code and tests; the owner's brief set the labels and constraints.
+- **Commits:** see the M6 commit · **Looking back:** not reviewed yet.
+
+### D25. Deadline Unblocker by recomputation, never combined (day 4 · M6)
+- **Context and options:** when the work does not fit. Options: an LLM suggests fixes; subtract a requirement's minutes; rerun the planner with one requirement made desirable, plus arithmetic for time and dates.
+- **Choice and why:** the last, deterministic. Subtraction would miss shared prerequisites and alternative groups, so each hypothetical rebuilds the plan (a group moves as one unit). Single changes only; stated plainly when none helps; shown as simulated scenarios for requirement owners, with real changes only through confirmation. Weekly time is rounded up to 30 minutes. Trade-off: no combinations.
+- **Agent's role:** implemented; the owner's brief defined the three alternatives and the framing.
+- **Commits:** see the M6 commit · **Looking back:** not reviewed yet.
 
 ## Anything else
 
