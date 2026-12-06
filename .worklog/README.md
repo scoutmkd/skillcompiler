@@ -177,7 +177,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the owner and advisor accepted M7A and M7B technically but withheld visual and usability acceptance: the screenshots read as an internal admin portal (long scrolling, repeated disclaimers, forms dominating, a repetitive simulator, hard mobile use). Options: restyle the same layout again; redesign each screen around its decision with presentation-only view helpers; a frontend framework (excluded).
 - **Choice and why:** the second: a dark sidebar workspace with real stage status; compact requirement rows with editing on demand; the path with the latest diff on top and the next learning activity and the next check apart; a deadline decision panel with an SVG range bar; a simulator dashboard with one shared-scale chart. Helpers only scale engine values; no route, schema, scoring or engine change. Trade-off: more template logic, judged from headless-Chrome screenshots, not by users.
 - **Agent's role:** designed, implemented and iterated on rendered screenshots; the owner's brief set goals and limits. Owner visual acceptance pending.
-- **Commits:** see the M7C commit · **Looking back:** owner acceptance pending.
+- **Commits:** f0353d6 · **Looking back:** owner acceptance pending.
 
 ## Anything else
 
