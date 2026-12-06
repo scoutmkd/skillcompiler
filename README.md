@@ -3,24 +3,28 @@
 Turn your existing experience into readiness for your next professional
 opportunity.
 
-State a goal (a job description, a client project, a target stack or a career
-objective), review what it asks for, and correct it. Entry for the Proxify
-"Go beyond your stack" agentic engineering hackathon.
+Say what you know, state a goal (a job description, a client project, a target
+stack or a career objective), review and confirm what it asks for, and see how
+your claimed and assessed knowledge compares. Entry for the Proxify "Go beyond
+your stack" agentic engineering hackathon. You stay in control: the AI proposes,
+you decide, and no hiring or ranking decision is made.
 
 **Stack:** Go · `net/http` · `html/template` · SQLite (`modernc.org/sqlite`, no
 C compiler) · Groq `openai/gpt-oss-120b` (free tier, optional)
 
 ## State
 
-Milestone 1 of the plan. See [docs/STATUS.md](docs/STATUS.md).
+Milestones 1 and 2 of the plan. See [docs/STATUS.md](docs/STATUS.md).
 
 | Works now | Not built yet |
 |---|---|
-| Save a goal and extract its requirements | Skill profile |
-| Review quote, origin, importance and levels | Gap analysis |
-| Add, correct and remove requirements | Learning path |
-| Labelled fallback without a key | Progress check (probes) |
-| Visible, handled model failures | Deadline mode |
+| Profiles: headline, experience, weekly time, claimed skills | Learning path and progress |
+| Separate concept and practice levels | Progress checks (assessments) |
+| Append-only evidence: claimed, assessed and completed kept apart | Path recompilation after a check |
+| Save a goal, extract requirements, review and correct them | Deadline mode |
+| Explicit confirmation before anything is compared | |
+| Skill gaps with a reason per requirement, alternatives ("Java or Go") | |
+| Labelled fallback without a key; visible, handled model failures | |
 
 ## Run it
 
@@ -28,7 +32,8 @@ Requires Go 1.27 or newer. No key, database server or C compiler is needed.
 
     go run ./cmd/skillcompiler
 
-Open <http://127.0.0.1:8080>. Data is saved in `skillcompiler.db` in the current
+Open <http://127.0.0.1:8080>, create a profile, add what you know, then add an
+opportunity from the profile page. Data is saved in `skillcompiler.db` in the current
 folder; delete that file to start again. Stop with Ctrl+C.
 
 Without a key the app uses keyword matching and says so on every page. It cannot
@@ -62,6 +67,7 @@ All are environment variables. The app does not read `.env` files;
 | `SKILLCOMPILER_LLM_MAX_CALLS` | `50` | Model requests allowed per run |
 | `SKILLCOMPILER_LLM_FAULT` | none | `timeout`, `ratelimit`, `server`, `invalid` or `refusal` |
 | `SKILLCOMPILER_ADDR` | `127.0.0.1:8080` | There is no login: keep it on loopback |
+| `SKILLCOMPILER_ALLOWED_HOSTS` | none | Extra host names accepted in the address bar, comma separated. Other names get 403 (DNS rebinding) |
 | `SKILLCOMPILER_DB` | `skillcompiler.db` | Database file |
 
 To see failure handling without a key, set `SKILLCOMPILER_LLM_FAULT=server` and
@@ -94,7 +100,7 @@ One opt-in test calls the real model with invented text:
 |---|---|
 | `cmd/skillcompiler` | Configuration and startup |
 | `internal/taxonomy` | The supplied skill graph plus a typed overlay |
-| `internal/learning` | Requirement rules, no I/O |
+| `internal/learning` | Requirements, evidence, assessment rules, gaps; no I/O |
 | `internal/llm` | Groq client, schema, fault injection |
 | `internal/store` | SQLite |
 | `internal/app` | Use cases and fallback |

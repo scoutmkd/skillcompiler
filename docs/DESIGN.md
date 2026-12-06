@@ -43,8 +43,16 @@ importance (`must`, `nice`, `not_required`, `unconfirmed`), origin (`explicit`,
 `inferred`, `manual`), source quote, alternative group ("Java or Go").
 A quote found in the text is necessary, not proof of support: the user reviews.
 
+## Profiles and confirmation
+A profile has no login. A goal belongs to one profile for life. Requirements
+are proposals until the developer confirms the whole set: confirmation is
+refused while any item is `unconfirmed`, and any later change to the set makes it
+out of date. Only `must` and `nice` items are compared; `not_required` and
+`unconfirmed` items produce no work.
+
 ## Evidence
-Facts per (skill, aspect) stay separate and are folded in evidence order,
+Records are append-only (the database refuses UPDATE and DELETE); a retraction is
+itself a record. Facts per (skill, aspect) stay separate and are folded in evidence order,
 ignoring retracted records:
 
 | Evidence | Effect |
@@ -80,6 +88,13 @@ keeps the pass; fail 3 leaves target 2 supported; claim 3 + fail 2 adds a learn
 step; completion never raises Supported; completion then fail keeps Done and adds
 work; fail then completion awaits re-check; later pass resolves; mixed keeps
 support; retraction; repeats ignored; input order irrelevant.
+
+## Alternatives
+An alternative group needs one member. Order: a supported member satisfies it;
+otherwise the developer's choice; otherwise the member with strictly the least
+estimated work is suggested (labelled, changeable); otherwise nothing is chosen
+and the developer is asked. Transfers (overlay) lower the starting level of
+learning, labelled with their basis; they are never assessed proficiency.
 
 ## Path
 Requirements that are confirmed (`must` or `nice`) become steps; an alternative
