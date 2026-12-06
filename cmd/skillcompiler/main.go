@@ -132,7 +132,10 @@ func run(log *slog.Logger) error {
 	case err := <-serveErr:
 		return err
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		// Wait as long as a request may run, so that an answer being judged by the
+		// model is still stored (M7 review R5).
+		log.Info("shutting down; waiting for requests in progress", "at_most", writeTimeout.String())
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), writeTimeout)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			return fmt.Errorf("shut down: %w", err)

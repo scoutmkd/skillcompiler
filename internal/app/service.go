@@ -102,30 +102,44 @@ func (s *Service) Extract(ctx context.Context, goalID int64) error {
 	// If the user closes the page, the model call is cancelled but the outcome
 	// is still saved.
 	save := context.WithoutCancel(ctx)
+	// The model call runs without the lock; only the write takes it (M7 review R7).
+	locked := func(write func() error) error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return write()
+	}
 
 	if s.live == nil {
-		return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
-			"No API key is configured, so no model was called.", fallbackRequirements(s.tax, goal.Text))
+		return locked(func() error {
+			return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
+				"No API key is configured, so no model was called.", fallbackRequirements(s.tax, goal.Text))
+		})
 	}
 
 	reqs, notes, err := s.extractLive(ctx, goal)
 	switch {
 	case err == nil && len(reqs) > 0:
-		return s.store.SaveExtraction(save, goalID, learning.SourceLive, strings.Join(notes, " "), reqs)
+		return locked(func() error {
+			return s.store.SaveExtraction(save, goalID, learning.SourceLive, strings.Join(notes, " "), reqs)
+		})
 	case err == nil:
 		notes = append(notes, "The model found no technical requirements. Add them by hand if some are missing.")
-		return s.store.SetNote(save, goalID, learning.SourceLive, strings.Join(notes, " "))
+		return locked(func() error { return s.store.SetNote(save, goalID, learning.SourceLive, strings.Join(notes, " ")) })
 	}
 
 	s.log.Warn("live extraction failed", "goal", goalID, "error", err)
 	if goal.Source == learning.SourceLive {
 		// Never replace a model result with a weaker one.
-		return s.store.SetNote(save, goalID, learning.SourceLive,
-			"The retry failed: "+reason(err)+". Your earlier results are unchanged.")
+		return locked(func() error {
+			return s.store.SetNote(save, goalID, learning.SourceLive,
+				"The retry failed: "+reason(err)+". Your earlier results are unchanged.")
+		})
 	}
-	return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
-		"The live analysis failed: "+reason(err)+". These are keyword matches instead.",
-		fallbackRequirements(s.tax, goal.Text))
+	return locked(func() error {
+		return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
+			"The live analysis failed: "+reason(err)+". These are keyword matches instead.",
+			fallbackRequirements(s.tax, goal.Text))
+	})
 }
 
 // extractLive calls the model, validates the answer and records the usage.
@@ -229,6 +243,8 @@ func (j Judgement) check() error {
 
 // AddRequirement adds a skill by name; unknown names become custom skills.
 func (s *Service) AddRequirement(ctx context.Context, goalID int64, name string, j Judgement) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	if err := j.check(); err != nil {
 		return err
 	}
@@ -251,6 +267,8 @@ func (s *Service) AddRequirement(ctx context.Context, goalID int64, name string,
 
 // UpdateRequirement stores the user's correction.
 func (s *Service) UpdateRequirement(ctx context.Context, goalID, reqID int64, j Judgement) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	if err := j.check(); err != nil {
 		return err
 	}
@@ -259,5 +277,7 @@ func (s *Service) UpdateRequirement(ctx context.Context, goalID, reqID int64, j 
 
 // RemoveRequirement removes a requirement.
 func (s *Service) RemoveRequirement(ctx context.Context, goalID, reqID int64) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	return s.store.RemoveRequirement(ctx, goalID, reqID)
 }

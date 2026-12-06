@@ -14,6 +14,7 @@ import (
 	"github.com/scoutmkd/skillcompiler/internal/assess"
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 	"github.com/scoutmkd/skillcompiler/internal/store"
+	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
 )
 
 // ErrIncomplete is returned when a submission leaves a question unanswered. The
@@ -255,18 +256,9 @@ func (s *Service) SubmitAssessment(ctx context.Context, goalID int64, in SubmitI
 		return prior, nil // the same submission arriving twice
 	}
 
-	reqs, err := s.store.Requirements(ctx, goalID)
+	name, err := s.openCheck(ctx, goalID, set.Skill, set.Aspect, set.Level, in.StepID)
 	if err != nil {
 		return learning.Attempt{}, err
-	}
-	name := ""
-	for _, r := range reqs {
-		if r.Skill == set.Skill && (learning.RoleOf(r.Importance) == learning.RoleRequired || learning.RoleOf(r.Importance) == learning.RoleDesirable) {
-			name = r.Name
-		}
-	}
-	if name == "" {
-		return learning.Attempt{}, &InputError{"That assessment is about a skill this opportunity does not ask for."}
 	}
 
 	res, err := assess.Score(set, in.Answers)
@@ -287,6 +279,30 @@ func (s *Service) SubmitAssessment(ctx context.Context, goalID int64, in SubmitI
 	}
 	note := fmt.Sprintf("Multiple choice, %d of %d correct, probe set %s v%d", res.Correct, res.Total, set.ID, set.Version)
 	return s.persist(ctx, g, attempt, note)
+}
+
+// openCheck returns the name of the check on the goal's latest path that an
+// assessment of this skill, aspect and level answers. A submission is accepted
+// only for such a check, so a form cannot record a result for a level the path
+// does not ask about (M7 review finding R4). stepID, when the form sends it, must
+// name that check. The caller holds s.mu.
+func (s *Service) openCheck(ctx context.Context, goalID int64, skill taxonomy.ID, aspect learning.Aspect, level learning.Level, stepID string) (string, error) {
+	latest, have, err := s.store.LatestPlan(ctx, goalID)
+	if err != nil {
+		return "", err
+	}
+	want := "verify:" + string(skill) + ":" + string(aspect)
+	step, found := learning.Step{}, false
+	if have {
+		step, found = latest.Plan.Step(want)
+	}
+	switch {
+	case !found || step.Kind != learning.StepVerify || step.Target != level:
+		return "", &InputError{"That assessment does not match a check on your current path. Open your path again and choose the check there."}
+	case stepID != "" && stepID != want:
+		return "", &InputError{"This form does not belong to that check. Open the assessment again from your path."}
+	}
+	return step.Name, nil
 }
 
 // persist stores one finished assessment: the attempt, the evidence it produces
@@ -424,8 +440,9 @@ type ResultView struct {
 	ChecksLeft    int
 	PathNote      string // why the path was not updated, when it was not
 
-	OtherSets []SetLink // untaken sets for a genuine recheck
-	Others    []OtherPath
+	OtherSets   []SetLink // untaken sets for a genuine recheck
+	CheckClosed bool      // the check is no longer on the latest path
+	Others      []OtherPath
 }
 
 // SetLink is a link to another assessment of the same check.
@@ -490,10 +507,13 @@ func (s *Service) Result(ctx context.Context, goalID, attemptID int64) (ResultVi
 	retracted := learning.RetractedIDs(log)
 	var before, after []learning.Evidence
 	for _, e := range log {
-		if a.Evidence == 0 || e.ID < a.Evidence {
+		// An unscored attempt wrote no evidence: it is placed by time, so that
+		// records added later are not shown as its "before" (M7 review R8).
+		unscoredBefore := a.Evidence == 0 && !e.At.After(a.At)
+		if unscoredBefore || (a.Evidence != 0 && e.ID < a.Evidence) {
 			before = append(before, e)
 		}
-		if a.Evidence == 0 || e.ID <= a.Evidence {
+		if unscoredBefore || (a.Evidence != 0 && e.ID <= a.Evidence) {
 			after = append(after, e)
 		}
 		if a.Evidence != 0 && e.ID < a.Evidence && e.Skill == a.Skill && e.Aspect == a.Aspect && e.Kind != learning.Retraction {
@@ -506,14 +526,27 @@ func (s *Service) Result(ctx context.Context, goalID, attemptID int64) (ResultVi
 		return ResultView{}, err
 	}
 
+	// Another set is offered only while the check is still on the latest path.
+	// After a failure the check has become learning, and the page says to do
+	// that first (M7 review R3).
+	latest, have, err := s.store.LatestPlan(ctx, goalID)
+	if err != nil {
+		return ResultView{}, err
+	}
+	if step, ok := latest.Plan.Step("verify:" + string(a.Skill) + ":" + string(a.Aspect)); !have || !ok || step.Target != a.Level {
+		v.CheckClosed = true
+	}
 	taken := takenSets(attempts)
 	for _, other := range s.bank.For(a.Skill, a.Aspect, a.Level) {
+		if v.CheckClosed {
+			break
+		}
 		if _, was := taken[other.ID]; !was {
 			v.OtherSets = append(v.OtherSets, SetLink{ID: other.ID, Title: other.Title})
 		}
 	}
 	for _, other := range s.bank.WrittenFor(a.Skill, a.Aspect, a.Level) {
-		if _, was := taken[other.ID]; !was && s.eval != nil {
+		if _, was := taken[other.ID]; !was && s.eval != nil && !v.CheckClosed {
 			v.OtherSets = append(v.OtherSets, SetLink{ID: other.ID, Title: other.Title + " (written, AI-assisted)", Written: true})
 		}
 	}

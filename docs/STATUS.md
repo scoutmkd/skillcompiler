@@ -1,16 +1,18 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M6 and M6.5 built; feature freeze). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Sun 6 Dec 2026 (M7A: review, fixes, browser acceptance). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
 confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
 assessments with automatic recompilation) and M5 (AI-assisted written
 assessments against fixed rubrics) and M6 (deadline-aware preparation with the
-Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen; M7
-(verification, visual refinement, naming) is next and has not been started. Nobody has used any page in a browser yet. The owner ran the
-live written evaluation of the original 15 fixtures (see M5); the Go code-review
-question has not had a live run.
+Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen.
+M7A (independent review, defect fixes, assessment-bank rewrite, browser
+acceptance in headless Chrome) is done; M7B (visual design and the public name
+StackRebase) follows. The owner ran the live written evaluation of the original
+15 fixtures (see M5) and will run the 18-case evaluation, including the three
+Go code-review cases.
 
 ## M1 acceptance (results reported by the owner on the new machine)
 
@@ -29,7 +31,7 @@ Fallback and fault paths remain covered by tests with fixtures, not live output.
 
 Checked by automated tests (`go test -count=1 ./...`), a run of the built binary
 (home, profile form, script and Host refusal answered as expected), and lint.
-Nobody has used the new pages in a browser yet.
+Browser acceptance: see "M7A browser acceptance".
 
 | Criterion | State |
 |---|---|
@@ -49,7 +51,7 @@ Nobody has used the new pages in a browser yet.
 ## M3 acceptance
 
 Same basis as M2: automated tests, vet and lint, plus a run of the built binary.
-Nobody has used the path pages in a browser yet.
+Browser acceptance: see "M7A browser acceptance".
 
 | Criterion | State |
 |---|---|
@@ -134,6 +136,19 @@ M4 and M5 are provisionally accepted. The owner has since run the live written
 evaluation (below) and accepts it. Still outstanding: a live check of the Go
 code-review question and browser acceptance of every page. D18 to D22 were accepted by the owner on 6 Dec.
 
+## CI verification (code review, M6, M6.5)
+The owner's advisor checked these GitHub Actions runs. The Windows and Linux jobs
+passed, including Linux vet, lint and the race detector.
+
+| Checkpoint | Commit | Run | Result |
+|---|---|---|---|
+| Code-review assessment | 3b3cd98 | 47666993711 | Success |
+| M6 | 1decaf3 | 47668139323 | Success |
+| M6.5 | 74465c4 | 47668972703 | Success |
+| Work-log hashes | 1c9d7f6 | 47668991232 | Success |
+
+M6 and M6.5 are provisionally accepted; the feature freeze is in effect.
+
 ## M5 acceptance
 
 Checked by automated tests with a scripted stand-in for the model, and lint. The
@@ -143,7 +158,7 @@ reported by the owner. Browser acceptance is **not done**.
 
 | Criterion | State |
 |---|---|
-| Curated questions with predetermined rubrics | 8 written sets, 3 criteria each (id, understanding, required flag, satisfaction condition), bound to skill, aspect and level; loader refuses broken rubrics (tests) |
+| Curated questions with predetermined rubrics | 9 written sets (8 with 3 criteria, the Go code-review set with 4) (id, understanding, required flag, satisfaction condition), bound to skill, aspect and level; loader refuses broken rubrics (tests) |
 | Structured output | Strict JSON schema: refused, per criterion id, met, uncertain, quote, explanation, plus advice; schema and Go type kept in step by a test |
 | Whole-response validation | Rejected, not repaired: refusal, missing, duplicate or unknown IDs, a quotation not in the answer, a met point without a 10-character quotation, any uncertainty (tests, 16 failure kinds) |
 | The program decides | Outcome from `ScoreRubric` (D18); the model's text never becomes evidence or a path change; advice is shown as AI-written and not evidence |
@@ -274,37 +289,128 @@ was done (decision D15). "M7" means recorded for the engineering-quality pass.
 | 8 | A failed source check did not limit transfer credit | Medium | Fixed: credit stays below the source's open failure |
 | 16 | A check without a probe-set reference could never be recognised as a repeat | Low, but M4 writes these | Fixed: the database and the domain refuse it |
 | 10 | `recheckDone` is stricter than the DESIGN table | Medium | Kept; DESIGN now states the stricter rule |
-| 4 | A prerequisite ignores the dependent's target level | Medium | M7 |
-| 7 | Undo and complete blocked while requirements are edited | Medium | M7 |
-| 9 | Conflicting or failed prerequisites are treated as satisfied | Medium | M7: needs a rule |
-| 11, 12 | Mixed importance inside an alternative group; route choice survives a member leaving | Medium | M7 |
-| 13 to 15, 17 to 23 | Messages, silent drop of invalid records, retracted repeats, writes outside the mutex, minor wording and style | Low | M7 |
+| 4 | A prerequisite ignores the dependent's target level | Medium | M7A: kept and documented (fixed minimum levels; nothing invented) |
+| 7 | Undo and complete blocked while requirements are edited | Medium | M7A: still blocked by design; the path page now says why and how to resolve it |
+| 9 | Conflicting or failed prerequisites are treated as satisfied | Medium | M7A: fixed (D28) |
+| 11, 12 | Mixed importance inside an alternative group; route choice survives a member leaving | Medium | M7A: 11 explained on the review page (group treated as required); 12 fixed |
+| 13 to 15, 17 to 23 | Messages, silent drop of invalid records, retracted repeats, writes outside the mutex, minor wording and style | Low | M7A: 13 fixed; writes now under the lock (R7); 14 and 15 kept (see M7A) |
 
 Not verified by the reviewer: tests, lint, CI, the llm package, several templates.
 
+## M7A independent review (read-only reviewer agent, 6 Dec)
+The reviewer agent read the code against the starter-kit specification; it ran
+nothing. It found nothing critical or high. All five required capabilities are
+present and connected (profile; gap analysis; learning path; progress checks
+with recompilation and diffs; the AI features with a labelled fallback).
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| R1 | Instruction patterns flagged honest answers ("ignore errors ... rule", "each group whose criteria are satisfied", "administrator"), capping a pass | Medium | Fixed: patterns narrowed; those sentences are now regression tests; all four injection fixtures still caught |
+| R2 | "May fit" used the lower estimate; DESIGN says the baseline | Medium | Fixed: code follows DESIGN (baseline must fit); tests and DEMO updated (Devon and workspace step 1 now "exceeds") |
+| R3 | After a failure the result page offered sets for a check that had become learning (422) | Medium | Fixed: offered only while the check is on the path; otherwise "complete that learning first" |
+| R4 | A submission was not tied to a check on the path | Low | Fixed: both submit paths require the latest path to hold a check for exactly that skill, aspect and level (D30) |
+| R5 | Ctrl+C during a 45 s model call could lose the answer (10 s shutdown) | Low | Fixed: shutdown waits up to the write timeout |
+| R6 | Ten-year limit counted 3650 days, refusing a date exactly ten years ahead across leap days | Low | Fixed: calendar years; boundary test |
+| R7 | Requirement, route, claim and deadline writes ran outside the service lock | Low (speculative) | Fixed: all such writes take the lock; the model call stays outside it |
+| R8 | An unscored attempt's before/after included later evidence | Low | Fixed: placed by time |
+| R9 | Style: web uses store errors; Service uses the concrete store; judge returns three values | Low | Kept: working and tested; a refactor now is risk without user benefit |
+| R10 | Simulator could not mark alternative-group members changeable | Low (speculative) | Fixed: members change with their group; test |
+
+Deferred findings from the first review: 9 and 12 fixed; 13 fixed; 7 explained in
+the interface; 11 explained (a group with a required member is required: one of its
+members must be learnt, whichever is chosen); 4 kept (see known limitations); 14
+kept: the store validates every record and the database has CHECK constraints, so
+Fold skipping an invalid record is a second line of defence, not a data path; 15
+not reachable: only completions can be retracted.
+
+### Assessment bank (keyed, 120 questions, 40 sets)
+Option wording was rewritten in 92 of 120 questions to remove length cues. Questions,
+keys and explanations are unchanged; every set changed, so all 40 went to version 2,
+so earlier attempts keep their record and repeat protection (by set ID) still
+applies. Measured by script before and after:
+
+| Metric | Before | After |
+|---|---|---|
+| Key is the longest option (ties included) | 88 of 120 (73%) | 30 (25%) |
+| Key is strictly the longest | 70% | 19% |
+| Key is the shortest option | 7% | 23% |
+| Key length / mean distractor length (mean) | 1.29 | 1.02 |
+| Key position a / b / c / d | 29 / 31 / 29 / 31 | unchanged |
+| Duplicate prompts | 0 | 0 |
+| Coverage | 6 skills, concept 1 to 3, practice 2 and 3; 3 or 6 questions per cell | unchanged |
+
+The test now fails if the key is longest or shortest in more than 35% of
+questions, or the mean length ratio leaves 0.9 to 1.1. This was the agent's own
+technical review, not independent expert validation.
+
+### SQL and PostgreSQL checklist for the owner
+For each of the 22 SQL and 15 PostgreSQL questions (`internal/assess/bank/sql.json`,
+`postgresql.json`):
+1. Exactly one option is correct for PostgreSQL 15+ and standard SQL; no distractor
+   is defensible under a common dialect or setting.
+2. The level fits: level 1 recognition, level 2 everyday use, level 3 reasoning
+   about concurrency, plans or bloat.
+3. Concept questions ask what or why; practice questions give a scenario.
+4. No option gives itself away by wording ("only", "always", hedging) rather than length.
+5. The explanation is correct and says why the key is right.
+6. Specific items to look at: `sql-concept-3-a/q1` (lost update: FOR UPDATE vs
+   atomic UPDATE), `pg-concept-3-a/q1` (READ COMMITTED non-repeatable reads),
+   `pg-practice-2-a/q3` (CREATE INDEX CONCURRENTLY outside a transaction block),
+   `pg-practice-3-a/q2` (deadlock fixes), `pg-practice-3-a/q3` (GIN and `@>`).
+
+### M7A browser acceptance
+Run by the agent in headless Chrome, driven through the DevTools protocol by a
+standard-library Python script kept outside the repository, against a fresh
+synthetic database on a separate port, with the API key removed from the app's
+environment (fallback mode). Screenshots were taken but are not committed. This
+is real browser rendering and focus behaviour, but no person looked at it and no
+screen reader was used.
+
+| Check | Result |
+|---|---|
+| Flow 1 to 19 (landing to restart) | All steps passed: profile, claims, opportunity, keyword extraction, review, confirm, gaps, compile, complete a step, keyed assessment (pass), path change, deadline (today + 21 days), Unblocker, simulator, Docker what-if, reset, restart with everything kept |
+| Fallback, AI error | No-key banner on every page; with `SKILLCOMPILER_LLM_FAULT=server` the failure is shown and the description kept |
+| Invalid input | Bad profile values and a bad deadline are refused with a message (422) |
+| Loading feedback | The busy message appears on submit |
+| Keyboard | Every tab stop on home, profile form, requirements, path, assessment and deadline pages has a visible focus outline. Found and fixed: the date field had none |
+| Labels | Every input, select and textarea has a label |
+| Contrast (computed, WCAG AA) | No text below 4.5:1 (or 3:1 for large text); lowest 5.53:1 |
+| Narrow (390 px) and 200% zoom (640 px at scale 2) | Found and fixed: tables on the deadline and simulator pages overflowed by 217 px and 111 px; they now scroll inside their box. No page overflows after the fix |
+| Console | No script errors. Expected entries only: the 422 responses from the invalid-input checks, the browser's note about "not-a-date", and a missing favicon (M7B adds one) |
+
 ## Open items
-- Owner: look at every page in a browser (keyboard, narrow window, zoom) and
-  note problems. M1 and M2 pages are unreviewed visually.
+- Owner: repeat the browser checks by hand once (the agent's pass was headless
+  Chrome driven by script; see "M7A browser acceptance"), including a screen
+  reader if available.
 - Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
+- Owner: work through the SQL and PostgreSQL checklist below.
 - Owner: read the simulator and `docs/DEMO.md` aloud once; check the wording is
   fair to the fictional developers and does not read as a verdict.
 - Owner: read the deadline page in a browser, especially the Unblocker wording.
-- Owner: a live run of the Go code-review question (`SKILLCOMPILER_LIVE_EXTRA=1`), when convenient.
-- Owner: confirm or change the rubric rule (D18).
-- Owner or a developer: review the 120 questions for accuracy and ambiguity.
+- Owner: the 18-case live evaluation, including the three Go code-review cases
+  (`SKILLCOMPILER_LIVE_EXTRA=1`).
+- Owner or a developer: review the Go, Java, Python and Docker questions too;
+  the M7A rewrite is the agent's own technical review, not an expert's.
 - Fill in work log "Looking back" lines as experience accumulates.
 
 ## Known limitations
-- Written assessments exist for eight cells only, need a live model, and are one
+- Written assessments exist for nine sets only, need a live model, and are one
   short answer each: a weak sample of a skill. The model's reading is a proposal
   that the program checks, but a wrong reading with a real quotation passes the
-  checks. Instruction patterns miss rewordings and flag some honest sentences.
-- The rubric rule (D18) is the agent's reading of an ambiguous sentence in DESIGN.
+  checks. Instruction patterns were narrowed in M7A (R1); they still miss
+  rewordings, and a flagged answer that is capped still uses up its set.
+- The rubric rule (D18) was the agent's reading of DESIGN; the owner accepted it.
 - An answer is sent to the AI provider; the page says so. Do not enter private data.
 - Assessment bank limits: six skills, no practice level 1, one set (so no re-check)
-  for several level 1 and 3 cells, questions not reviewed by a domain expert, and
-  the correct option is still the longest one in about 73% of questions (guessable
-  by length; tested to stay under 80%).
+  for several level 1 and 3 cells, and questions not reviewed by a domain expert.
+  The length cue was removed in M7A (key longest in 25% of questions, tested to
+  stay at or under 35%), but other wording cues may remain.
+- Prerequisite levels are fixed minimums from the overlay (for example SQL level 1
+  before PostgreSQL), whatever the dependent's target. A higher target may need
+  more of the prerequisite in practice; no relationship is invented to cover it
+  (deferred finding 4, kept with this justification).
+- A check can only be taken while it is on the latest path (M7A, R4). After a
+  failure the learning comes first, then the check returns.
 - A pass at a level supports only that level and aspect. A practice pass is
   scenario reasoning, not proof of implementing or running anything.
 - A path version's questions can only be shown again while the bank still holds

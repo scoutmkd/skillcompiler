@@ -410,6 +410,10 @@ func TestARepeatOfAWrittenQuestionIsRecordedButNotCounted(t *testing.T) {
 	if err != nil || first.Outcome != learning.OutcomeFail || !first.Counted {
 		t.Fatalf("first = %+v, %v", first, err)
 	}
+	// The failure turned the check into learning; finishing it brings the check back.
+	if err := s.CompleteStep(ctx, goal, "learn:px:92:practice"); err != nil {
+		t.Fatal(err)
+	}
 	seq := latestSeq(t, st, goal)
 
 	again, err := submitWritten(t, s, goal, goodAnswer)
@@ -483,7 +487,8 @@ func TestWithoutAModelWrittenAnswersAreNotOfferedAndKeyedStillWorks(t *testing.T
 
 func TestWrittenAndKeyedEvidenceAreNotTheSameThing(t *testing.T) {
 	ctx := context.Background()
-	s, st, _, pid, goal := writtenWorld(t, always(reading(true, true, true)))
+	// An inconclusive written result keeps the check open, so a keyed one can follow.
+	s, st, _, pid, goal := writtenWorld(t, always(reading(true, false, true)))
 	v, err := s.Assessment(ctx, goal, "verify:px:92:practice", writtenSet)
 	if err != nil || len(v.Sets) == 0 || len(v.WSets) != 1 {
 		t.Errorf("both kinds should be listed: %d keyed, %d written, %v", len(v.Sets), len(v.WSets), err)
@@ -495,7 +500,7 @@ func TestWrittenAndKeyedEvidenceAreNotTheSameThing(t *testing.T) {
 	}
 	log, _ := st.Evidence(ctx, pid)
 	refs := map[string]bool{}
-	for _, e := range evidenceOfKind(log, learning.Pass) {
+	for _, e := range append(evidenceOfKind(log, learning.Pass), evidenceOfKind(log, learning.Mixed)...) {
 		refs[e.Ref] = true
 	}
 	if !refs[writtenSet] || !refs["sql-practice-2-a"] {

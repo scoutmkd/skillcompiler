@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "sql-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "concept",
    "level": 1,
@@ -26,9 +26,9 @@
      "prompt": "Customers and their orders are stored in two tables. Which SQL feature lets one query return each customer next to their orders?",
      "options": [
       "A JOIN on the column that links the two tables",
-      "An ORDER BY that names both tables",
-      "A DISTINCT applied to the customer name",
-      "A LIMIT applied to the orders table"
+      "An ORDER BY that lists the columns of both tables",
+      "A UNION of the customers table and the orders table",
+      "A GROUP BY on the customer name, with no other clause"
      ],
      "correct": "a",
      "why": "A JOIN combines rows from two tables where a condition, normally a key match, holds.",
@@ -39,9 +39,9 @@
      "prompt": "What is the difference between DELETE FROM orders WHERE status = 'void' and DROP TABLE orders?",
      "options": [
       "DELETE removes the table definition; DROP removes only the rows that match a condition",
-      "Both remove only the rows that match the condition and differ only in speed",
-      "DELETE removes every row of the table; DROP removes only the oldest rows",
-      "DELETE removes the matching rows and keeps the table; DROP removes the table itself together with all its rows"
+      "Both remove only the matching rows; DROP TABLE is simply faster on large tables",
+      "DELETE removes every row in the table; DROP removes only rows added since the last backup",
+      "DELETE removes the matching rows and keeps the table; DROP removes the table and its rows"
      ],
      "correct": "d",
      "why": "DELETE works on rows. DROP TABLE removes the table, its rows and its indexes.",
@@ -52,7 +52,7 @@
   },
   {
    "id": "sql-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "concept",
    "level": 2,
@@ -62,10 +62,10 @@
     {
      "prompt": "In a query that uses GROUP BY, what is the difference between WHERE and HAVING?",
      "options": [
-      "WHERE filters the groups after aggregation; HAVING filters individual rows before grouping",
-      "WHERE filters individual rows before they are grouped; HAVING filters the groups after aggregation",
-      "HAVING can only be used on columns that have an index; WHERE can be used on any column",
-      "They are interchangeable: the database moves the condition to whichever clause fits"
+      "WHERE filters the groups after aggregation; HAVING filters the individual rows before they are grouped",
+      "WHERE filters individual rows before grouping; HAVING filters the groups after aggregation",
+      "HAVING can be used only on indexed columns; WHERE can be used on any column of the table",
+      "They are interchangeable: the planner moves the condition to whichever clause suits it"
      ],
      "correct": "b",
      "why": "WHERE runs before grouping and cannot see aggregates. HAVING runs after grouping and can use them.",
@@ -75,10 +75,10 @@
     {
      "prompt": "What does SELECT * FROM t WHERE col = NULL return in standard SQL?",
      "options": [
-      "Every row in which col has no value, since NULL means no value",
-      "No rows, because comparison with NULL is unknown, not true; IS NULL is the right test",
-      "Every row of the table, because NULL matches any value",
-      "An error, because NULL cannot appear in a comparison at all"
+      "Every row in which col has no value, because = NULL is how SQL tests for a missing value",
+      "No rows: a comparison with NULL is unknown, not true; IS NULL is the right test",
+      "Every row of the table, because NULL compares as equal to any value",
+      "An error, because NULL is not allowed on either side of a comparison operator"
      ],
      "correct": "b",
      "why": "A comparison with NULL yields UNKNOWN, and WHERE keeps only rows where the condition is true. Use IS NULL.",
@@ -102,7 +102,7 @@
   },
   {
    "id": "sql-concept-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "concept",
    "level": 2,
@@ -114,8 +114,8 @@
      "options": [
       "COUNT(email) skips rows where email is NULL, while COUNT(*) counts every row",
       "COUNT(email) counts only distinct values, while COUNT(*) counts all of them",
-      "COUNT(*) skips rows in which any column is NULL",
-      "COUNT(*) can only be used together with GROUP BY"
+      "COUNT(*) skips rows in which any column is NULL, while COUNT(email) does not",
+      "COUNT(*) is evaluated per group even without GROUP BY, so the two totals differ"
      ],
      "correct": "a",
      "why": "Aggregates over a column ignore NULLs. COUNT(*) counts rows.",
@@ -125,10 +125,10 @@
     {
      "prompt": "What does adding an index on a frequently filtered column usually trade off?",
      "options": [
-      "Faster inserts and updates, paid for with slower reads of that column",
+      "Faster inserts and updates on the table, paid for with slower reads of that column",
       "A guarantee that the column holds no duplicates, paid for with extra storage",
-      "Faster lookups and filters on that column, paid for with extra storage and slower inserts and updates",
-      "Faster reads of every column in the table with no cost on writes"
+      "Faster lookups on that column, paid for with extra storage and slower writes",
+      "Faster reads of every column in the table, with no noticeable cost on writes"
      ],
      "correct": "c",
      "why": "An index is a separate structure that must be maintained on every write.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "sql-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "Two concurrent transactions each read a balance, add 10 in the application and write the result back, and one increase is lost. Which approach prevents this lost update?",
      "options": [
-      "Add an index on the balance column so that reads and writes are quicker",
-      "Read the row with a lock (SELECT ... FOR UPDATE), or use one atomic UPDATE ... SET balance = balance + 10",
-      "Wrap the read and the write in a transaction; that is enough at every isolation level",
-      "Add DISTINCT to the SELECT that reads the balance, so each row is read once"
+      "Add an index on the balance column so that each read and write finishes before the other starts",
+      "Lock the row while reading (SELECT ... FOR UPDATE), or use one UPDATE ... SET balance = balance + 10",
+      "Wrap the read and the write in one transaction; that alone prevents it at any isolation level",
+      "Add DISTINCT to the SELECT that reads the balance, so that each session reads the row only once"
      ],
      "correct": "b",
      "why": "At the common READ COMMITTED level a plain transaction still allows lost updates. Locking, atomic updates or version checks avoid them.",
@@ -175,10 +175,10 @@
     {
      "prompt": "An orders table repeats customer_name and customer_email on every order row. Which problem does this design most directly create?",
      "options": [
-      "Joins between the tables become impossible",
-      "The table can no longer have a primary key",
-      "Update anomalies: changing an email means changing many rows, and copies can drift apart",
-      "Every SELECT on the table becomes slower, whatever it filters on"
+      "Joins between orders and customers become impossible, since the data is already copied",
+      "The table can no longer have a primary key, because the customer values repeat across rows",
+      "Update anomalies: changing an email means editing many rows, and copies can drift",
+      "Every SELECT on the table becomes slower, whatever columns it filters on or returns"
      ],
      "correct": "c",
      "why": "Duplicated facts must be kept in step. Normalising them into a customers table stores each fact once.",
@@ -188,10 +188,10 @@
     {
      "prompt": "A query filters on WHERE LOWER(email) = 'a@example.com' and email has an ordinary index. Why is that index often not used?",
      "options": [
-      "The index holds email values, not LOWER(email); a function on the column needs an expression index",
-      "Indexes cannot be used for equality comparisons on text columns of any kind",
-      "Indexes are only ever used for numeric columns, never for text",
-      "LOWER is not deterministic, so that its result can never be indexed"
+      "The index stores email, not LOWER(email); a function on the column needs an expression index",
+      "Indexes on text columns support range scans, but not equality comparisons with a literal value",
+      "Indexes are used for numeric columns; text columns are read with a full scan whatever happens",
+      "LOWER is not deterministic, so the planner cannot match its result against a stored index"
      ],
      "correct": "a",
      "why": "A plain index matches the stored values. Expression indexes (where supported) index the function's result.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "sql-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "practice",
    "level": 2,
@@ -228,7 +228,7 @@
       "SELECT customer_id FROM orders WHERE COUNT(*) > 5 AND placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id",
       "SELECT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id LIMIT 5",
       "SELECT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY customer_id HAVING COUNT(*) > 5",
-      "SELECT DISTINCT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' ORDER BY COUNT(*) DESC"
+      "SELECT DISTINCT customer_id FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' ORDER BY COUNT(*) DESC LIMIT 5"
      ],
      "correct": "c",
      "why": "Filter rows by date with WHERE, group, then keep groups with HAVING. An aggregate cannot be used inside WHERE.",
@@ -238,10 +238,10 @@
     {
      "prompt": "You must change the plan of exactly three customers in a production table with an UPDATE. What is the safest way to run it?",
      "options": [
-      "Run it without a WHERE clause first, then correct the other rows afterwards",
-      "Run it inside a transaction after checking the WHERE clause with a SELECT, confirm the affected row count is 3, then commit",
-      "Run it in autocommit mode and rely on the database's undo history to reverse mistakes",
-      "Disable the table's constraints first so that the statement cannot fail"
+      "Run it without a WHERE clause first, then correct every row that should not have changed",
+      "Check the WHERE clause with a SELECT, run the UPDATE in a transaction, confirm 3 rows, then commit",
+      "Run it in autocommit mode and rely on the database's undo history to reverse any mistake later",
+      "Disable the table's constraints and triggers first, so that the statement cannot fail halfway"
      ],
      "correct": "b",
      "why": "A transaction lets you inspect the result and roll back. Most databases in autocommit mode keep no automatic way to undo.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "sql-practice-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "practice",
    "level": 2,
@@ -289,9 +289,9 @@
      "prompt": "A migration loaded some users twice. You want to list the emails that occur more than once in users(id, email). Which query is correct?",
      "options": [
       "SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1",
-      "SELECT DISTINCT email FROM users",
-      "SELECT email FROM users WHERE COUNT(email) > 1",
-      "SELECT email FROM users ORDER BY email LIMIT 1"
+      "SELECT DISTINCT email FROM users WHERE email IS NOT NULL",
+      "SELECT email FROM users WHERE COUNT(email) > 1 GROUP BY email",
+      "SELECT email, COUNT(*) FROM users GROUP BY email ORDER BY COUNT(*) DESC LIMIT 1"
      ],
      "correct": "a",
      "why": "Group by the column and keep groups with more than one row. DISTINCT hides duplicates instead of finding them.",
@@ -302,7 +302,7 @@
   },
   {
    "id": "sql-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:92",
    "aspect": "practice",
    "level": 3,
@@ -312,9 +312,9 @@
     {
      "prompt": "A feed page uses ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 100000 and is slow on a large table. Which change addresses the cause most directly?",
      "options": [
-      "Raise the LIMIT so that fewer pages and fewer offsets are needed",
-      "Remove the ORDER BY so that the database can stop reading earlier",
-      "Add DISTINCT so that duplicate rows are not counted in the offset",
+      "Raise the LIMIT so that the page needs fewer round trips and the OFFSET grows more slowly",
+      "Remove the ORDER BY so that the database can stop reading as soon as it has enough rows",
+      "Add DISTINCT so that duplicate rows are skipped and not counted towards the OFFSET",
       "Keyset pagination: filter on the last seen (created_at, id) and keep a matching index"
      ],
      "correct": "d",
@@ -325,10 +325,10 @@
     {
      "prompt": "Each category needs its top 3 products by revenue from a table of per-product revenue. Which approach is correct?",
      "options": [
-      "GROUP BY category together with LIMIT 3, which keeps three rows per group",
-      "Rank rows with ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) and keep ranks up to 3",
-      "ORDER BY revenue DESC LIMIT 3, which applies to each category separately",
-      "GROUP BY category HAVING COUNT(*) <= 3, which keeps three products per group"
+      "GROUP BY category together with LIMIT 3, which the database applies to each group in turn",
+      "Rank rows with ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC), keep ranks 1 to 3",
+      "ORDER BY revenue DESC LIMIT 3, which is applied to each category separately once rows are grouped",
+      "GROUP BY category HAVING COUNT(*) <= 3, which keeps the three best-selling products in each group"
      ],
      "correct": "b",
      "why": "LIMIT applies to the whole result, not to each group. A window function ranks rows within each partition.",
@@ -338,9 +338,9 @@
     {
      "prompt": "A report joins orders (50 million rows) with order_items (200 million rows). EXPLAIN shows a full scan of order_items for the join on order_id. Which first change is most likely to help?",
      "options": [
-      "Add SELECT DISTINCT to the query",
+      "Add SELECT DISTINCT to the query so that the join produces fewer rows",
       "Create an index on order_items(order_id) and look at the plan again",
-      "Drop the foreign key from order_items to orders",
+      "Drop the foreign key from order_items to orders so that the join is cheaper",
       "Select fewer columns, because the width of the rows decides the join strategy"
      ],
      "correct": "b",

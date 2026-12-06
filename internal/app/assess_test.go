@@ -177,7 +177,12 @@ func TestRepeatsAreRecordedButDoNotCount(t *testing.T) {
 	s, st := newService(t, nil)
 	pid, goal := sqlGoal(t, s, true)
 
-	first := submit(t, s, goal, "sql-practice-2-a", 1) // fails
+	first := submit(t, s, goal, "sql-practice-2-a", 1) // fails: the check becomes learning
+	// A check is only taken while it is on the path (M7 review R4), so the
+	// learning comes first and brings the check back as a re-check.
+	if err := s.CompleteStep(ctx, goal, "learn:px:92:practice"); err != nil {
+		t.Fatal(err)
+	}
 	repeat := submit(t, s, goal, "sql-practice-2-a", 3)
 	if repeat.Counted || repeat.SeqAfter != repeat.SeqBefore || repeat.Evidence == first.Evidence {
 		t.Fatalf("a repeat must be stored, uncounted and change no path: %+v", repeat)
@@ -225,22 +230,31 @@ func TestAPassSupportsOnlyItsOwnLevelAndAspect(t *testing.T) {
 	goal := confirmedGoal(t, s, pid, map[string]Judgement{"SQL": decide(learning.Must, 3, 3)})
 	recalculate(t, s, goal)
 
-	// A level 2 practice pass does not support level 3 practice, nor any concept level.
-	submit(t, s, goal, "sql-practice-2-a", 3)
+	// A set for a level the path does not check is refused (M7 review R4).
+	nonce, _ := newNonce()
+	var inputErr *InputError
+	if _, err := s.SubmitAssessment(ctx, goal, SubmitInput{SetID: "sql-practice-2-a", Nonce: nonce, Answers: answers(t, "sql-practice-2-a", 3)}); !errors.As(err, &inputErr) {
+		t.Errorf("a level 2 set for a level 3 check: %v", err)
+	}
+	// A level 3 practice pass supports practice 3 only, not any concept level.
+	submit(t, s, goal, "sql-practice-3-a", 3)
 	comp, _ := st.Competency(ctx, pid)
-	if p := comp.State("px:92", learning.Practice); p.Supported != 2 {
+	if p := comp.State("px:92", learning.Practice); p.Supported != 3 {
 		t.Errorf("practice = %+v", p)
 	}
 	if c := comp.State("px:92", learning.Concept); c.Supported != 0 || c.Claimed != 3 {
 		t.Errorf("concept = %+v", c)
 	}
 	v, _ := s.Path(ctx, goal)
-	if !slices.Contains(stepIDs(v), "verify:px:92:practice") || !slices.Contains(stepIDs(v), "verify:px:92:concept") {
-		t.Errorf("both level 3 checks should remain: %v", stepIDs(v))
+	if slices.Contains(stepIDs(v), "verify:px:92:practice") || !slices.Contains(stepIDs(v), "verify:px:92:concept") {
+		t.Errorf("only the concept check should remain: %v", stepIDs(v))
+	}
+	if _, err := s.SubmitAssessment(ctx, goal, SubmitInput{SetID: "sql-practice-3-a", Nonce: nonce, Answers: answers(t, "sql-practice-3-a", 3)}); !errors.As(err, &inputErr) {
+		t.Errorf("a set for a check that is closed: %v", err)
 	}
 	// And the check offered for level 3 is a level 3 set.
-	view, err := s.Assessment(ctx, goal, "verify:px:92:practice", "")
-	if err != nil || view.Set.Level != 3 || view.Set.Aspect != learning.Practice {
+	view, err := s.Assessment(ctx, goal, "verify:px:92:concept", "")
+	if err != nil || view.Set.Level != 3 || view.Set.Aspect != learning.Concept {
 		t.Errorf("offered %+v, %v", view.Set, err)
 	}
 }
@@ -287,12 +301,21 @@ func TestConcurrentSubmissionsCountOnce(t *testing.T) {
 	pid, goal := sqlGoal(t, s, true)
 
 	var wg sync.WaitGroup
+	var refusedMu sync.Mutex
+	refused := 0
 	for range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			nonce, _ := newNonce()
-			if _, err := s.SubmitAssessment(ctx, goal, SubmitInput{SetID: "sql-practice-2-a", Nonce: nonce, Answers: answers(t, "sql-practice-2-a", 3)}); err != nil {
+			_, err := s.SubmitAssessment(ctx, goal, SubmitInput{SetID: "sql-practice-2-a", Nonce: nonce, Answers: answers(t, "sql-practice-2-a", 3)})
+			var inputErr *InputError
+			switch {
+			case errors.As(err, &inputErr): // the first pass closed the check
+				refusedMu.Lock()
+				refused++
+				refusedMu.Unlock()
+			case err != nil:
 				t.Errorf("submit: %v", err)
 			}
 		}()
@@ -308,8 +331,8 @@ func TestConcurrentSubmissionsCountOnce(t *testing.T) {
 	}
 	comp, _ := st.Competency(ctx, pid)
 	state := comp.State("px:92", learning.Practice)
-	if len(attempts) != 8 || counted != 1 || state.Repeats != 7 || state.Supported != 2 {
-		t.Errorf("attempts %d, counted %d, repeats %d, supported %d", len(attempts), counted, state.Repeats, state.Supported)
+	if len(attempts) != 1 || counted != 1 || refused != 7 || state.Supported != 2 {
+		t.Errorf("attempts %d, counted %d, refused %d, supported %d", len(attempts), counted, refused, state.Supported)
 	}
 	if plans, _ := st.Plans(ctx, goal); len(plans) != 2 {
 		t.Errorf("%d path versions: only the first submission changes the path", len(plans))
@@ -511,5 +534,30 @@ func TestAttemptsSurviveARestart(t *testing.T) {
 	}
 	if view, err := s.Profile(ctx, pid); err != nil || len(view.Taken) != 1 || view.Taken[0].Title == "" {
 		t.Errorf("profile history: %+v, %v", view.Taken, err)
+	}
+}
+
+// M7 review R3: after a failure the check becomes learning, so the result page
+// must not offer sets for a check that is no longer there.
+func TestResultOffersAnotherSetOnlyWhileTheCheckIsOpen(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, nil)
+	_, goal := sqlGoal(t, s, true)
+	failed := submit(t, s, goal, "sql-practice-2-a", 1)
+	res, err := s.Result(ctx, goal, failed.ID)
+	if err != nil || !res.CheckClosed || len(res.OtherSets) != 0 {
+		t.Fatalf("after a failure: closed %v, offered %d, %v", res.CheckClosed, len(res.OtherSets), err)
+	}
+	if err := s.CompleteStep(ctx, goal, "learn:px:92:practice"); err != nil {
+		t.Fatal(err)
+	}
+	res, _ = s.Result(ctx, goal, failed.ID)
+	if res.CheckClosed || len(res.OtherSets) == 0 {
+		t.Errorf("after the learning: closed %v, offered %d", res.CheckClosed, len(res.OtherSets))
+	}
+	for _, o := range res.OtherSets {
+		if o.ID == "sql-practice-2-a" {
+			t.Error("the set already taken is offered again")
+		}
 	}
 }

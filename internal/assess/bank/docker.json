@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "docker-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "concept",
    "level": 1,
@@ -12,10 +12,10 @@
     {
      "prompt": "What is a container image?",
      "options": [
-      "A running instance of an application with its own process",
-      "A complete virtual machine disk including its own operating system kernel",
-      "A configuration file for the Docker daemon",
-      "A read-only template, holding an application and its dependencies, from which containers are started"
+      "A running instance of an application, with its own process and network",
+      "A complete virtual machine disk, including its own operating system kernel",
+      "A configuration file that tells the Docker daemon how to start up",
+      "A read-only template of an application and its dependencies, used to start containers"
      ],
      "correct": "d",
      "why": "An image is the template; a container is a running instance of it.",
@@ -25,10 +25,10 @@
     {
      "prompt": "How do containers differ from virtual machines?",
      "options": [
-      "Containers share the host's kernel and isolate processes; a VM runs a full guest operating system",
+      "Containers share the host's kernel and isolate processes; a VM runs a full guest OS",
       "Each container boots its own kernel, in the same way that a virtual machine does",
-      "Containers are heavier than virtual machines because they bundle more software",
-      "There is no difference apart from the name of the tooling that is used"
+      "Containers are heavier than virtual machines, because they bundle more software",
+      "There is no real difference apart from the name of the tooling used to run them"
      ],
      "correct": "a",
      "why": "Sharing the kernel is why containers start quickly and use less memory than virtual machines.",
@@ -38,10 +38,10 @@
     {
      "prompt": "What is a Dockerfile for?",
      "options": [
-      "It records which containers are currently running",
-      "It stores the network settings of the Docker host",
+      "It records which containers are currently running on the host",
+      "It stores the network settings that the Docker host applies",
       "It lists the instructions Docker follows to build an image",
-      "It archives the log output of a container"
+      "It archives the log output that a container writes over time"
      ],
      "correct": "c",
      "why": "A Dockerfile is the recipe for an image.",
@@ -52,7 +52,7 @@
   },
   {
    "id": "docker-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "concept",
    "level": 2,
@@ -75,10 +75,10 @@
     {
      "prompt": "Why do Dockerfiles usually copy the dependency manifest and install dependencies before copying the rest of the source?",
      "options": [
-      "Because Docker refuses to copy directories before files",
-      "So that the dependency layer stays cached and is not rebuilt when only the source code changes",
-      "Because dependencies must be installed before any file exists in the image",
-      "Because it always makes the final image smaller"
+      "Because Docker refuses to copy whole directories before single files",
+      "So the dependency layer stays cached and is not rebuilt when only code changes",
+      "Because dependencies must be installed before any other file exists in the image",
+      "Because copying the manifest first always makes the final image smaller"
      ],
      "correct": "b",
      "why": "Layers are cached in order. A change invalidates its own layer and every layer after it.",
@@ -88,10 +88,10 @@
     {
      "prompt": "What does EXPOSE 8080 in a Dockerfile do on its own?",
      "options": [
-      "It publishes port 8080 to the host automatically when the container starts",
-      "It opens port 8080 in the host's firewall for incoming connections",
-      "It documents the port the app listens on; it does not publish the port to the host",
-      "It makes the container use the host's network instead of its own"
+      "It publishes port 8080 to the host automatically whenever the container starts",
+      "It opens port 8080 in the host's firewall so that incoming connections arrive",
+      "It documents the port the app listens on; it does not publish it to the host",
+      "It makes the container use the host's network stack instead of its own one"
      ],
      "correct": "c",
      "why": "EXPOSE is metadata. Publishing is a separate step when the container is run.",
@@ -102,7 +102,7 @@
   },
   {
    "id": "docker-concept-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "concept",
    "level": 2,
@@ -112,10 +112,10 @@
     {
      "prompt": "What is the difference between ENTRYPOINT and CMD in a Dockerfile?",
      "options": [
-      "ENTRYPOINT sets the executable that always runs; CMD gives default arguments you can override",
-      "CMD runs while the image is built; ENTRYPOINT runs when the container starts",
+      "ENTRYPOINT sets the executable that runs; CMD gives default arguments to override",
+      "CMD runs while the image is being built; ENTRYPOINT runs when the container starts",
       "ENTRYPOINT can be overridden on the command line; CMD can never be overridden",
-      "They are two names for the same instruction"
+      "They are two names for the same instruction, kept for backward compatibility"
      ],
      "correct": "a",
      "why": "Together they define the start command. docker run arguments replace CMD, not ENTRYPOINT.",
@@ -125,10 +125,10 @@
     {
      "prompt": "What is the difference between a bind mount and a named volume?",
      "options": [
-      "A bind mount maps a chosen host path into the container; a named volume is managed by Docker",
-      "A bind mount is copied into the image at build time; a named volume is not",
-      "A named volume is deleted when the container stops; a bind mount is not",
-      "A bind mount works only between two containers that share one network"
+      "A bind mount maps a chosen host path into the container; Docker manages a named volume",
+      "A bind mount is copied into the image at build time; a named volume is attached at run time",
+      "A named volume is deleted when its container stops; a bind mount stays on the host",
+      "A bind mount works only between two containers that share one user-defined network"
      ],
      "correct": "a",
      "why": "Bind mounts depend on the host's directory layout. Named volumes are managed by Docker.",
@@ -138,10 +138,10 @@
     {
      "prompt": "Two containers run on the same user-defined bridge network. How can one reach the other?",
      "options": [
-      "Only through a port published to the host",
-      "Only through the host's IP address",
-      "By the other container's name or service name, which Docker's built-in DNS resolves",
-      "They cannot reach each other without a Kubernetes cluster"
+      "Only through a port that the other container publishes to the host",
+      "Only through the host's IP address and the port mapping of the container",
+      "By the other container's name, which Docker's built-in DNS resolves",
+      "They cannot reach each other unless they run in one Kubernetes pod"
      ],
      "correct": "c",
      "why": "On a user-defined network containers can resolve each other by name. The default bridge does not offer that.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "docker-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "What is the main reason to use a multi-stage build?",
      "options": [
-      "To run several containers from a single Dockerfile at the same time, one per stage",
-      "To keep build tools and sources out of the final image, copying only the build output into it",
-      "To build the image for several CPU architectures in a single pass",
-      "To make docker pull faster by compressing the layers twice"
+      "To run several containers from one Dockerfile at the same time, one per stage",
+      "To keep build tools and sources out of the final image, copying only the output",
+      "To build the image for several CPU architectures in a single docker build pass",
+      "To make docker pull faster, because each stage's layers are compressed twice"
      ],
      "correct": "b",
      "why": "Earlier stages can hold compilers and caches; only what is copied forward ends up in the final image.",
@@ -175,10 +175,10 @@
     {
      "prompt": "An application started with the shell form CMD python app.py ignores docker stop and is killed after the grace period. What is a likely cause?",
      "options": [
-      "Docker sends SIGKILL immediately and never sends SIGTERM to any container",
-      "Python programs cannot receive signals when they run inside a container",
+      "Docker sends SIGKILL straight away and never sends SIGTERM to a container",
+      "Python programs cannot receive signals at all when they run inside a container",
       "The container needs the --privileged flag before it can receive signals from Docker",
-      "The shell is process 1 and may not forward SIGTERM; the exec form of CMD avoids this"
+      "The shell is process 1 and may not forward SIGTERM; the exec form of CMD avoids it"
      ],
      "correct": "d",
      "why": "docker stop sends SIGTERM to process 1. In shell form that process is the shell.",
@@ -189,9 +189,9 @@
      "prompt": "Which statement about running a container's process as root is correct?",
      "options": [
       "Root inside a container has no special rights, because the container is isolated from the host",
-      "Root inside the container can never reach files on the host, whatever is mounted into it",
-      "Root in the container is user ID 0 on the host kernel, so an escape is serious; a non-root user lowers the risk",
-      "A non-root user cannot be used in a container, because ports below 1024 would then be unavailable"
+      "Root inside a container can never reach files on the host, whatever is mounted into it",
+      "Root in the container is UID 0 on the host kernel, so an escape is serious; prefer non-root",
+      "A non-root user cannot be used in a container, because ports below 1024 would be unavailable"
      ],
      "correct": "c",
      "why": "Containers are isolated by the kernel, not by a separate machine, so privileges still matter.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "docker-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "practice",
    "level": 2,
@@ -212,9 +212,9 @@
     {
      "prompt": "An app container started with docker run cannot reach a database container; connecting to localhost:5432 from the app fails. What is the likely cause and fix?",
      "options": [
-      "localhost is the app container itself; use one user-defined network or Compose and connect by the database's name",
-      "The database needs the --privileged flag so that other containers are allowed to reach it",
-      "The app image must be rebuilt with EXPOSE 5432 before it can connect to the database",
+      "localhost is the app container itself; put both on one network and use the database's name",
+      "The database container needs the --privileged flag so that other containers may reach it",
+      "The app image must be rebuilt with EXPOSE 5432 before it is allowed to reach the database",
       "The app must connect to 0.0.0.0 instead of localhost, because 0.0.0.0 reaches every container"
      ],
      "correct": "a",
@@ -238,10 +238,10 @@
     {
      "prompt": "You change the source and run docker build -t app . again, but the running container still shows the old behaviour. What is missing?",
      "options": [
-      "The build used cached layers, so build again with --no-cache and the running container will update",
-      "The existing container still runs the old image; stop and remove it and start a new one from the rebuilt image",
-      "Docker must be restarted before it sees a rebuilt image",
-      "The Dockerfile needs an EXPOSE line for the change to apply"
+      "The build used cached layers, so build again with --no-cache and the running container updates",
+      "The running container still uses the old image; replace it with one started from the new image",
+      "Docker must be restarted before it notices that an image has been rebuilt with the same tag",
+      "The Dockerfile needs an EXPOSE line, without which source changes are not applied"
      ],
      "correct": "b",
      "why": "A container is created from an image at start. Rebuilding the image does not change containers that already exist.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "docker-practice-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "practice",
    "level": 2,
@@ -288,10 +288,10 @@
     {
      "prompt": "In Docker Compose, web depends on db, but web crashes at start because db is not yet accepting connections. What is the best fix?",
      "options": [
-      "Give db a health check and make web wait for it with depends_on and condition: service_healthy",
-      "Rely on depends_on alone, which waits until db accepts connections",
-      "Add a one-second sleep to the web image's Dockerfile",
-      "Run the database process inside the web container, so that they start together"
+      "Give db a health check, and make web wait with depends_on: condition: service_healthy",
+      "Rely on depends_on alone, which already waits until db accepts connections",
+      "Add a one-second sleep at the start of the web image's Dockerfile so db is ready",
+      "Run the database process inside the web container, so that the two start together"
      ],
      "correct": "a",
      "why": "depends_on by itself orders start-up only; it does not wait for the service to be ready.",
@@ -302,7 +302,7 @@
   },
   {
    "id": "docker-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "practice",
    "level": 3,
@@ -312,10 +312,10 @@
     {
      "prompt": "A production image runs as root, includes compilers, and has a secret baked in through an ARG used during the build. Which changes address these risks?",
      "options": [
-      "Delete the secret in a later RUN instruction, which removes it from the image history as well",
+      "Delete the secret in a later RUN instruction, which also removes it from the image history",
       "Keep running as root, but keep the image in a private registry so that only staff can pull it",
-      "Use a multi-stage build, run as a non-root USER, and supply secrets at run time or through build secret mounts",
-      "Base64-encode the secret and store it in an ENV instruction, so that it is not readable"
+      "Use a multi-stage build, run as a non-root USER, and pass secrets at run time or as build secrets",
+      "Base64-encode the secret and store it in an ENV instruction, so that it is not readable in logs"
      ],
      "correct": "c",
      "why": "Anything written to an earlier layer stays in the image history. Encoding is not protection.",
@@ -325,9 +325,9 @@
     {
      "prompt": "A container exits with code 137 under load in production but not on a developer's machine. What do you check first?",
      "options": [
-      "Remove the memory limits from every container on the host, so that none can be killed",
-      "Add a restart policy and ignore the exit code, since the container comes back",
-      "Rebuild the image with a newer base image, in case the old one has a bug",
+      "Remove the memory limits from every container on the host, so that none of them can be killed",
+      "Add a restart policy and ignore the exit code, since the container comes back on its own",
+      "Rebuild the image with a newer base image, in case the old base image has a memory bug",
       "Whether it was killed for exceeding its memory limit; compare the limit with real usage"
      ],
      "correct": "d",
@@ -338,10 +338,10 @@
     {
      "prompt": "A rolling deployment of a new image version drops in-flight requests. Which changes help most?",
      "options": [
-      "Give the containers more CPU so that requests finish before the old version stops",
-      "Handle SIGTERM in the app, allow a stop grace period, and use health checks before routing traffic",
-      "Deploy the new version under the latest tag so that it replaces the old one",
-      "Run the old and new versions on the same host port so that traffic is shared"
+      "Give the containers more CPU, so that every request finishes before the old version stops",
+      "Handle SIGTERM in the app, allow a stop grace period, and route only to healthy containers",
+      "Deploy the new version under the latest tag, so that it replaces the old one in one step",
+      "Run the old and new versions on the same host port, so that the traffic is shared out evenly"
      ],
      "correct": "b",
      "why": "Graceful shutdown and readiness checks let old instances finish their work and keep traffic away from instances not yet ready.",

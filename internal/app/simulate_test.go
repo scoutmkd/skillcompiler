@@ -92,6 +92,9 @@ func TestDemonstrationInTheWorkspace(t *testing.T) {
 	if p.Capacity.Minutes != 900 || p.Capacity.Days != 21 || p.Mandatory != (learning.Estimate{Low: 830, Base: 1100, High: 1640}) || p.Margin.Base != -200 {
 		t.Fatalf("start: capacity %+v, mandatory %+v, margin %+v", p.Capacity, p.Mandatory, p.Margin)
 	}
+	if p.Label != learning.LabelExceeds {
+		t.Errorf("start label = %q", p.Label)
+	}
 	if len(v.Unblock) != 2 || v.Unblock[0].WeeklyMinutes != 390 || v.Unblock[0].NewDeadline != "2027-01-09" || v.Unblock[1].WeeklyMinutes != 570 {
 		t.Errorf("unblocking = %+v", v.Unblock)
 	}
@@ -118,7 +121,7 @@ func TestDemonstrationInTheWorkspace(t *testing.T) {
 	if err := s.SetDeadline(ctx, goal, "2027-01-18", asOf); err != nil {
 		t.Fatal(err)
 	}
-	if v = view(); v.Projection.Capacity.Minutes != 1500 || v.Projection.Margin.Base != 460 || v.Projection.Margin.High != -50 {
+	if v = view(); v.Projection.Capacity.Minutes != 1500 || v.Projection.Margin.Base != 460 || v.Projection.Margin.High != -50 || v.Projection.Label != learning.LabelMayFit {
 		t.Errorf("later start: %+v", v.Projection.Margin)
 	}
 }

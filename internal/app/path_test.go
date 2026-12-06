@@ -217,7 +217,8 @@ func TestUndoRetractsButKeepsTheRecord(t *testing.T) {
 	if len(log) != 2 || log[0].Kind != learning.Completion || log[1].Kind != learning.Retraction || log[1].Retracts != log[0].ID {
 		t.Errorf("the log must keep both records: %+v", log)
 	}
-	if err := s.UndoCompletion(ctx, goal, v.Ledger[0].RecordID); !errors.Is(err, store.ErrNotFound) {
+	var inputErr *InputError
+	if err := s.UndoCompletion(ctx, goal, v.Ledger[0].RecordID); !errors.As(err, &inputErr) {
 		t.Errorf("undoing twice: %v", err)
 	}
 }
@@ -370,6 +371,107 @@ func TestCompletionKeepsOtherPendingChangesApart(t *testing.T) {
 	for _, c := range completion.Changes {
 		if strings.Contains(c.StepID, "px:92") && c.Kind != learning.ChangePreserved {
 			t.Errorf("the SQL change belongs to the claim, not to the completion: %+v", c)
+		}
+	}
+}
+
+// Deferred review finding 12: a route choice must not outlive the membership it
+// was made for.
+func TestRouteChoiceIsForgottenWhenItsAlternativeLeavesTheGroup(t *testing.T) {
+	ctx := context.Background()
+	s, st := newService(t, nil)
+	pid := profileFor(t, s)
+	alt := func(g int) Judgement { j := decide(learning.Must, 0, 2); j.AltGroup = g; return j }
+	goal := confirmedGoalText(t, s, pid, "Fictional role: services in Java or Golang.", map[string]Judgement{"Java": alt(1), "Golang": alt(1)})
+	if err := s.ChooseRoute(ctx, goal, 1, "px:52"); err != nil {
+		t.Fatal(err)
+	}
+	reqID := func(name string) int64 {
+		v, _ := s.Goal(ctx, goal)
+		for _, r := range v.Requirements {
+			if r.Name == name {
+				return r.ID
+			}
+		}
+		t.Fatalf("no %s", name)
+		return 0
+	}
+	// Golang leaves the group, then returns to it.
+	for _, g := range []int{0, 1} {
+		if err := s.UpdateRequirement(ctx, goal, reqID("Golang"), alt(g)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if choices, _ := st.AltChoices(ctx, goal); len(choices) != 0 {
+		t.Errorf("the old choice came back: %v", choices)
+	}
+	// A choice for a member that stays is kept across unrelated edits.
+	if err := s.ChooseRoute(ctx, goal, 1, "px:56"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UpdateRequirement(ctx, goal, reqID("Golang"), alt(1)); err != nil {
+		t.Fatal(err)
+	}
+	if choices, _ := st.AltChoices(ctx, goal); choices[1] != "px:56" {
+		t.Errorf("a valid choice was dropped: %v", choices)
+	}
+	// Making the chosen member not required forgets the choice too.
+	if err := s.UpdateRequirement(ctx, goal, reqID("Java"), Judgement{Importance: learning.NotRequired, AltGroup: KeepGroup}); err != nil {
+		t.Fatal(err)
+	}
+	if choices, _ := st.AltChoices(ctx, goal); len(choices) != 0 {
+		t.Errorf("a choice for a requirement that is no longer needed was kept: %v", choices)
+	}
+}
+
+// Deferred finding 13: undoing twice explains itself instead of "not found".
+func TestUndoingTwiceSaysItWasAlreadyUndone(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, nil)
+	_, goal := sqlGoal(t, s, false)
+	v, _ := s.Path(ctx, goal)
+	if err := s.CompleteStep(ctx, goal, v.Steps[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	v, _ = s.Path(ctx, goal)
+	id := v.Ledger[0].RecordID
+	if err := s.UndoCompletion(ctx, goal, id); err != nil {
+		t.Fatal(err)
+	}
+	var inputErr *InputError
+	if err := s.UndoCompletion(ctx, goal, id); !errors.As(err, &inputErr) || !strings.Contains(inputErr.Message, "already undone") {
+		t.Errorf("second undo: %v", err)
+	}
+	if err := s.UndoCompletion(ctx, goal, 9999); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("unknown record: %v", err)
+	}
+}
+
+// Deferred finding 11: a group mixing required and nice-to-have members is
+// named on the review page and treated as required.
+func TestMixedImportanceGroupIsNamed(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, nil)
+	pid := profileFor(t, s)
+	must, nice := decide(learning.Must, 0, 2), decide(learning.Nice, 0, 2)
+	must.AltGroup, nice.AltGroup = 1, 1
+	goal := confirmedGoalText(t, s, pid, "Fictional role: services in Java or Golang.", map[string]Judgement{"Java": must, "Golang": nice})
+	v, _ := s.Goal(ctx, goal)
+	if !slices.Equal(v.MixedGroups, []int{1}) {
+		t.Errorf("mixed groups = %v", v.MixedGroups)
+	}
+	// Choosing the nice-to-have member still gives mandatory work.
+	if err := s.ChooseRoute(ctx, goal, 1, "px:52"); err != nil {
+		t.Fatal(err)
+	}
+	recalculate(t, s, goal)
+	p, _ := s.Path(ctx, goal)
+	if len(p.Steps) == 0 {
+		t.Fatal("no steps")
+	}
+	for _, st := range p.Steps {
+		if !st.Must {
+			t.Errorf("%s is not mandatory although its group is required", st.ID)
 		}
 	}
 }

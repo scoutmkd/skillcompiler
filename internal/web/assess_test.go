@@ -157,10 +157,13 @@ func TestFailedAssessmentAddsLearningAndShowsTheHistory(t *testing.T) {
 	setID := regexp.MustCompile(`name="set" value="([^"]+)"`).FindStringSubmatch(qpage)[1]
 
 	_, result, _ := post(t, base+goalPath+"/assess", form(t, qpage, setID, 0))
-	for _, want := range []string{"0 of 3 correct", "Not passed", "Gap shown by a check", "Added", "Check again", "Earlier evidence"} {
+	for _, want := range []string{"0 of 3 correct", "Not passed", "Gap shown by a check", "Added", "Complete that learning first", "Earlier evidence"} {
 		if !strings.Contains(result, want) {
 			t.Errorf("failed result lacks %q", want)
 		}
+	}
+	if strings.Contains(result, "Check again") {
+		t.Error("another set was offered for a check that became learning (M7 review R3)")
 	}
 	// The failure sits beside the claim: both stay in the evidence log.
 	_, page = get(t, base+goalPath+"/path")

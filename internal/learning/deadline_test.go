@@ -239,6 +239,17 @@ func TestOptionalWorkIsDeferredBeforeMandatoryWorkIsTouched(t *testing.T) {
 	}
 }
 
+// Ten years is counted in calendar years, so leap days cannot shorten it (R6).
+func TestTenYearLimitCountsCalendarYears(t *testing.T) {
+	day := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	if _, err := CapacityFor(day, "2036-12-06", 60); err != nil {
+		t.Errorf("exactly ten years ahead was refused: %v", err)
+	}
+	if _, err := CapacityFor(day, "2036-12-07", 60); !errors.Is(err, ErrDeadlineTooFar) {
+		t.Errorf("a day beyond ten years was accepted: %v", err)
+	}
+}
+
 func TestFeasibilityLabels(t *testing.T) {
 	plan := sharedPlan(t)
 	base := Project(Inputs{Plan: plan, Capacity: capacity(t, "2027-06-01", 600)})
@@ -255,8 +266,10 @@ func TestFeasibilityLabels(t *testing.T) {
 		want    Feasibility
 	}{
 		{m.High, LabelFits}, {m.High + 500, LabelFits},
-		{m.High - 1, LabelMayFit}, {m.Base, LabelMayFit}, {m.Low, LabelMayFit},
-		{m.Low - 1, LabelExceeds}, {0, LabelExceeds},
+		// "May fit" needs the baseline to fit (DESIGN; M7 review finding R2): a
+		// capacity that only the lower estimate fits is a shortfall.
+		{m.High - 1, LabelMayFit}, {m.Base, LabelMayFit},
+		{m.Base - 1, LabelExceeds}, {m.Low, LabelExceeds}, {0, LabelExceeds},
 	} {
 		if got := atMinutes(tc.minutes).Label; got != tc.want {
 			t.Errorf("capacity %d: %q, want %q", tc.minutes, got, tc.want)

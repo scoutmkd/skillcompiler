@@ -140,17 +140,21 @@ func TestBuiltInBank(t *testing.T) {
 	}
 
 	position := map[string]int{}
-	longest, total := 0, 0
+	longest, shortest, total := 0, 0, 0
+	var ratio float64 // sum of key length / mean distractor length
 	prompts := map[string]string{}
 	for _, set := range b.All() {
 		for _, q := range set.Questions {
 			total++
 			position[q.Correct]++
-			var maxLen, correctLen, otherLen int
+			var maxLen, minLen, correctLen, otherLen, otherSum int
+			minLen = 1 << 30
 			for _, o := range q.Options {
 				maxLen = max(maxLen, len(o.Text))
+				minLen = min(minLen, len(o.Text))
 				if o.ID != q.Correct {
 					otherLen = max(otherLen, len(o.Text))
+					otherSum += len(o.Text)
 				}
 				lower := strings.ToLower(o.Text)
 				if strings.Contains(lower, "all of the above") || strings.Contains(lower, "none of the above") ||
@@ -164,6 +168,10 @@ func TestBuiltInBank(t *testing.T) {
 			if correctLen == maxLen {
 				longest++
 			}
+			if correctLen == minLen {
+				shortest++
+			}
+			ratio += float64(correctLen) * float64(len(q.Options)-1) / float64(otherSum)
 			if correctLen > 2*otherLen {
 				t.Errorf("%s/%s: the key is far longer than the other options", set.ID, q.ID)
 			}
@@ -183,10 +191,20 @@ func TestBuiltInBank(t *testing.T) {
 			t.Errorf("the key is option %s in %.0f%% of the questions", id, share*100)
 		}
 	}
-	if share := float64(longest) / float64(total); share > 0.8 {
+	// With four options a key placed at random is the longest about a quarter of
+	// the time. Before the M7 rewrite it was 73%; the bound keeps the cue from
+	// returning, in either direction.
+	if share := float64(longest) / float64(total); share > 0.35 {
 		t.Errorf("the key is the longest option in %.0f%% of the questions", share*100)
 	}
-	t.Logf("%d probe sets, %d questions, key longest in %d (%.0f%%), positions %v", len(b.All()), total, longest, 100*float64(longest)/float64(total), position)
+	if share := float64(shortest) / float64(total); share > 0.35 {
+		t.Errorf("the key is the shortest option in %.0f%% of the questions", share*100)
+	}
+	if mean := ratio / float64(total); mean < 0.9 || mean > 1.1 {
+		t.Errorf("the key is on average %.2f times as long as a distractor", mean)
+	}
+	t.Logf("%d probe sets, %d questions, key longest in %d, shortest in %d, length ratio %.2f, positions %v",
+		len(b.All()), total, longest, shortest, ratio/float64(total), position)
 }
 
 func TestExplainIsHonestAboutWhatIsShown(t *testing.T) {

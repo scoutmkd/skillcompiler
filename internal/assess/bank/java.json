@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "java-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "concept",
    "level": 1,
@@ -12,10 +12,10 @@
     {
      "prompt": "What does the Java Virtual Machine (JVM) do?",
      "options": [
-      "It converts Java source code into machine code for one specific operating system only",
-      "It downloads and installs the libraries a program needs",
-      "It stores the program's data in a database",
-      "It runs compiled Java bytecode, so the same compiled program can run on any platform that has a JVM"
+      "It converts Java source code into machine code for one specific operating system",
+      "It downloads and installs the libraries that a program lists as its dependencies",
+      "It stores the program's objects in a database so that they survive a restart",
+      "It runs compiled bytecode, so the same compiled program runs wherever a JVM exists"
      ],
      "correct": "d",
      "why": "Java is compiled to bytecode, which the JVM executes.",
@@ -25,10 +25,10 @@
     {
      "prompt": "What is the difference between a class and an object?",
      "options": [
-      "A class is a blueprint of fields and methods; an object is an instance made from it",
-      "An object is a blueprint for classes; a class is one instance of an object",
-      "A class holds data only; an object holds only methods",
-      "They are two words for the same thing"
+      "A class is a blueprint of fields and methods; an object is an instance of it",
+      "An object is a blueprint for classes; a class is one instance made from an object",
+      "A class holds only data fields; an object adds the methods that work on that data",
+      "They are two words for the same thing, used in different parts of the language"
      ],
      "correct": "a",
      "why": "Many objects can be created from one class.",
@@ -52,7 +52,7 @@
   },
   {
    "id": "java-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "concept",
    "level": 2,
@@ -62,10 +62,10 @@
     {
      "prompt": "String a = new String(\"x\"); String b = new String(\"x\"); what do a == b and a.equals(b) give?",
      "options": [
-      "Both are true, because the strings have the same text in them",
+      "Both are true, because the two strings contain the same text",
       "a == b is true and a.equals(b) is false, because equals compares identity",
-      "Both are false, because new always creates objects that are not equal",
-      "a == b is false (different objects); a.equals(b) is true (equal contents)"
+      "Both are false, because new always creates objects that are never equal",
+      "a == b is false (different objects); a.equals(b) is true (same contents)"
      ],
      "correct": "d",
      "why": "== compares references; equals compares contents for String.",
@@ -75,10 +75,10 @@
     {
      "prompt": "What is the difference between checked and unchecked exceptions?",
      "options": [
-      "Checked exceptions occur at run time only; unchecked exceptions occur at compile time",
-      "Checked exceptions must be caught or declared, which the compiler enforces; unchecked ones need not be",
-      "Unchecked exceptions must be declared with throws; checked exceptions need not be",
-      "Checked exceptions are the ones the JVM logs automatically"
+      "Checked exceptions occur only at run time; unchecked exceptions occur at compile time",
+      "Checked exceptions must be caught or declared, enforced by the compiler; unchecked need not",
+      "Unchecked exceptions must be declared with throws; checked exceptions need not be declared",
+      "Checked exceptions are the ones the JVM logs automatically before the program carries on"
      ],
      "correct": "b",
      "why": "Checked exceptions are part of a method's contract; unchecked ones usually signal programming errors.",
@@ -102,7 +102,7 @@
   },
   {
    "id": "java-concept-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "concept",
    "level": 2,
@@ -125,10 +125,10 @@
     {
      "prompt": "What does it mean to declare a reference variable final?",
      "options": [
-      "The variable cannot refer to a different object, but a mutable object can still change",
-      "The object it refers to becomes immutable and can no longer be modified",
-      "The variable can be reassigned once, after which it is locked",
-      "The variable is stored in a faster area of memory, which speeds up access"
+      "The variable cannot refer to another object, but a mutable object can still change",
+      "The object it refers to becomes immutable, so none of its fields can be modified",
+      "The variable can be reassigned once more after initialisation, and is then locked",
+      "The variable is stored in a faster area of memory, which speeds up every access"
      ],
      "correct": "a",
      "why": "final protects the reference, not the object's state.",
@@ -138,10 +138,10 @@
     {
      "prompt": "What is try-with-resources used for?",
      "options": [
-      "It retries the block until no exception is thrown, up to a limit",
-      "It runs the block on a separate thread so that it cannot block the caller",
-      "It closes AutoCloseable resources automatically when the block ends, even after an exception",
-      "It allocates the resources before the program starts, so that they are ready"
+      "It retries the block until no exception is thrown, up to a configured number of attempts",
+      "It runs the block on a separate thread, so that a slow resource cannot block the caller",
+      "It closes AutoCloseable resources when the block ends, even after an exception",
+      "It opens the resources before the program starts, so that they are ready when needed"
      ],
      "correct": "c",
      "why": "It replaces manual finally blocks for streams, connections and similar resources.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "java-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "An object is put into a HashMap and then a field used by its hashCode is changed. What is the likely result?",
      "options": [
-      "The map automatically moves the entry to the correct bucket when the field changes",
-      "The entry usually cannot be found with get, because the object now hashes to another bucket",
-      "get still finds it, because the map compares references and not hash codes",
-      "The map throws an exception as soon as the field is changed"
+      "The map moves the entry to the correct bucket automatically when the field changes",
+      "The entry usually cannot be found with get, because it now hashes to another bucket",
+      "get still finds it, because a HashMap compares references and ignores hash codes",
+      "The map throws a ConcurrentModificationException as soon as the field is changed"
      ],
      "correct": "b",
      "why": "Keys should be effectively immutable while they are in a map.",
@@ -176,9 +176,9 @@
      "prompt": "What does the volatile keyword guarantee?",
      "options": [
       "Every operation on the variable is atomic, including increments and compound updates",
-      "The variable is kept in the processor cache, which makes every access faster",
-      "Only one thread at a time can read or write the variable, as with a lock",
-      "Writes become visible to other threads and are ordered, but count++ is still not atomic"
+      "The variable is kept in the processor cache, which makes every read and write faster",
+      "Only one thread at a time can read or write the variable, as if it were guarded by a lock",
+      "Writes become visible to other threads in order, but count++ is still not atomic"
      ],
      "correct": "d",
      "why": "Use an atomic class or a lock when a read and a write must happen as one step.",
@@ -188,10 +188,10 @@
     {
      "prompt": "When can the garbage collector reclaim an object?",
      "options": [
-      "Immediately after the variable that referred to it is set to null, always",
-      "Only when the program calls System.gc()",
+      "As soon as the last variable that referred to it is set to null, before anything else runs",
+      "Only when the program calls System.gc(), which asks the JVM to collect garbage",
       "When it is no longer reachable from any live thread, static field or other root",
-      "Only after the object's finalize method has run"
+      "Only after its finalize method has run and has returned without throwing"
      ],
      "correct": "c",
      "why": "Reachability decides, and the collector chooses when. System.gc() is only a hint.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "java-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "practice",
    "level": 2,
@@ -212,10 +212,10 @@
     {
      "prompt": "A method may return null and you need to call a method on its result without risking a NullPointerException. What is a sound approach?",
      "options": [
-      "Check for null before using the result, or return Optional and handle the empty case",
-      "Catch NullPointerException and ignore it whenever it happens",
-      "Cast the result to Object before calling the method on it",
-      "Assign an empty string to the variable and call the method on it"
+      "Check for null before using the result, or return Optional and handle empty",
+      "Catch NullPointerException around the call and ignore it whenever it happens",
+      "Cast the result to Object first, because Object methods never throw on null",
+      "Assign an empty string to the variable first and then call the method on it"
      ],
      "correct": "a",
      "why": "Handle the absent case explicitly instead of letting the exception decide.",
@@ -225,9 +225,9 @@
     {
      "prompt": "You must sort a List<Person> by last name and then by first name. Which is correct?",
      "options": [
-      "Collections.sort(people), which sorts by the fields automatically",
-      "people.sort(Comparator.comparing(Person::hashCode))",
-      "Put the people in a HashSet, which keeps them sorted by name",
+      "Collections.sort(people), which compares the fields of each Person automatically",
+      "people.sort(Comparator.comparing(Person::hashCode).thenComparing(Person::toString))",
+      "Put the people in a TreeSet without a comparator, which keeps them sorted by name",
       "people.sort(Comparator.comparing(Person::getLastName).thenComparing(Person::getFirstName))"
      ],
      "correct": "d",
@@ -239,9 +239,9 @@
      "prompt": "A method reads from an InputStream, and the stream must be closed even if reading throws. What should it use?",
      "options": [
       "A catch block that closes the stream only when an exception occurs",
-      "A try-with-resources statement",
-      "Nothing: the garbage collector closes it promptly",
-      "A close call placed before the first read"
+      "A try-with-resources statement around the reading code",
+      "Nothing: the garbage collector closes the stream promptly",
+      "A close call placed just before the first read of the stream"
      ],
      "correct": "b",
      "why": "try-with-resources closes on every exit path.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "java-practice-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "practice",
    "level": 2,
@@ -275,9 +275,9 @@
     {
      "prompt": "You need the number of times each word occurs in a list of words. Which is idiomatic?",
      "options": [
-      "A Set<String>, which counts duplicates as it adds them",
-      "A List<String> with contains() called for each word",
-      "An int array indexed by the first letter of each word",
+      "A Set<String>, which counts the duplicates as each word is added",
+      "A List<String> with contains() called for each word before adding it",
+      "An int array indexed by the first letter of each word in the list",
       "A Map<String, Integer> updated with counts.merge(word, 1, Integer::sum)"
      ],
      "correct": "d",
@@ -302,7 +302,7 @@
   },
   {
    "id": "java-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:56",
    "aspect": "practice",
    "level": 3,
@@ -338,10 +338,10 @@
     {
      "prompt": "A service has 200 request threads, and when one remote dependency slows down the whole service stalls. Which measures help?",
      "options": [
-      "Remove the timeouts so that requests are never abandoned too early",
+      "Remove the timeouts so that slow requests are never abandoned too early",
       "Set timeouts, limit the concurrency used for that dependency, and fail fast",
-      "Retry every failed call immediately, without limit, until it works",
-      "Reduce the pool to one thread, so that requests queue up in order"
+      "Retry every failed call immediately and without limit until it succeeds",
+      "Reduce the pool to one thread, so that requests queue up in arrival order"
      ],
      "correct": "b",
      "why": "Without limits, slow calls hold every thread. Timeouts and isolation keep one dependency from taking the whole service down.",

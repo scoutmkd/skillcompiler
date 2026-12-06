@@ -84,6 +84,9 @@
   <ul class="plain">{{range $r.OtherSets}}<li><a href="/goals/{{$r.Goal.ID}}/assess?step={{$a.StepID}}&amp;set={{.ID}}">{{.Title}}</a></li>{{end}}</ul>
 </section>
 {{end}}{{end}}
+{{if and $r.CheckClosed (ne $a.Outcome "pass")}}
+<p class="alert" role="status">This check is no longer on your path: learning has taken its place. <a href="/goals/{{$r.Goal.ID}}/path">Complete that learning first</a>; the check then comes back so you can take a different set.</p>
+{{end}}
 
 <section aria-labelledby="earlier-heading">
   <h2 id="earlier-heading">Earlier evidence for {{$a.Name}} ({{aspectLabel $a.Aspect}})</h2>

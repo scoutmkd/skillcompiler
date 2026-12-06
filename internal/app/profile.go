@@ -56,6 +56,8 @@ func (s *Service) CreateProfile(ctx context.Context, in ProfileInput) (int64, er
 
 // UpdateProfile changes the descriptive fields. Evidence is untouched.
 func (s *Service) UpdateProfile(ctx context.Context, id int64, in ProfileInput) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	p, err := in.build()
 	if err != nil {
 		return err
@@ -87,6 +89,8 @@ func (s *Service) resolveSkill(name string) (taxonomy.Skill, error) {
 // new self-reports only where the claim changed, and never touches assessment
 // or completion records. Both aspects are written together or not at all.
 func (s *Service) SetClaim(ctx context.Context, profileID int64, skillName string, concept, practice learning.Level) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	skill, err := s.resolveSkill(skillName)
 	if err != nil {
 		return err
@@ -124,6 +128,8 @@ func (s *Service) claim(ctx context.Context, profileID int64, skill taxonomy.Ski
 // including assessments, stay on file. Only skills already in the profile's log
 // can be withdrawn.
 func (s *Service) ClearClaim(ctx context.Context, profileID int64, id taxonomy.ID) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	log, err := s.store.Evidence(ctx, profileID)
 	if err != nil {
 		return err

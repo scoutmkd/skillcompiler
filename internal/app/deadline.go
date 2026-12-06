@@ -42,6 +42,8 @@ type DeadlineView struct {
 // Past dates are accepted and reported as expired; text that is not a date, or a
 // date more than ten years away, is refused. It never changes the path.
 func (s *Service) SetDeadline(ctx context.Context, goalID int64, date string, now time.Time) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	if _, err := learning.CapacityFor(now, date, 0); err != nil {
 		switch {
 		case errors.Is(err, learning.ErrBadDeadline):

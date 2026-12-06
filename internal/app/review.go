@@ -39,6 +39,7 @@ type GoalView struct {
 	Sections     []Section
 	Undecided    int
 	Groups       map[int][]string // alternative group number to member names
+	MixedGroups  []int            // groups with both required and nice-to-have members
 	Blocker      string           // why the requirements cannot be confirmed yet, if so
 }
 
@@ -77,11 +78,22 @@ func (s *Service) Goal(ctx context.Context, id int64) (GoalView, error) {
 		}
 		v.Sections = append(v.Sections, sec)
 	}
+	roles := map[int]map[learning.Role]bool{}
 	for _, r := range reqs {
 		if r.AltGroup > 0 {
 			v.Groups[r.AltGroup] = append(v.Groups[r.AltGroup], r.Name)
+			if roles[r.AltGroup] == nil {
+				roles[r.AltGroup] = map[learning.Role]bool{}
+			}
+			roles[r.AltGroup][learning.RoleOf(r.Importance)] = true
 		}
 	}
+	for n, rs := range roles {
+		if rs[learning.RoleRequired] && rs[learning.RoleDesirable] {
+			v.MixedGroups = append(v.MixedGroups, n)
+		}
+	}
+	slices.Sort(v.MixedGroups)
 	switch {
 	case v.Undecided > 0:
 		v.Blocker = fmt.Sprintf("%d requirement(s) still need your decision.", v.Undecided)
@@ -120,6 +132,8 @@ func (s *Service) Goals(ctx context.Context) ([]GoalRow, error) {
 
 // ConfirmRequirements records that the developer reviewed the requirements.
 func (s *Service) ConfirmRequirements(ctx context.Context, goalID int64) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	err := s.store.ConfirmRequirements(ctx, goalID)
 	switch {
 	case errors.Is(err, store.ErrUndecided):
@@ -184,6 +198,8 @@ func (s *Service) analyse(ctx context.Context, g learning.Goal) (learning.Analys
 
 // ChooseRoute records which alternative of a group the developer prefers.
 func (s *Service) ChooseRoute(ctx context.Context, goalID int64, group int, skill taxonomy.ID) error {
+	s.mu.Lock() // every write that changes what a path is compiled from (M7 review R7)
+	defer s.mu.Unlock()
 	g, err := s.store.Goal(ctx, goalID)
 	if err != nil {
 		return err

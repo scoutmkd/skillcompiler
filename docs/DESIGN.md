@@ -106,7 +106,9 @@ scores a keyed question.
 
 A submission carries the probe set, a one-time nonce and the answers. Skill,
 aspect, level and profile come from the probe set and the goal, never from the
-form. The key is not in the page; every question must be answered. In one
+form, and the latest path must hold a check for exactly that skill, aspect and
+level: a result cannot be recorded for a level the path does not ask about (D30).
+After a failure the check becomes learning; it comes back once that is done. The key is not in the page; every question must be answered. In one
 transaction the program stores the evidence record (pass, fail or mixed, with the
 probe set as its reference), the path snapshots that follow and an immutable
 attempt row tying them together; if any part fails nothing is kept. The same
@@ -167,7 +169,12 @@ kind (learn or verify), skill and aspect. Learning steps cover the range from th
 developer's starting level to the highest target asked for, so a skill needed
 twice appears once. Hard prerequisites come only from the overlay and are checked
 against the same evidence rules; one that is claimed or completed but not
-assessed is accepted and labelled. Order: checks first (they can change the
+assessed is accepted as a labelled planning assumption, never as support. A
+prerequisite whose evidence is conflicting, awaiting a re-check or inconclusive is
+never treated as satisfied: a check for it is added, mandatory when the dependent
+is, and the dependent waits for it (D28). Prerequisite levels are fixed minimums
+from the overlay, whatever the dependent's target. A route choice is forgotten as
+soon as its alternative stops being a required or desirable member of the group. Order: checks first (they can change the
 path), then topological order with required before nice-to-have, concept before
 practice, then name and ID, so input order never matters. Cycles and unknown
 skills are errors. Effort is a table of estimated minutes per level and aspect,

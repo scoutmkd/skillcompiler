@@ -224,13 +224,34 @@ func stepID(kind StepKind, skill taxonomy.ID, aspect Aspect) string {
 }
 
 func (b *builder) addVerify(gap ReqGap, a AspectGap) {
-	id := stepID(StepVerify, gap.Req.Skill, a.Aspect)
-	b.steps[id] = &Step{
-		ID: id, Kind: StepVerify, Skill: gap.Req.Skill, Name: gap.Req.Name, Aspect: a.Aspect,
+	b.verify(&Step{
+		ID: stepID(StepVerify, gap.Req.Skill, a.Aspect), Kind: StepVerify, Skill: gap.Req.Skill, Name: gap.Req.Name, Aspect: a.Aspect,
 		Target: a.Target, Minutes: VerifyMinutes, Must: gap.Must,
 		Reason:     Reason{Code: "VERIFY_" + a.Verdict.Code, Text: a.Verdict.Why + " This step is a check, not learning: it cannot be marked done."},
 		ServesReqs: []string{gap.Req.Name},
+	})
+}
+
+// verify adds a check, or merges it into the check already planned for the same
+// skill and aspect: the higher target and mandatory win, and a requirement's own
+// reason is kept over a prerequisite's.
+func (b *builder) verify(s *Step) {
+	have := b.steps[s.ID]
+	if have == nil {
+		b.steps[s.ID] = s
+		return
 	}
+	have.Target = max(have.Target, s.Target)
+	have.Must = have.Must || s.Must
+	for _, r := range s.ServesReqs {
+		if !slices.Contains(have.ServesReqs, r) {
+			have.ServesReqs = append(have.ServesReqs, r)
+		}
+	}
+	if len(have.ServesReqs) == 0 || (len(s.ServesReqs) > 0 && strings.HasPrefix(have.Reason.Code, "VERIFY_PREREQ_")) {
+		have.Reason = s.Reason
+	}
+	slices.Sort(have.ServesReqs)
 }
 
 // demand merges a request into the step for its skill and aspect and expands
@@ -277,10 +298,26 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 		need := Level(p.Level)
 		v := Assess(b.comp.State(p.Requires, d.aspect), need, false, transferCredit(b.comp, b.graph, p.Requires, d.aspect, need))
 		note := Prereq{Name: req.Name, Level: need, Why: p.Why}
-		if v.Action != ActionLearn {
+		switch v.Action {
+		case ActionNone:
+			// Supported, or claimed or completed: a claim is accepted as a planning
+			// assumption here, and its label says it is not assessed.
 			note.State = prereqState(v.Status)
 			step.addPrereq(note)
 			continue
+		case ActionVerify:
+			// Conflicting, failed and since re-learnt, or inconclusive: never
+			// treated as satisfied. A check for the prerequisite comes first.
+			note.State = prereqState(v.Status) + ": a check comes first"
+			note.StepID = stepID(StepVerify, p.Requires, d.aspect)
+			step.addPrereq(note)
+			b.verify(&Step{
+				ID: note.StepID, Kind: StepVerify, Skill: p.Requires, Name: req.Name, Aspect: d.aspect,
+				Target: need, Minutes: VerifyMinutes, Must: d.must,
+				Reason: Reason{Code: "VERIFY_PREREQ_" + v.Code, Text: fmt.Sprintf("%s at level %d is a prerequisite of %s. %s This step is a check, not learning: it cannot be marked done.", req.Name, need, name, v.Why)},
+			})
+			continue
+		case ActionLearn:
 		}
 		note.State = "needs learning first"
 		note.StepID = stepID(StepLearn, p.Requires, d.aspect)

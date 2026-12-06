@@ -32,7 +32,11 @@ would contradict a Go project.
 | Avery | Java claimed; SQL claimed but not assessed; Docker claimed | 6 | 30 h | 13 h 5 min / 17 h 20 min / 25 h 50 min | 12 h 40 min spare | Fits estimated learning budget |
 | Blake | Python claimed; SQL passed a check; Docker activity finished | 8 | 40 h | 13 h 30 min / 18 h / 27 h | 22 h spare | Fits estimated learning budget |
 | Casey | Java claimed; Docker passed a check; a Go introduction finished | 4 | 20 h | 12 h 15 min / 16 h 25 min / 24 h 40 min | 3 h 35 min spare | May fit (the upper estimate is 4 h 40 min over) |
-| Devon | Python claimed only | 5 | 25 h | 19 h 45 min / 26 h 25 min / 39 h 40 min | 1 h 25 min short | May fit (the lower estimate fits; baseline and upper do not) |
+| Devon | Python claimed only | 5 | 25 h | 19 h 45 min / 26 h 25 min / 39 h 40 min | 1 h 25 min short | Estimated preparation exceeds available capacity |
+
+"May fit" means the baseline fits and the upper estimate does not; when the
+baseline does not fit, the label is "exceeds", even if the lower estimate would
+(M7 review finding R2 aligned the code with this rule).
 
 What the differences come from, all visible on the page:
 - **Transfer.** Avery's Java knowledge lets Go concept learning start at level 1
@@ -44,13 +48,19 @@ What the differences come from, all visible on the page:
   against 9 h for Devon) but is not an assessment, so it is labelled as such.
 - **Passed check.** Casey's Docker check removes the Docker work entirely.
 
-**Requirement sensitivity** (links on the brief table; hypothetical, nothing saved):
+**Requirement sensitivity** (links on the brief table; hypothetical, nothing saved).
+The story is Docker: the client's own note says a platform team could cover it at
+first, so it is genuinely open to discussion.
 
-| If this mandatory requirement were desirable | Devon mandatory baseline | Devon label | Casey mandatory baseline | Casey label |
-|---|---|---|---|---|
-| Docker | 26 h 25 min to 17 h 25 min (margin 1 h 25 min short to 7 h 35 min spare) | May fit | unchanged (Docker already passed) | May fit |
-| SQL | 26 h 25 min to 20 h | May fit | 16 h 25 min to 10 h | Fits estimated learning budget |
-| Golang | 26 h 25 min to 15 h 25 min | Fits estimated learning budget | 16 h 25 min to 6 h 25 min | Fits estimated learning budget |
+| If Docker were desirable | Mandatory baseline | Against time (baseline) | Label |
+|---|---|---|---|
+| Devon | 26 h 25 min to 17 h 25 min | 1 h 25 min short to 7 h 35 min spare | exceeds to "May fit" |
+| Casey | unchanged (Docker already passed a check) | 3 h 35 min spare | May fit |
+
+The same arithmetic can be run for SQL and Golang, and the tests assert it
+(Devon: 20 h and 15 h 25 min; Casey: 10 h and 6 h 25 min). Those are neutral
+calculations, not proposals: removing Go from a Go project is not a reasonable
+way to save preparation time, and the page does not suggest it.
 
 The page recomputes every developer with the real planner and shows before and
 after. "Reset" returns to the original brief.
@@ -62,15 +72,20 @@ claimed, Docker practice 1 claimed, 5 hours a week. Goal text: "Fictional Harbou
 Freight order-tracking service. Written in Golang, with SQL, Docker and PostgreSQL."
 Decide Golang mandatory 2/2, SQL mandatory practice 2, Docker mandatory 1/2,
 PostgreSQL nice 1/1, confirm, calculate the path, then set the preparation deadline.
-Simulated date for the figures: 14 December 2026.
+
+**Dates.** The workspace uses the computer's real date; nothing fixes or alters
+the clock. The figures depend only on the number of days to the deadline, so
+give deadlines relative to the day of the demo: "today + 21 days" and so on. The
+test that guards these figures uses 14 December 2026 as "today"; on that day the
+dates below in brackets apply.
 
 | Step | What to do | Result from the engine |
 |---|---|---|
-| 1 | Deadline 2027-01-04 (21 days, 900 min at 5 h a week) | Mandatory 830 / 1100 / 1640 min; baseline 200 min short; "May fit — estimation uncertainty remains" |
-| 2 | Deadline Unblocker | More time: 390 min a week (+90) for the baseline, 570 (+270) for the upper estimate. Later start: 2027-01-09 or 2027-01-22. Docker desirable: 1100 to 680 min, fits baseline, not upper. Golang desirable: 1100 to 440. SQL desirable: only 20 min, still 180 over |
+| 1 | Deadline today + 21 days (2027-01-04): 900 min at 5 h a week | Mandatory 830 / 1100 / 1640 min; baseline 200 min short; "Estimated preparation exceeds available capacity" |
+| 2 | Deadline Unblocker | More time: 390 min a week (+90) for the baseline, 570 (+270) for the upper estimate. Later start: today + 26 days (2027-01-09) or today + 39 days (2027-01-22). Docker desirable: 1100 to 680 min, fits the baseline, not the upper estimate. SQL desirable: only 20 min, still 180 over. (Golang desirable: 1100 to 440, shown as neutral arithmetic, not a proposal.) |
 | 3 | Take the SQL practice 2 assessment (answer three right) | The SQL check closes; path version 2; mandatory baseline 1100 to 1080 |
 | 4 | Complete the Docker concept step | Completed learning is not an assessment, but shortens the work; path version 3; baseline 1040, still 140 short |
-| 5 | Move the deadline to 2027-01-18 (1500 min) | Baseline 460 spare, upper 50 short: still "May fit" |
+| 5 | Move the deadline to today + 35 days (2027-01-18): 1500 min | Baseline 460 spare, upper 50 short: "May fit — estimation uncertainty remains" |
 
 Nothing in either part claims anyone is ready, ranks anyone, or shows that
 learning effort predicts hiring outcomes. Browser acceptance of these pages is

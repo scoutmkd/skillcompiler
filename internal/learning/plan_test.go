@@ -367,3 +367,60 @@ func TestCustomSkillCanBePlanned(t *testing.T) {
 		t.Errorf("unknown prerequisite: %v", err)
 	}
 }
+
+// A prerequisite is never silently satisfied by contradictory evidence: a
+// conflicting, re-learnt or inconclusive prerequisite gets a check first, while
+// a plain claim is accepted as a labelled planning assumption.
+func TestPrerequisiteWithDoubtfulEvidenceIsCheckedFirst(t *testing.T) {
+	g := fakePlanGraph()
+	reqs := []Requirement{want(fastapi, "FastAPI", Must, 0, 2, 0)}
+	for name, tc := range map[string]struct {
+		evidence  []Evidence
+		wantCheck bool
+		state     string
+	}{
+		"claimed":      {[]Evidence{on(python, claim(2))}, false, "self-reported, not assessed"},
+		"supported":    {[]Evidence{on(python, pass(2))}, false, "supported by assessment"},
+		"conflicting":  {[]Evidence{on(python, pass(2)), on(python, fail(1))}, true, "Conflicting evidence: a check comes first"},
+		"inconclusive": {[]Evidence{on(python, claim(2)), on(python, mixed(2))}, true, "Inconclusive check: a check comes first"},
+		"re-learnt":    {[]Evidence{on(python, claim(2)), on(python, fail(2)), on(python, done(2))}, true, "Awaiting re-check: a check comes first"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plan := compile(t, reqs, forProfile(tc.evidence...), g, nil)
+			api, ok := plan.Step("learn:px:430:practice")
+			if !ok || len(api.Prereqs) != 1 {
+				t.Fatalf("plan %v, prereqs %+v", ids(plan), api.Prereqs)
+			}
+			p := api.Prereqs[0]
+			if p.State != tc.state {
+				t.Errorf("state = %q, want %q", p.State, tc.state)
+			}
+			check, has := plan.Step("verify:px:75:practice")
+			if has != tc.wantCheck {
+				t.Fatalf("check on the path = %v, want %v: %v", has, tc.wantCheck, ids(plan))
+			}
+			if !has {
+				return
+			}
+			if p.StepID != check.ID || indexOf(t, plan, check.ID) > indexOf(t, plan, api.ID) {
+				t.Errorf("the dependent does not wait for the check: %v", ids(plan))
+			}
+			if !check.Must || check.Target != 2 || !strings.Contains(check.Reason.Text, "prerequisite of FastAPI") {
+				t.Errorf("check = %+v", check)
+			}
+		})
+	}
+}
+
+// A requirement's own check and a prerequisite check on the same skill are one
+// step: mandatory if either is, at the higher target, with the requirement's reason.
+func TestPrerequisiteCheckMergesWithTheRequirementsOwnCheck(t *testing.T) {
+	g := fakePlanGraph()
+	comp := forProfile(on(python, pass(2)), on(python, fail(1)), on(python, claim(3)))
+	reqs := []Requirement{want(fastapi, "FastAPI", Must, 0, 2, 0), want(python, "Python", Nice, 0, 1, 0)}
+	plan := compile(t, reqs, comp, g, nil)
+	check, ok := plan.Step("verify:px:75:practice")
+	if !ok || !check.Must || check.Target != 2 || strings.HasPrefix(check.Reason.Code, "VERIFY_PREREQ_") || len(check.ServesReqs) != 1 {
+		t.Errorf("merged check = %+v (%v)", check, ids(plan))
+	}
+}

@@ -25,6 +25,7 @@
 
 <h2>Requirements</h2>
 <p class="hint">Alternative groups: items with the same group number are alternatives (for example "Java or Go"). Knowing one is enough.</p>
+{{range .View.MixedGroups}}<p class="alert warn" role="status">Group {{.}} mixes required and nice-to-have alternatives. The group is treated as required: one of its members must be learnt or shown, whichever you choose.</p>{{end}}
 {{if not .View.Requirements}}<p class="hint">No requirements yet. Add one below.</p>{{end}}
 
 {{range .View.Sections}}

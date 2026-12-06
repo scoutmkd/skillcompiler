@@ -321,6 +321,11 @@ func (s *Service) UndoCompletion(ctx context.Context, goalID, recordID int64) er
 		}
 	}
 	if target == nil {
+		if slices.ContainsFunc(in.log, func(e learning.Evidence) bool {
+			return e.ID == recordID && e.Goal == goalID && e.Kind == learning.Completion
+		}) {
+			return &InputError{"That completion was already undone. It stays on file, marked as undone."}
+		}
 		return fmt.Errorf("completion %d: %w", recordID, store.ErrNotFound)
 	}
 	latest, have, err := s.store.LatestPlan(ctx, goalID)

@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "go-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "concept",
    "level": 1,
@@ -12,10 +12,10 @@
     {
      "prompt": "What does the go build command do?",
      "options": [
-      "It downloads and installs every package the project might need",
-      "It runs the program's tests and reports the coverage",
-      "It compiles a package and its dependencies, and for a main package it produces an executable",
-      "It starts the program in a debugger"
+      "It downloads every module listed in go.mod and installs them in GOPATH",
+      "It runs the package's tests and reports which lines the tests covered",
+      "It compiles a package and its dependencies; for package main it writes an executable",
+      "It compiles the program and immediately starts it in the debugger"
      ],
      "correct": "c",
      "why": "go build compiles; go run compiles and runs; go test runs tests.",
@@ -25,10 +25,10 @@
     {
      "prompt": "What is a goroutine?",
      "options": [
-      "A lightweight unit of concurrent execution, started with the go keyword",
-      "An operating system process created for each function call",
-      "A pool of reusable threads that is configured in the build file",
-      "A garbage-collection task that runs in the background"
+      "A lightweight concurrent function execution, started with the go keyword",
+      "An operating system process that the runtime creates for each function call",
+      "A pool of reusable operating system threads that is configured in go.mod",
+      "A garbage-collection task that the runtime schedules in the background"
      ],
      "correct": "a",
      "why": "Goroutines are cheap and are scheduled by the Go runtime onto operating system threads.",
@@ -38,10 +38,10 @@
     {
      "prompt": "How does idiomatic Go code usually report that a function failed?",
      "options": [
-      "The function throws an exception that the caller catches with try and catch",
-      "The function sets a global error number that the caller reads",
-      "The function calls panic, and the caller recovers",
-      "The function returns an error value as an extra result, and the caller checks it"
+      "The function throws an exception that the caller catches with try and catch blocks",
+      "The function sets a package-level error number that the caller reads afterwards",
+      "The function calls panic for every failure, and each caller recovers from it",
+      "The function returns an error value as its last result, and the caller checks it"
      ],
      "correct": "d",
      "why": "Go uses ordinary return values for errors. Panic is for unrecoverable programming errors.",
@@ -52,7 +52,7 @@
   },
   {
    "id": "go-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "concept",
    "level": 2,
@@ -62,10 +62,10 @@
     {
      "prompt": "What happens when a program assigns a value to a key of a nil map?",
      "options": [
-      "The map is created automatically and the value is stored in it",
-      "The program panics at run time; the map must be made with make first",
-      "The assignment is ignored without any error or warning",
-      "The compiler rejects the program, because the map is nil"
+      "The map is created automatically and the value is stored in the new map",
+      "The program panics at run time; the map has to be created with make first",
+      "The assignment is ignored without any error, and later reads return zero",
+      "The compiler rejects the program, because assigning into a nil map is a type error"
      ],
      "correct": "b",
      "why": "Reading from a nil map is fine, but writing to one panics.",
@@ -77,8 +77,8 @@
      "options": [
       "Immediately, because the value is queued in a buffer of one",
       "When another goroutine is ready to receive the value",
-      "After the runtime's next scheduling tick",
-      "When the receiving goroutine finishes"
+      "After the runtime's next scheduling tick has passed",
+      "When the receiving goroutine finishes its current work"
      ],
      "correct": "b",
      "why": "An unbuffered channel synchronises the sender and the receiver.",
@@ -88,10 +88,10 @@
     {
      "prompt": "What does defer do?",
      "options": [
-      "It starts the call in a new goroutine and carries on immediately",
-      "It runs the call only when the whole program exits normally",
-      "It runs the call when the whole program exits",
-      "It schedules a call to run when the function returns, in last-in, first-out order"
+      "It starts the call in a new goroutine and the function carries on immediately",
+      "It runs the call only when the whole program exits normally, not on panic",
+      "It runs the call after a short delay, on the same goroutine as the caller",
+      "It schedules a call to run when the function returns, last in, first out"
      ],
      "correct": "d",
      "why": "defer is commonly used to release resources, such as closing a file.",
@@ -102,7 +102,7 @@
   },
   {
    "id": "go-concept-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "concept",
    "level": 2,
@@ -112,10 +112,10 @@
     {
      "prompt": "How does a type satisfy an interface in Go?",
      "options": [
-      "Implicitly: it has all the methods the interface lists, and no declaration is needed",
-      "By declaring implements InterfaceName in the type's definition",
-      "By embedding the interface in the struct and registering it at start-up",
-      "By being defined in the same package as the interface"
+      "Implicitly: it has every method the interface lists, and no declaration is needed",
+      "By declaring implements InterfaceName in the type's definition, as in Java",
+      "By embedding the interface in the struct and registering the type at start-up",
+      "By being declared in the same package as the interface, with matching names"
      ],
      "correct": "a",
      "why": "Interfaces are satisfied structurally, which lets the consumer define the interface it needs.",
@@ -125,10 +125,10 @@
     {
      "prompt": "What is the main difference between a value receiver and a pointer receiver on a method?",
      "options": [
-      "A value receiver can be called on nil; a pointer receiver cannot be called on a variable",
-      "A pointer receiver can only be used on struct types defined in another package",
-      "A pointer receiver can modify the original value and avoids copying it; a value receiver works on a copy",
-      "There is no difference in behaviour, only in style"
+      "A value receiver can be called on a nil pointer; a pointer receiver needs an addressable variable",
+      "A pointer receiver can be used only on struct types that are defined in another package",
+      "A pointer receiver can modify the original and avoids a copy; a value receiver gets a copy",
+      "There is no difference in behaviour; the choice only changes how the method is documented"
      ],
      "correct": "c",
      "why": "A method with a value receiver receives a copy, so changes to its fields are not visible to the caller.",
@@ -138,10 +138,10 @@
     {
      "prompt": "What does errors.Is(err, target) do?",
      "options": [
-      "It compares the text of the two error messages",
-      "It converts err into the type of target",
-      "It panics if err is not equal to target",
-      "It reports whether any error in err's wrapped chain matches target"
+      "It compares the text of err and target, after trimming any wrapping prefixes",
+      "It converts err into the type of target and returns whether that succeeded",
+      "It reports whether err or any error it wraps matches target",
+      "It reports whether err and target were created by the same errors.New call"
      ],
      "correct": "d",
      "why": "Wrapping with %w keeps the chain that errors.Is and errors.As walk.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "go-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "var p *MyErr = nil; var err error = p; what is the value of err != nil?",
      "options": [
-      "false, because the pointer inside is nil",
-      "true, because the interface holds a type (*MyErr) even though the pointer inside it is nil",
+      "false, because the only value stored inside the interface is a nil pointer",
+      "true: the interface holds a type, *MyErr, even though its pointer is nil",
       "It does not compile, because a nil pointer cannot be assigned to an interface",
-      "It panics at run time"
+      "It panics at run time when the nil pointer is compared with nil"
      ],
      "correct": "b",
      "why": "An interface is nil only when both its type and its value are nil. Return a plain nil, not a typed nil pointer.",
@@ -175,10 +175,10 @@
     {
      "prompt": "How does a goroutine leak happen?",
      "options": [
-      "A goroutine that returns normally is never freed by the runtime and stays in memory",
-      "Goroutines leak only when they call panic",
-      "A goroutine blocks forever, for example on a channel that no other goroutine will complete",
-      "The garbage collector cannot free any goroutine"
+      "A goroutine that returns normally is kept by the runtime and is never freed",
+      "A goroutine leaks whenever it calls panic, even if the panic is recovered",
+      "It blocks forever, for example on a channel that no other goroutine will use",
+      "The garbage collector cannot free goroutines, so every goroutine leaks a little"
      ],
      "correct": "c",
      "why": "A blocked goroutine keeps its stack and anything it references. Give goroutines a way to stop, for example with a context.",
@@ -188,10 +188,10 @@
     {
      "prompt": "What does cancelling a context.Context do?",
      "options": [
-      "It closes the Done channel, a signal that cooperating code must check; it does not stop goroutines by force",
-      "It forcibly terminates every goroutine that was started with that context",
-      "It only matters for timeouts, and has no effect on manual cancellation",
-      "It is required before a goroutine can be started, to register it with the runtime"
+      "It closes the Done channel: a signal that code must check; it does not stop goroutines",
+      "It forcibly terminates every goroutine that was started with that context or its children",
+      "It matters only for deadlines and timeouts; a manual cancel call has no effect on the work",
+      "It must happen before a goroutine can be started, so that the runtime can register it"
      ],
      "correct": "a",
      "why": "Cancellation is cooperative: code has to select on Done or pass the context to calls that honour it.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "go-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "practice",
    "level": 2,
@@ -212,10 +212,10 @@
     {
      "prompt": "A function starts five goroutines and must wait for all of them to finish before it returns. What should it use?",
      "options": [
-      "A sync.WaitGroup, with Add, Done in each goroutine, and Wait",
-      "time.Sleep for a duration that is long enough in practice",
-      "A package-level bool that each goroutine sets to true when it is done",
-      "A defer in the function that starts the goroutines"
+      "A sync.WaitGroup: Add before starting, Done in each goroutine, then Wait",
+      "time.Sleep for a duration that has turned out to be long enough in practice",
+      "A package-level bool that each goroutine sets to true when it has finished",
+      "A defer in the function that starts the goroutines, placed before the loop"
      ],
      "correct": "a",
      "why": "A WaitGroup counts the running goroutines, and a sleep can only guess.",
@@ -226,9 +226,9 @@
      "prompt": "A function reads a config file and fails. Which return keeps the cause and adds context?",
      "options": [
       "return fmt.Errorf(\"read config: %v\", err)",
-      "return errors.New(\"read config failed\")",
+      "return errors.New(\"read config: \" + err.Error())",
       "return fmt.Errorf(\"read config: %w\", err)",
-      "panic(err)"
+      "log.Println(\"read config\", err); return nil"
      ],
      "correct": "c",
      "why": "%w wraps the original error so callers can still test it with errors.Is or errors.As.",
@@ -238,10 +238,10 @@
     {
      "prompt": "Several goroutines increment a shared counter and the final total is sometimes too low. What is the fix?",
      "options": [
-      "Declare the counter as a package-level variable",
+      "Declare the counter as a package-level variable so that all goroutines share it",
       "Protect the counter with a sync.Mutex, or use an atomic operation",
-      "Raise GOMAXPROCS so that goroutines do not collide",
-      "Add a defer to each increment"
+      "Raise GOMAXPROCS so that the goroutines no longer collide with each other",
+      "Add a defer to each increment so that it runs after the goroutine finishes"
      ],
      "correct": "b",
      "why": "Unsynchronised access from several goroutines is a data race. go test -race detects it.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "go-practice-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "practice",
    "level": 2,
@@ -275,10 +275,10 @@
     {
      "prompt": "An HTTP handler calls a slow database and should stop the work if the client disconnects. What should it do?",
      "options": [
-      "Start the call in a goroutine and ignore its result",
-      "Store a global flag that is set when a connection closes",
+      "Start the call in a separate goroutine and return without waiting for its result",
+      "Set a package-level flag when a connection closes, and check it after the call",
       "Pass r.Context() to the database call so that cancellation reaches it",
-      "Wrap the call in recover()"
+      "Wrap the database call in recover(), so that a disconnect cannot crash the server"
      ],
      "correct": "c",
      "why": "The request's context is cancelled when the client goes away. Calls that accept a context stop early.",
@@ -302,7 +302,7 @@
   },
   {
    "id": "go-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "practice",
    "level": 3,
@@ -312,10 +312,10 @@
     {
      "prompt": "A pipeline has a producer sending jobs on a channel and workers that use for range jobs. At the end of the run the program hangs. What is the likely cause and fix?",
      "options": [
-      "The workers must close the channel after they finish processing jobs",
-      "The channel must be buffered with a capacity equal to the number of jobs",
-      "The workers need a select statement with a default case",
-      "The producer never closes the channel, so range never ends; the sender should close it"
+      "The workers must close the channel after they have finished processing their jobs",
+      "The channel must be buffered with a capacity equal to the total number of jobs sent",
+      "The workers need a select statement with a default case so that they never block",
+      "The producer never closes the channel, so range never ends; the sender closes it"
      ],
      "correct": "d",
      "why": "A range over a channel ends only when the channel is closed. The sender closes, never the receiver.",

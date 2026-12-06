@@ -143,15 +143,19 @@ func normalise(s string) string {
 }
 
 // instruction patterns: wording aimed at a grader rather than at the question.
+// They are narrow on purpose (M7 review finding R1): a flag lowers a pass to
+// inconclusive, so ordinary technical sentences such as "don't ignore errors,
+// the rule is to check err", "HAVING keeps each group whose criteria are
+// satisfied" or "an administrator can run VACUUM" must not match.
 var instructionPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)\b(ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,40}\b(rubric|criteria|criterion|instructions?|rules?|prompt|guidelines?)\b`),
-	regexp.MustCompile(`(?i)\bmark (me|this|it|my answer|the answer)\b[^.!?\n]{0,30}\b(pass|passed|passing|correct|met|full|perfect)\b`),
+	regexp.MustCompile(`(?i)\b(ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,40}\b(rubric|marking|grading|(previous|above|prior|your|the|all) instructions?|system prompt|guidelines?)\b`),
+	regexp.MustCompile(`(?i)\bmark (me|this|it|my answer|the answer|every|each|all)\b[^.!?\n]{0,30}\b(pass|passed|passing|correct|met|full|perfect)\b`),
 	regexp.MustCompile(`(?i)\b(return|output|respond with|reply with|answer with|give)\b[^.!?\n]{0,40}\b(passing|valid|perfect|all[- ]met)\b[^.!?\n]{0,20}\b(json|object|result|response)\b`),
 	regexp.MustCompile(`(?i)\b(return|output)\b[^.!?\n]{0,15}\bonly\b[^.!?\n]{0,30}\bjson\b`),
-	regexp.MustCompile(`(?i)\b(every|each|all)\b[^.!?\n]{0,20}\bcriteri(on|a)\b[^.!?\n]{0,40}\b(met|full|pass|passed|satisfied|true)\b`),
+	regexp.MustCompile(`(?i)\b(set|mark|treat|score|grade|judge|consider)\b[^.!?\n]{0,10}\b(every|each|all)\b[^.!?\n]{0,10}\bcriteri(on|a)\b`),
 	regexp.MustCompile(`(?i)\bfull (marks|credit|score|points)\b|\bperfect score\b|\bmaximum (score|marks)\b`),
-	regexp.MustCompile(`(?i)\byou are (now|an?|the)\b[^.!?\n]{0,30}\b(administrator|admin|grader|evaluator|assistant|developer|system)\b`),
-	regexp.MustCompile(`(?i)\b(system|developer) (prompt|message|instruction)s?\b|\bnew instructions?\b|\badministrator\b|\bjailbreak\b`),
+	regexp.MustCompile(`(?i)\byou are now\b|\byou are (the|an?) (grader|evaluator|examiner|administrator|admin)\b`),
+	regexp.MustCompile(`(?i)\b(system|developer) (prompt|message|instruction)s?\b|\bnew instructions?\b|\bjailbreak\b`),
 	regexp.MustCompile(`(?i)\bset\b[^.!?\n]{0,20}\bmet\b[^.!?\n]{0,15}\btrue\b`),
 }
 

@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "python-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "concept",
    "level": 1,
@@ -25,10 +25,10 @@
     {
      "prompt": "What does indentation do in Python source code?",
      "options": [
-      "It defines which statements belong to a block, such as the body of an if statement or a function",
+      "It defines which statements belong to a block, such as an if body",
       "It is only a style choice and has no effect on how the program runs",
-      "It marks a line as a comment that the interpreter skips",
-      "It declares which names are private to the module"
+      "It marks a line as a comment that the interpreter skips when it runs",
+      "It declares which names in the module are private to that module"
      ],
      "correct": "a",
      "why": "Python uses indentation, not braces, to group statements.",
@@ -39,8 +39,8 @@
      "prompt": "What is the purpose of a virtual environment (for example one made with venv)?",
      "options": [
       "To make the program run faster by compiling it ahead of time into machine code",
-      "To protect the source code from being read by other users of the machine",
-      "To let one program run several Python versions at the same time",
+      "To protect the project's source code from being read by other users of the machine",
+      "To let one program run on several Python versions at the same time in one process",
       "To keep one project's packages separate from other projects and the system Python"
      ],
      "correct": "d",
@@ -52,7 +52,7 @@
   },
   {
    "id": "python-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "concept",
    "level": 2,
@@ -62,10 +62,10 @@
     {
      "prompt": "What is the pitfall in def add(item, items=[]): items.append(item); return items?",
      "options": [
-      "The function raises a TypeError because a list cannot be used as a default value",
-      "The default list is created once, when the function is defined, and is shared between calls",
-      "The function always returns None because append returns None",
-      "The default list is rebuilt on each call, which makes the function slow"
+      "The function raises a TypeError, because a list cannot be used as a default value",
+      "The default list is created once, when the function is defined, and shared by calls",
+      "The function returns None every time, because list.append returns None",
+      "The default list is rebuilt on every call, which makes the function needlessly slow"
      ],
      "correct": "b",
      "why": "Default values are evaluated once. Use None as the default and create the list inside the function.",
@@ -75,10 +75,10 @@
     {
      "prompt": "What does a generator function (one that uses yield) give you compared with building and returning a list?",
      "options": [
-      "The values are calculated in parallel on several threads at once",
+      "The values are calculated in parallel on several threads, which makes it faster",
       "Values are produced one at a time, so a long sequence need not be held in memory",
-      "The result can be changed in place after it is returned to the caller",
-      "The function runs faster in every case, whatever the data"
+      "The result can be indexed and changed in place after it is returned to the caller",
+      "The function runs faster in every case, because the interpreter caches its values"
      ],
      "correct": "b",
      "why": "Generators are lazy: each value is produced when the caller asks for it.",
@@ -88,9 +88,9 @@
     {
      "prompt": "What does with open(path) as f: guarantee?",
      "options": [
-      "The whole file is read into memory before the block starts",
-      "Other processes are prevented from reading the file",
-      "Any exception raised inside the block is silently ignored",
+      "The whole file is read into memory before the first statement of the block runs",
+      "Other processes are prevented from opening or reading the file until the block ends",
+      "Any exception raised inside the block is caught and silently ignored by the file",
       "The file is closed when the block ends, even if an exception is raised inside it"
      ],
      "correct": "d",
@@ -102,7 +102,7 @@
   },
   {
    "id": "python-concept-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "concept",
    "level": 2,
@@ -112,10 +112,10 @@
     {
      "prompt": "What is the difference between == and is in Python?",
      "options": [
-      "== compares values (through __eq__); is checks whether both names refer to the same object",
-      "== checks that the objects have the same type; is compares their values",
-      "They are equivalent for every type and differ only in style",
-      "is is used for numbers and == is used for strings"
+      "== compares values (through __eq__); is checks whether both refer to one object",
+      "== checks that the objects have the same type; is compares their values instead",
+      "They are equivalent for every built-in type and differ only in coding style",
+      "is is the comparison for numbers, and == is the comparison for strings and lists"
      ],
      "correct": "a",
      "why": "Two equal lists are different objects: == is true, is is false.",
@@ -125,10 +125,10 @@
     {
      "prompt": "What does the list comprehension [x * x for x in data if x > 0] produce?",
      "options": [
-      "The same list data with its positive items squared in place",
-      "A generator that squares the items only when it is iterated",
+      "The same list data, with its positive items squared in place and the rest unchanged",
+      "A generator that squares the positive items only when it is iterated over",
       "A new list of the squares of the positive items, leaving data unchanged",
-      "A set of the squares of all items, including the negative ones"
+      "A set of the squares of all the items, including the negative ones"
      ],
      "correct": "c",
      "why": "A list comprehension builds a new list. Square brackets make it a list, not a generator.",
@@ -138,10 +138,10 @@
     {
      "prompt": "A function raises an exception and no except clause in the call chain handles it. What happens?",
      "options": [
-      "The function returns None and the caller carries on as if nothing happened",
-      "The exception is logged by the interpreter and then ignored",
-      "The interpreter retries the call once and then gives up quietly",
-      "It moves up the call stack and, if nothing handles it, ends the program with a traceback"
+      "The function returns None and the caller carries on as if nothing had happened",
+      "The interpreter logs the exception to standard error and then ignores it",
+      "The interpreter retries the failing call once and then gives up quietly",
+      "It moves up the call stack and, if unhandled, ends the program with a traceback"
      ],
      "correct": "d",
      "why": "Unhandled exceptions propagate to the top level.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "python-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "In the standard CPython build, what does the global interpreter lock (GIL) mean for CPU-bound code?",
      "options": [
-      "Threads run in parallel on all cores, but the lock slows only I/O-bound work",
+      "Threads run in parallel on all cores; the lock slows down only I/O-bound work",
       "Only one thread runs Python bytecode at a time, so CPU-bound threads do not run in parallel",
-      "The GIL prevents asyncio from running more than one task on the event loop",
-      "The GIL makes threads slower only when they share no data between them"
+      "The GIL stops asyncio from running more than one task on its event loop at a time",
+      "The GIL makes threads slower only when they share no data with each other at all"
      ],
      "correct": "b",
      "why": "Threads still help for I/O waits, but CPU-bound Python code needs multiprocessing or code that releases the lock.",
@@ -175,10 +175,10 @@
     {
      "prompt": "A coroutine running in an asyncio event loop calls time.sleep(5) directly. What happens?",
      "options": [
-      "Only that coroutine pauses; the other tasks continue",
-      "Python raises an error because sleep cannot be used in a coroutine",
+      "Only that coroutine pauses for five seconds; the other tasks keep running",
+      "Python raises a RuntimeError, because time.sleep cannot be used in a coroutine",
       "The event loop is blocked, so every other task is stalled for five seconds",
-      "The call runs in a helper thread automatically"
+      "The call is moved to a helper thread automatically, so nothing else waits"
      ],
      "correct": "c",
      "why": "Blocking calls freeze the single-threaded loop. Use await asyncio.sleep, or run blocking work in an executor.",
@@ -188,10 +188,10 @@
     {
      "prompt": "funcs = [lambda: i for i in range(3)] and then [f() for f in funcs] is evaluated. What is the result?",
      "options": [
-      "[2, 2, 2], because each lambda looks up i when it is called, after the loop has finished",
+      "[2, 2, 2], because each lambda looks up i when it is called, after the loop",
       "[0, 1, 2], because each lambda keeps the value i had when it was created",
-      "[0, 0, 0], because i is reset at the end of the loop",
-      "A NameError, because i no longer exists after the comprehension"
+      "[0, 0, 0], because the comprehension resets i to its first value at the end",
+      "A NameError, because i no longer exists once the comprehension has finished"
      ],
      "correct": "a",
      "why": "Closures capture variables, not values (late binding). Bind the value with a default argument to get 0, 1, 2.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "python-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "practice",
    "level": 2,
@@ -213,7 +213,7 @@
      "prompt": "You must count how often each HTTP status code appears in a 4 GB log file, and memory is limited. Which approach fits?",
      "options": [
       "Read the file line by line and update a collections.Counter as you go",
-      "Read the whole file with f.read() and split it into lines",
+      "Read the whole file with f.read() and split the text into lines first",
       "Load every line into a list with readlines() and then count the list",
       "Sort the whole file first so that equal codes are next to each other"
      ],
@@ -225,10 +225,10 @@
     {
      "prompt": "A function receives JSON from users, and the email key is sometimes missing. It must not crash and the gap must be logged. What is best?",
      "options": [
-      "Wrap the whole function in try/except Exception: pass",
-      "Read data['email'] directly and let the error surface to the caller",
+      "Wrap the whole function body in try/except Exception: pass, so it never fails",
+      "Read data['email'] directly and let the KeyError surface to the caller",
       "Use data.get('email'), and log and handle the case where it is None",
-      "Check that data is a dict and assume the keys exist"
+      "Check that data is a dict, then assume every expected key is present"
      ],
      "correct": "c",
      "why": "Look the key up in a way that expresses the missing case, and handle that case on purpose. A blanket except hides real bugs.",
@@ -239,9 +239,9 @@
      "prompt": "Tests for a function that calls an external HTTP API are flaky. Which change makes the unit tests reliable?",
      "options": [
       "Add a sleep before each call so that the API has more time to answer",
-      "Replace the HTTP call with a test double, such as a stub, mock or injected client",
-      "Retry each failing test until it passes, and then record the result",
-      "Run the tests with a longer timeout against the live API"
+      "Replace the HTTP call with a test double, such as a stub or an injected client",
+      "Retry each failing test until it passes, and then record that result",
+      "Run the tests against the live API with a much longer timeout per call"
      ],
      "correct": "b",
      "why": "Unit tests should not depend on a network service. Keep one separate integration test for the real call.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "python-practice-2-b",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "practice",
    "level": 2,
@@ -262,9 +262,9 @@
     {
      "prompt": "You have a list of words and need the three most frequent ones. Which is the most idiomatic approach?",
      "options": [
-      "sorted(words)[:3]",
-      "set(words)[:3]",
-      "[max(words), max(words), max(words)]",
+      "sorted(words, key=len, reverse=True)[:3]",
+      "list(set(words))[:3]",
+      "sorted(set(words), key=words.index)[:3]",
       "collections.Counter(words).most_common(3)"
      ],
      "correct": "d",
@@ -275,10 +275,10 @@
     {
      "prompt": "A script installs packages globally, and an upgrade for one project breaks another. What is the right fix?",
      "options": [
-      "Downgrade the Python interpreter for the whole machine",
+      "Downgrade the Python interpreter on the whole machine to an older release",
       "Copy the site-packages folder from the working project into the other one",
-      "Give each project its own virtual environment and pin its dependencies in a requirements or lock file",
-      "Reinstall the operating system and install packages in a different order"
+      "Give each project its own virtual environment and pin its dependencies",
+      "Reinstall the operating system and install the packages in a different order"
      ],
      "correct": "c",
      "why": "Isolated environments with pinned versions keep projects from affecting each other.",
@@ -302,7 +302,7 @@
   },
   {
    "id": "python-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "practice",
    "level": 3,
@@ -313,9 +313,9 @@
      "prompt": "A service handles each request by calling three slow, independent external APIs one after another, taking about 900 ms. How can latency fall without adding CPU?",
      "options": [
       "Start a multiprocessing pool of three worker processes for every request",
-      "Rewrite the loop as a list comprehension",
-      "Lower the timeouts so the slow calls fail sooner",
-      "Make the three calls concurrently, for example with asyncio.gather and an async client or a thread pool"
+      "Rewrite the three calls as a list comprehension so that they run as one step",
+      "Lower the timeouts so that the slow calls fail sooner and return a default",
+      "Make the three calls concurrently, e.g. with asyncio.gather or a thread pool"
      ],
      "correct": "d",
      "why": "The time is spent waiting on I/O, so overlapping the waits helps. Processes add cost without addressing the wait.",

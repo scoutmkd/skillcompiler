@@ -2,7 +2,7 @@
  "sets": [
   {
    "id": "pg-concept-1-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:14",
    "aspect": "concept",
    "level": 1,
@@ -25,10 +25,10 @@
     {
      "prompt": "Why do applications use transactions in PostgreSQL?",
      "options": [
-      "To group statements so that they all take effect or none of them does",
-      "To make a table's rows appear in sorted order",
-      "To copy a table's changes to another server immediately",
-      "To keep a result in memory so it is never recomputed"
+      "To group statements so that all of them take effect or none does",
+      "To make a table's rows come back in a fixed sorted order on every read",
+      "To copy a table's changes to a standby server before they are committed",
+      "To keep a query's result in memory so that it is not computed again"
      ],
      "correct": "a",
      "why": "A transaction is an all-or-nothing unit of work.",
@@ -39,9 +39,9 @@
      "prompt": "What is the psql tool?",
      "options": [
       "A file format that database backups are written in and restored from",
-      "A Python library that applications use to talk to PostgreSQL",
+      "A Python library that applications import to talk to a PostgreSQL server",
       "A command-line client that connects to a PostgreSQL server and runs SQL",
-      "A server extension that adds a JSON data type to the database"
+      "A server extension that adds the JSON and jsonb data types to the database"
      ],
      "correct": "c",
      "why": "psql ships with PostgreSQL and is the standard interactive client.",
@@ -52,7 +52,7 @@
   },
   {
    "id": "pg-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:14",
    "aspect": "concept",
    "level": 2,
@@ -62,10 +62,10 @@
     {
      "prompt": "What does MVCC (multi-version concurrency control) allow in PostgreSQL?",
      "options": [
-      "All queries run one at a time behind a single global lock on the database",
-      "Every table is automatically replicated to a second server for reading",
-      "Old rows are compressed so that the table never needs more space",
-      "Readers and writers usually do not block each other, because each sees a consistent snapshot"
+      "All queries run one at a time behind a single lock, so that results never conflict",
+      "Every table is automatically replicated to a second server, which serves the reads",
+      "Old row versions are compressed in place, so that a table never needs more space",
+      "Readers and writers usually do not block each other: each sees a consistent snapshot"
      ],
      "correct": "d",
      "why": "PostgreSQL keeps several row versions, so a reader sees a snapshot while writers create new versions.",
@@ -88,10 +88,10 @@
     {
      "prompt": "When is a GIN index a typical choice?",
      "options": [
-      "For the primary key of any table",
-      "For sorting a table's rows physically on disk",
-      "For columns that hold arrays, jsonb or full-text vectors, to search for elements inside them",
-      "For equality lookups on one integer column, where it always beats a B-tree"
+      "For the primary key of a table, where it replaces the default B-tree index",
+      "For keeping a table's rows physically sorted on disk in the order of one column",
+      "For arrays, jsonb or full-text vectors, to search for elements inside a value",
+      "For equality lookups on one integer column, where it is smaller than a B-tree"
      ],
      "correct": "c",
      "why": "GIN indexes map elements inside composite values to rows. A B-tree is the normal choice for plain scalar columns.",
@@ -102,7 +102,7 @@
   },
   {
    "id": "pg-concept-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:14",
    "aspect": "concept",
    "level": 3,
@@ -112,10 +112,10 @@
     {
      "prompt": "Under PostgreSQL's default READ COMMITTED isolation level, what can happen inside one transaction?",
      "options": [
-      "Two identical SELECTs can return different results if another transaction commits in between",
-      "The transaction can read data that another transaction has not yet committed",
-      "The second SELECT always returns exactly what the first one returned",
-      "All writes by other sessions are blocked until the transaction ends"
+      "Two identical SELECTs can return different rows if another transaction commits in between",
+      "The transaction can read changes that another transaction has made but not yet committed",
+      "A second SELECT is guaranteed to return exactly the rows that the first one returned",
+      "Writes by other sessions to any table it has read are blocked until the transaction ends"
      ],
      "correct": "a",
      "why": "Each statement sees a fresh snapshot of committed data. PostgreSQL never allows dirty reads.",
@@ -126,9 +126,9 @@
      "prompt": "Why can a transaction that stays open for hours harm a busy database even if it only reads?",
      "options": [
       "It holds back cleanup, so dead row versions cannot be removed and tables and indexes bloat",
-      "It locks every table against writes until it ends, which blocks all other sessions",
-      "It stops the write-ahead log from being written until the transaction ends",
-      "It disables all indexes for other sessions while the transaction is open"
+      "It locks every table it has read against writes until it ends, which blocks other sessions",
+      "It stops the write-ahead log from being flushed to disk until the long transaction has ended",
+      "It makes other sessions ignore the indexes of the tables it reads while it remains open"
      ],
      "correct": "a",
      "why": "VACUUM cannot remove row versions that an old snapshot might still need.",
@@ -138,10 +138,10 @@
     {
      "prompt": "What does the planner use the statistics gathered by ANALYZE for?",
      "options": [
-      "To decide which users may read which tables, based on the sizes of the tables",
-      "To compress rarely used columns when a table grows large",
-      "To estimate row counts and choose plans such as an index scan or a sequential scan",
-      "To decide how many client connections the server accepts at once"
+      "To decide which roles may read which tables, based on how large each of the tables is",
+      "To compress rarely used columns automatically once a table grows beyond a set size",
+      "To estimate row counts and choose plans, such as an index scan or a sequential scan",
+      "To decide how many client connections the server accepts at once under heavy load"
      ],
      "correct": "c",
      "why": "Row estimates come from table statistics. Stale statistics can lead to poor plan choices.",
@@ -152,7 +152,7 @@
   },
   {
    "id": "pg-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:14",
    "aspect": "practice",
    "level": 2,
@@ -162,10 +162,10 @@
     {
      "prompt": "A table already holds rows and you must add a NOT NULL column with no sensible default. ALTER TABLE ... ADD COLUMN ... NOT NULL fails. What is a sound approach?",
      "options": [
-      "Run the ALTER inside a transaction at READ UNCOMMITTED so existing rows are ignored",
+      "Run the ALTER inside a transaction at READ UNCOMMITTED, so that existing rows are ignored",
       "Add the column as nullable, backfill the existing rows, then add the NOT NULL constraint",
-      "Disable the table's triggers and run the same ALTER again",
-      "Run VACUUM FULL first so that the table is empty"
+      "Disable the table's triggers first, then run exactly the same ALTER TABLE statement again",
+      "Run VACUUM FULL first, which clears the rows that block the new NOT NULL constraint"
      ],
      "correct": "b",
      "why": "Existing rows would violate NOT NULL. Backfill first, then constrain.",
@@ -188,10 +188,10 @@
     {
      "prompt": "You must add an index to a large, busy production table without blocking writes for the whole build. What do you use?",
      "options": [
-      "CREATE INDEX inside a transaction, so that the whole build is atomic",
-      "CREATE INDEX preceded by LOCK TABLE ... IN ACCESS EXCLUSIVE MODE",
+      "CREATE INDEX inside a transaction block, so that the whole build is atomic",
+      "CREATE INDEX preceded by LOCK TABLE ... IN ACCESS EXCLUSIVE MODE for safety",
       "CREATE INDEX CONCURRENTLY, run outside an explicit transaction block",
-      "DROP the primary key first, so that the new index is the only one"
+      "Drop the primary key first, so that the new index is built without contention"
      ],
      "correct": "c",
      "why": "CONCURRENTLY builds the index without a long write lock. It cannot run inside a transaction block and takes longer.",
@@ -202,7 +202,7 @@
   },
   {
    "id": "pg-practice-3-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:14",
    "aspect": "practice",
    "level": 3,
@@ -212,10 +212,10 @@
     {
      "prompt": "A heavily updated table has grown to ten times the size of its live data. Statistics show many dead tuples and autovacuum is falling behind. Which response is most sound?",
      "options": [
-      "Check for long transactions that block cleanup, and tune autovacuum for that table",
-      "Disable autovacuum to reduce disk activity on the busy table",
-      "Run VACUUM FULL during business hours, since it never blocks queries",
-      "Add an index on every column of the table so that reads are faster"
+      "Look for long transactions that hold back cleanup, and tune autovacuum for this table",
+      "Disable autovacuum on the table to reduce disk activity, and let the dead tuples age out",
+      "Run VACUUM FULL during business hours, since it rewrites the table without blocking queries",
+      "Add an index on every column of the table, so that reads skip over the dead tuples quickly"
      ],
      "correct": "a",
      "why": "Find what holds cleanup back and make autovacuum keep up. VACUUM FULL takes an exclusive lock.",
@@ -225,10 +225,10 @@
     {
      "prompt": "Two services occasionally deadlock because one updates rows in table A then B, and the other updates B then A. What addresses the root cause?",
      "options": [
-      "Raise deadlock_timeout so high that the check never triggers",
-      "Run both services at SERIALIZABLE isolation, which prevents deadlocks entirely",
-      "Add an index to both tables so that the updates finish sooner",
-      "Make every code path touch the rows in the same order, keep transactions short, and retry"
+      "Raise deadlock_timeout so high that the deadlock check effectively never triggers",
+      "Run both services at SERIALIZABLE isolation, which makes deadlocks between them impossible",
+      "Add an index to both tables so that each update holds its row locks for less time",
+      "Touch the rows in the same order on every code path, keep transactions short, and retry"
      ],
      "correct": "d",
      "why": "Deadlocks come from inconsistent lock ordering. A consistent order prevents them; a retry handles the rare remainder.",
@@ -238,10 +238,10 @@
     {
      "prompt": "You must quickly find rows in a 100-million-row table where the jsonb column attrs contains the pair color = red. Which choice is best?",
      "options": [
-      "Create a B-tree index on attrs and query with attrs::text LIKE '%red%'",
-      "Create a GIN index on attrs and query with the containment operator, attrs @> '{\"color\": \"red\"}'",
-      "Create a B-tree index on attrs and query with the containment operator",
-      "Partition the table by a random number so that scans are shorter"
+      "Create a B-tree index on attrs and query with attrs::text LIKE '%\"color\": \"red\"%'",
+      "Create a GIN index on attrs and query with containment: attrs @> '{\"color\": \"red\"}'",
+      "Create a B-tree index on attrs and query with the containment operator @> as well",
+      "Partition the table by a hash of the id, so that every scan reads a smaller partition"
      ],
      "correct": "b",
      "why": "GIN supports containment queries on jsonb. Casting to text and using LIKE cannot use that index.",

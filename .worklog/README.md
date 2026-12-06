@@ -154,6 +154,24 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Agent's role:** designed and built it; the owner's brief set the scope, the demo story and the wording limits.
 - **Commits:** 74465c4 · **Looking back:** not reviewed yet.
 
+### D28. Doubtful prerequisites get a check; fixed prerequisite levels stay (day 4 · M7A)
+- **Context and options:** deferred finding 9: a conflicting, re-learnt or inconclusive prerequisite counted as satisfied. Options: treat it as missing and add learning; add a check before the dependent; leave it and label it.
+- **Choice and why:** a check, merged with any check already planned, mandatory when the dependent is, and the dependent waits for it. Learning would ignore evidence the developer has; a label alone hides the doubt. Claims stay labelled planning assumptions. Levels stay fixed minimums (finding 4): scaling them would invent relationships. Trade-off: more checks on such paths.
+- **Agent's role:** chose and implemented the rule within the owner's brief (conservative, explicit, no invented edges); tests for each evidence state.
+- **Commits:** see the M7A commit · **Looking back:** not reviewed yet.
+
+### D29. Keyed bank: rewrite option wording, bump every set's version (day 4 · M7A)
+- **Context and options:** the key was the longest option in 73% of questions. Options: new questions; shuffle or pad options mechanically; rewrite distractors and keys to comparable lengths, keeping questions, keys and explanations.
+- **Choice and why:** the last, by hand for 92 questions, measured by script (now 25% longest, 23% shortest, ratio 1.02) and guarded by a tighter test. All 40 sets go to version 2 under the existing contract: old attempts keep their record and repeat protection by set ID still holds. Trade-off: other wording cues may remain; this is the agent's review, not an expert's.
+- **Agent's role:** rewrote and measured; the owner's checklist covers SQL and PostgreSQL.
+- **Commits:** see the M7A commit · **Looking back:** owner checklist pending.
+
+### D30. M7A review fixes that change behaviour (day 4 · M7A)
+- **Context and options:** the reviewer agent (read-only, ran nothing) reported R1 to R10 and the browser pass found two defects. Options per item: fix, document, or defer to after the competition.
+- **Choice and why:** fixed R1 to R8 and R10: narrower instruction patterns; "may fit" needs the baseline, as DESIGN already said; a submission must match a check on the latest path (a check is closed by learning after a failure); shutdown waits for judging; calendar-year limit; writes under the lock; route choices pruned; date-field focus and table overflow. R9 (style) kept. Trade-off: some old tests that took a check after it closed were rewritten to complete the learning first.
+- **Agent's role:** triaged and implemented; the browser pass ran headless Chrome by script, outside the repository, on a synthetic database.
+- **Commits:** see the M7A commit · **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

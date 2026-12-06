@@ -22,8 +22,9 @@ var (
 	ErrBadPolicy       = errors.New("the estimate range must satisfy 0 < low <= 100 <= high <= 300")
 )
 
-// MaxDeadlineDays bounds how far ahead a deadline may be.
-const MaxDeadlineDays = 3650
+// MaxDeadlineYears bounds how far ahead a deadline may be, in calendar years
+// (counted with AddDate, so leap days do not shorten it).
+const MaxDeadlineYears = 10
 
 // DateLayout is how a deadline is written.
 const DateLayout = "2006-01-02"
@@ -85,7 +86,7 @@ func CapacityFor(today time.Time, deadline string, weeklyMinutes int) (Capacity,
 	days := int(civil(end).Sub(civil(today)).Hours() / 24)
 	c.Deadline = deadline
 	switch {
-	case days > MaxDeadlineDays:
+	case civil(end).After(civil(today).AddDate(MaxDeadlineYears, 0, 0)):
 		return Capacity{}, ErrDeadlineTooFar
 	case days < 0:
 		c.State = Expired
@@ -303,8 +304,8 @@ func label(pr Projection, unsupportedChecks bool) Feasibility {
 	switch m := pr.Mandatory; {
 	case m.High <= c.Minutes:
 		l = LabelFits
-	case m.Low <= c.Minutes:
-		l = LabelMayFit
+	case m.Base <= c.Minutes:
+		l = LabelMayFit // the baseline fits, the upper estimate does not
 	default:
 		l = LabelExceeds
 	}
@@ -413,7 +414,7 @@ func Unblock(today time.Time, c Capacity, need int, target string) Unblocking {
 		return u
 	}
 	total := (need*7 + c.WeeklyMinutes - 1) / c.WeeklyMinutes // smallest days with floor(weekly*days/7) >= need
-	if total > MaxDeadlineDays {
+	if civil(today).AddDate(0, 0, total).After(civil(today).AddDate(MaxDeadlineYears, 0, 0)) {
 		u.ExtendWhy = "At this weekly time it would take more than ten years."
 		return u
 	}

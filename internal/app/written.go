@@ -64,7 +64,7 @@ func (s *Service) SubmitWritten(ctx context.Context, goalID int64, in WrittenInp
 		return learning.Attempt{}, &AnswerError{answerProblem(err)}
 	}
 
-	g, name, prior, err := s.prepareWritten(ctx, goalID, set, in.Nonce)
+	g, name, prior, err := s.prepareWritten(ctx, goalID, set, in.Nonce, in.StepID)
 	if err != nil || prior != nil {
 		if prior != nil {
 			return *prior, nil
@@ -125,7 +125,7 @@ func answerProblem(err error) string {
 
 // prepareWritten checks the goal and returns the requirement's name. When the
 // same form was already submitted it returns that attempt instead.
-func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.WrittenSet, nonce string) (learning.Goal, string, *learning.Attempt, error) {
+func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.WrittenSet, nonce, stepID string) (learning.Goal, string, *learning.Attempt, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	g, err := s.store.Goal(ctx, goalID)
@@ -140,16 +140,11 @@ func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.W
 		}
 		return g, "", &prior, nil
 	}
-	reqs, err := s.store.Requirements(ctx, goalID)
+	name, err := s.openCheck(ctx, goalID, set.Skill, set.Aspect, set.Level, stepID)
 	if err != nil {
 		return learning.Goal{}, "", nil, err
 	}
-	for _, r := range reqs {
-		if r.Skill == set.Skill && (learning.RoleOf(r.Importance) == learning.RoleRequired || learning.RoleOf(r.Importance) == learning.RoleDesirable) {
-			return g, r.Name, nil, nil
-		}
-	}
-	return learning.Goal{}, "", nil, &InputError{"That assessment is about a skill this opportunity does not ask for."}
+	return g, name, nil, nil
 }
 
 func (s *Service) holdNonce(nonce string) bool {

@@ -375,7 +375,7 @@ func (s *Store) SaveExtraction(ctx context.Context, goalID int64, source learnin
 				return fmt.Errorf("save requirement %s: %w", r.Skill, err)
 			}
 		}
-		return nil
+		return pruneChoices(ctx, tx, goalID)
 	})
 }
 
@@ -402,6 +402,20 @@ func bumpRevision(ctx context.Context, tx *sql.Tx, goalID int64) error {
 	return expectOne(res, "goal")
 }
 
+// pruneChoices forgets route choices that no longer name a member of their
+// group that is required or nice to have. Without it a requirement that left a
+// group and later came back would silently bring an old choice with it.
+func pruneChoices(ctx context.Context, tx *sql.Tx, goalID int64) error {
+	_, err := tx.ExecContext(ctx, `DELETE FROM alt_choices WHERE goal_id = ? AND NOT EXISTS (
+		SELECT 1 FROM requirements r
+		WHERE r.goal_id = alt_choices.goal_id AND r.skill_id = alt_choices.skill_id AND r.alt_group = alt_choices.alt_group
+			AND r.removed = 0 AND r.importance IN ('must', 'nice'))`, goalID)
+	if err != nil {
+		return fmt.Errorf("forget outdated route choices: %w", err)
+	}
+	return nil
+}
+
 // AddRequirement adds a requirement the user entered, reviving it if it had
 // been removed.
 func (s *Store) AddRequirement(ctx context.Context, goalID int64, r learning.Requirement) error {
@@ -418,7 +432,7 @@ func (s *Store) AddRequirement(ctx context.Context, goalID int64, r learning.Req
 		if err != nil {
 			return fmt.Errorf("add requirement: %w", err)
 		}
-		return nil
+		return pruneChoices(ctx, tx, goalID)
 	})
 }
 
@@ -435,7 +449,10 @@ func (s *Store) UpdateRequirement(ctx context.Context, goalID, id int64, concept
 		if err := expectOne(res, "requirement"); err != nil {
 			return err
 		}
-		return bumpRevision(ctx, tx, goalID)
+		if err := bumpRevision(ctx, tx, goalID); err != nil {
+			return err
+		}
+		return pruneChoices(ctx, tx, goalID)
 	})
 }
 
@@ -450,7 +467,10 @@ func (s *Store) RemoveRequirement(ctx context.Context, goalID, id int64) error {
 		if err := expectOne(res, "requirement"); err != nil {
 			return err
 		}
-		return bumpRevision(ctx, tx, goalID)
+		if err := bumpRevision(ctx, tx, goalID); err != nil {
+			return err
+		}
+		return pruneChoices(ctx, tx, goalID)
 	})
 }
 

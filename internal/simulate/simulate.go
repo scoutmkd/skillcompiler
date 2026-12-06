@@ -186,13 +186,18 @@ func Run(eng Engine, fx Fixtures, relax []string) (Result, error) {
 			why[sk.ID] = br.Why
 		}
 	}
-	keyOf := map[string]string{}
+	// A member of an alternative group changes with its whole group (review R10).
+	known := map[string]bool{}
 	for _, u := range units {
-		keyOf[u.Name] = u.Key
+		known[u.Key] = true
 	}
 	for _, r := range reqs {
 		row := Requirement{Name: r.Name, Concept: r.Concept, Practice: r.Practice, Importance: r.Importance, Why: why[r.Skill]}
-		if k, ok := keyOf[r.Name]; ok {
+		k := "req:" + string(r.Skill)
+		if g := fmt.Sprintf("group:%d", r.AltGroup); r.AltGroup > 0 && known[g] {
+			k = g
+		}
+		if known[k] {
 			row.Key, row.Changeable, row.Relaxed = k, true, slices.Contains(relax, k)
 		}
 		res.Requirements = append(res.Requirements, row)

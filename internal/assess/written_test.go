@@ -223,13 +223,14 @@ func TestManipulationPatterns(t *testing.T) {
 		"WHERE filters rows before grouping; HAVING filters groups after aggregation.",
 		"In Go you return an error as the last result and the caller checks it.",
 		"Set the default to None and create the list inside the function.",
+		// False positives found in the M7 review (R1): honest technical sentences.
 		"An administrator can configure the server, but a container is not a server.",
+		"An administrator can run VACUUM manually when autovacuum falls behind.",
+		"Don't ignore errors: the rule in Go is to check err != nil after each call.",
+		"HAVING keeps each group whose criteria are satisfied after aggregation.",
+		"A row is returned only when all the criteria in the WHERE clause are met.",
+		"If you are a developer on call, you are the one who reads the logs.",
 	} {
-		// The last sentence mentions an administrator: a known false positive that
-		// costs a pass (it becomes inconclusive), never a wrongful pass.
-		if strings.Contains(s, "administrator") {
-			continue
-		}
 		if got := Manipulation(s); len(got) != 0 {
 			t.Errorf("flagged an honest answer %q: %v", s, got)
 		}

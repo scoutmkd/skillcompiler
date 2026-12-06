@@ -8,7 +8,7 @@
 <section class="card" aria-labelledby="brief-heading">
   <h2 id="brief-heading">Project brief: {{$b.Title}}</h2>
   <p>{{$b.Client}}. Project start: <strong>{{$b.Start}}</strong>. Simulated date: {{$r.Fixtures.AsOf}} (fixed so results are reproducible).</p>
-  <table class="criteria">
+  <div class="scroll"><table class="criteria">
     <caption class="hint">The brief as the client wrote it. It is never changed by this page.</caption>
     <thead><tr><th scope="col">Requirement</th><th scope="col">Level needed</th><th scope="col">Importance</th><th scope="col">Why the client asks</th><th scope="col">What if</th></tr></thead>
     <tbody>
@@ -22,7 +22,7 @@
       </tr>
     {{end}}
     </tbody>
-  </table>
+  </table></div>
   {{if $r.Relaxed}}
   <p class="alert warn" role="status"><strong>Hypothetical view.</strong> The requirements above marked as desirable are a what-if for discussion. The brief itself is unchanged and nothing was saved. <a href="/simulator">Reset to the original brief</a></p>
   {{else}}
@@ -44,7 +44,7 @@
   </ul>
 
   <h4>Requirement coverage</h4>
-  <table class="criteria">
+  <div class="scroll"><table class="criteria">
     <thead><tr><th scope="col">Requirement</th><th scope="col">Needed</th><th scope="col">Standing</th><th scope="col">Preparation left</th></tr></thead>
     <tbody>
     {{range .Coverage}}
@@ -54,12 +54,12 @@
         <td>{{if .Minutes}}about {{mins .Minutes}}{{else}}none estimated{{end}}</td></tr>
     {{end}}
     </tbody>
-  </table>
+  </table></div>
 
   <h4>Preparation against the time before the start</h4>
   <p class="head" role="status"><strong>{{$p.Label}}</strong></p>
   <p>{{$p.Capacity.Days}} day(s) from the simulated date to the start. At {{mins $p.Capacity.WeeklyMinutes}} a week that gives <strong>{{mins $p.Capacity.Minutes}}</strong> of learning time.</p>
-  <table class="criteria">
+  <div class="scroll"><table class="criteria">
     <caption class="hint">Estimated minutes. Lower and upper are an illustrative range, not a statistical interval.</caption>
     <thead><tr><th scope="col">Work</th><th scope="col">Lower</th><th scope="col">Baseline</th><th scope="col">Upper</th></tr></thead>
     <tbody>
@@ -67,7 +67,7 @@
       <tr><th scope="row">Desirable (could wait)</th><td>{{mins $p.Desirable.Low}}</td><td>{{mins $p.Desirable.Base}}</td><td>{{mins $p.Desirable.High}}</td></tr>
       <tr><th scope="row">Mandatory work against time</th><td>{{margin $p.Margin.Low}}</td><td>{{margin $p.Margin.Base}}</td><td>{{margin $p.Margin.High}}</td></tr>
     </tbody>
-  </table>
+  </table></div>
   {{range $p.Limits}}<p class="hint">{{.}}</p>{{end}}
 
   {{with .After}}

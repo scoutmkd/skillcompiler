@@ -109,7 +109,7 @@ func TestDemonstrationResults(t *testing.T) {
 		{"Avery", 1800, 1040, learning.LabelFits, 760, 230, true, 6, 9},
 		{"Blake", 2400, 1080, learning.LabelFits, 1320, 180, false, 4, 8},
 		{"Casey", 1200, 985, learning.LabelMayFit, 215, 110, false, 3, 7},
-		{"Devon", 1500, 1585, learning.LabelMayFit, -85, 230, false, 6, 9},
+		{"Devon", 1500, 1585, learning.LabelExceeds, -85, 230, false, 6, 9},
 	} {
 		c := card(t, res, tc.who)
 		p := c.Before
@@ -285,6 +285,25 @@ func TestDemonstrationSensitivity(t *testing.T) {
 		c := card(t, run(t, tc.key), tc.who)
 		if c.After == nil || c.After.Mandatory.Base != tc.base || c.After.Margin.Base != tc.margin || c.After.Label != tc.label {
 			t.Errorf("%s with %s desirable: %+v", tc.who, tc.key, c.After)
+		}
+	}
+}
+
+// Review R10: members of a group of alternatives are changed together.
+func TestAlternativeGroupMembersAreChangedAsOneUnit(t *testing.T) {
+	fx, _ := Load()
+	fx.Brief.Requirements = append(fx.Brief.Requirements,
+		BriefReq{Skill: "Python", Practice: 1, Importance: "must", AltGroup: 1},
+		BriefReq{Skill: "Java", Practice: 1, Importance: "must", AltGroup: 1})
+	res, err := Run(engine(t), fx, []string{"group:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range res.Requirements {
+		if r.Name == "Python" || r.Name == "Java" {
+			if !r.Changeable || r.Key != "group:1" || !r.Relaxed {
+				t.Errorf("%s: %+v", r.Name, r)
+			}
 		}
 	}
 }

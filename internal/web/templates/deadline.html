@@ -35,7 +35,7 @@
   </p>
   {{range $p.Limits}}<p class="alert warn" role="status">{{.}}</p>{{end}}
 
-  <table class="criteria">
+  <div class="scroll"><table class="criteria">
     <caption class="hint">Estimated minutes. Lower and upper are a simple illustrative range around the baseline ({{$p.Policy.LowPercent}}% and {{$p.Policy.HighPercent}}% of each learning estimate); they are not statistical intervals, and checks are not scaled.</caption>
     <thead><tr><th scope="col">Work</th><th scope="col">Lower</th><th scope="col">Baseline</th><th scope="col">Upper</th></tr></thead>
     <tbody>
@@ -51,7 +51,7 @@
       <tr><th scope="row">Mandatory work against capacity</th><td>{{margin $p.Margin.Low}}</td><td>{{margin $p.Margin.Base}}</td><td>{{margin $p.Margin.High}}</td></tr>
       {{end}}
     </tbody>
-  </table>
+  </table></div>
   <details>
     <summary>How this is calculated</summary>
     <ul>
@@ -119,7 +119,7 @@
 <section class="card" aria-labelledby="schedule-heading">
   <h2 id="schedule-heading">Preparation order</h2>
   <p class="hint">Mandatory steps first, each after its prerequisites, then desirable ones. The schedule uses the baseline estimate and stops at the first step that does not fit, so nothing is shown as reached while something it needs is not. Planning weeks are counted at your weekly time and are not dates.</p>
-  <table class="criteria">
+  <div class="scroll"><table class="criteria">
     <thead><tr><th scope="col">#</th><th scope="col">Step</th><th scope="col">Type</th><th scope="col">Estimate</th><th scope="col">Running total</th><th scope="col">Planning week</th><th scope="col">Within the time?</th></tr></thead>
     <tbody>
     {{range $i, $it := $p.Schedule}}
@@ -134,7 +134,7 @@
     </tr>
     {{end}}
     </tbody>
-  </table>
+  </table></div>
   {{if not $p.Schedule}}<p>Nothing is left to learn or check for the confirmed requirements.</p>{{end}}
   {{if $p.Deferred}}<p class="hint">{{len $p.Deferred}} desirable step(s) could be deferred if time is short. They stay on your path.</p>{{end}}
 </section>

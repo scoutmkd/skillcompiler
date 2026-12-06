@@ -96,6 +96,8 @@
           <button type="submit">Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
         </form>
         <p class="hint">Marking complete records that you did the work. It does not prove the level: only a check can do that.</p>
+        {{else}}
+        <p class="hint">Marking complete is paused until the requirements are confirmed again, so that it updates the path you will follow. Nothing you completed is lost. <a href="/goals/{{$goal.ID}}#confirm">Confirm the requirements</a>.</p>
         {{end}}
       {{else}}
         {{if gt .Assessments 0}}
