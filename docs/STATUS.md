@@ -3,10 +3,11 @@
 Last updated: Sun 6 Dec 2026. Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
-M0 (foundation), M1 (goal and requirement review) and M2 (profiles, evidence,
-confirmation, gaps) are built. **M3 (deterministic path) is in progress** and is
-recorded below once it lands. M4 (assessments) has not started and needs the
-owner's go-ahead.
+M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
+confirmation, gaps) and M3 (deterministic path, completion, diff) are built.
+**M4 (assessments and evidence-driven recompilation) has not started** and needs
+the owner's go-ahead. The whole application is not complete: there is no way yet
+to prove a skill, which is the flagship feature.
 
 ## M1 acceptance (results reported by the owner on the new machine)
 
@@ -42,6 +43,29 @@ Nobody has used the new pages in a browser yet.
 | M1 flows still work | The M1 tests pass with the profile step added |
 | Tests, vet, lint | Pass locally; CI result for the M2 commit is recorded after the push |
 
+## M3 acceptance
+
+Same basis as M2: automated tests, vet and lint, plus a run of the built binary.
+Nobody has used the path pages in a browser yet.
+
+| Criterion | State |
+|---|---|
+| Profile, competencies, opportunity, confirmation, gaps, path | One HTTP test walks the whole flow and a restart |
+| Existing knowledge avoids steps | Tested: assessed or claimed prerequisites and partial levels shorten or remove steps |
+| Claimed but uncertain skills | Tested: a claimed must-have gets a check step, a claimed nice-to-have does not |
+| Prerequisites respected, shared ones once | Tested with a fake graph and the real overlay; parent skills are never prerequisites |
+| Alternatives | Tested: only the chosen or supported route is planned; an undecided group plans nothing and asks |
+| Cycles and invalid relationships | Tested: reported as errors, no path is built |
+| Deterministic | Tested: 50 shuffled inputs give the same plan hash |
+| Steps explain themselves | Tested: reason, activity, outcome, how to show it and an estimate on every step of every skill; no links |
+| Mark complete, next step, undo | Tested at service and HTTP level; completion is kept when the path changes |
+| Completion is not proficiency | Tested: completing never raises assessed support; a completed must-have gets a check step |
+| Recalculation | Tested: profile changes show a stale banner with a preview; an unchanged path adds no version |
+| Immutable snapshots, atomic writes | Tested: the database refuses edits; a failed save leaves no evidence behind |
+| Survives restart | Tested |
+| Race detector | Not run locally (needs a C compiler); CI runs it. One test completes a step from eight goroutines at once |
+| CI | Not accessible from this machine (no `gh`); check the Actions tab |
+
 ## Open items
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
@@ -54,6 +78,13 @@ Nobody has used the new pages in a browser yet.
   Pages say "a check is not available yet" instead of faking one.
 - Fallback levels are defaults, not read from the text.
 - A requirement edit after confirming needs a new confirmation.
+- Check steps are listed first on the path but cannot be taken (M4).
+- Curated activities exist for ten skills; others get a labelled template exercise.
+- Learning estimates are one table of minutes per level, scaled for a few skills.
+  They are rough guesses, labelled as estimates, not measured or sourced.
+- A step covers a whole range of levels (for example 0 to 2); progress inside
+  it is not tracked.
+- Profile edits do not recompile the path by themselves; a banner asks for it.
 - Transfer and prerequisite edges are the agent's judgement, few and unsourced.
 - No login. Loopback only; other Host headers are refused.
 - Refusal detection is defensive: Groq's documentation shows no refusal field.

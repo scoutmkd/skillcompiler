@@ -14,16 +14,18 @@ C compiler) · Groq `openai/gpt-oss-120b` (free tier, optional)
 
 ## State
 
-Milestones 1 and 2 of the plan. See [docs/STATUS.md](docs/STATUS.md).
+Milestones 1 to 3 of the plan. See [docs/STATUS.md](docs/STATUS.md).
 
 | Works now | Not built yet |
 |---|---|
-| Profiles: headline, experience, weekly time, claimed skills | Learning path and progress |
-| Separate concept and practice levels | Progress checks (assessments) |
-| Append-only evidence: claimed, assessed and completed kept apart | Path recompilation after a check |
-| Save a goal, extract requirements, review and correct them | Deadline mode |
+| Profiles: headline, experience, weekly time, claimed skills | Progress checks (assessments) |
+| Separate concept and practice levels | Path recompilation after a check |
+| Append-only evidence: claimed, assessed and completed kept apart | Deadline mode |
+| Save a goal, extract requirements, review and correct them | |
 | Explicit confirmation before anything is compared | |
 | Skill gaps with a reason per requirement, alternatives ("Java or Go") | |
+| Ordered learning path with prerequisites, reasons and estimates | |
+| Mark steps complete, undo, see what changed and why | |
 | Labelled fallback without a key; visible, handled model failures | |
 
 ## Run it
@@ -33,7 +35,8 @@ Requires Go 1.27 or newer. No key, database server or C compiler is needed.
     go run ./cmd/skillcompiler
 
 Open <http://127.0.0.1:8080>, create a profile, add what you know, then add an
-opportunity from the profile page. Data is saved in `skillcompiler.db` in the current
+opportunity from the profile page. Review and confirm its requirements, look at
+the skill gaps, then compile the learning path. Data is saved in `skillcompiler.db` in the current
 folder; delete that file to start again. Stop with Ctrl+C.
 
 Without a key the app uses keyword matching and says so on every page. It cannot
