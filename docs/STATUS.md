@@ -399,6 +399,11 @@ screen reader was used.
   their widest table on narrow screens, and padding lost on listed cards.
 - Not done: a person looking at the pages, a screen reader, browsers other than
   Chrome. On narrow screens long tables scroll sideways inside their box.
+- Clean clone of 484b0bb into a temporary folder: gofmt clean, `go vet` clean,
+  `go test -count=1 ./...` passed in every package; the built binary started on a
+  new database without a key and served the home page (title "Home ·
+  StackRebase"), the simulator and the favicon. CI for 86da23c and 484b0bb is
+  not yet confirmed.
 
 ## Open items
 - Owner: repeat the browser checks by hand once (the agent's pass was headless
