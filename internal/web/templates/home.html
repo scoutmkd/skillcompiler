@@ -1,39 +1,33 @@
 {{define "content"}}
 <h1>Get ready for your next opportunity</h1>
-<p class="lead">Describe where you want to go. Review what it asks for before anything is planned.</p>
+<p class="lead">Describe where you want to go, say what you know, and see what is still missing. Everything is explained and you stay in control.</p>
 
 <section class="card">
-  <h2>New goal</h2>
-  <form method="post" action="/goals">
-    <label for="kind">Kind of goal</label>
-    <select id="kind" name="kind">
-      <option value="job" {{if eq .Form.Kind "job"}}selected{{end}}>Job description</option>
-      <option value="project" {{if eq .Form.Kind "project"}}selected{{end}}>Client project</option>
-      <option value="stack" {{if eq .Form.Kind "stack"}}selected{{end}}>Target stack</option>
-      <option value="objective" {{if eq .Form.Kind "objective"}}selected{{end}}>Career objective</option>
-    </select>
-
-    <label for="title">Title</label>
-    <input id="title" name="title" maxlength="120" required value="{{.Form.Title}}">
-
-    <label for="text">Description</label>
-    <textarea id="text" name="text" rows="10" maxlength="12000" required>{{.Form.Text}}</textarea>
-    <p class="hint">
-      Do not paste confidential or client information.
-      {{if and .Mode.Live (not .Mode.Fault)}}This text is sent to Groq for analysis, which can take up to 45 seconds.{{end}}
-    </p>
-    <button type="submit">Find requirements</button>
-  </form>
+  <h2>Profiles</h2>
+  {{if .Profiles}}
+    <ul class="plain">
+      {{range .Profiles}}<li><a href="/profiles/{{.ID}}">{{.Name}}</a>{{if .Headline}} <span class="hint">{{.Headline}}</span>{{end}}</li>{{end}}
+    </ul>
+  {{else}}
+    <p>Start by creating your profile: what you do, how much time you have, and what you already know.</p>
+  {{end}}
+  <p><a class="button" href="/profiles/new">Create a profile</a></p>
 </section>
 
 <section>
-  <h2>Saved goals</h2>
+  <h2>Opportunities</h2>
   {{if .Goals}}
     <ul class="goals">
-      {{range .Goals}}<li><a href="/goals/{{.ID}}">{{.Title}}</a> <span class="tag">{{.Kind}}</span></li>{{end}}
+      {{range .Goals}}
+      <li>
+        <a href="/goals/{{.ID}}">{{.Title}}</a> <span class="tag">{{.Kind}}</span>
+        <span class="hint">for {{.ProfileName}}</span>
+        {{if .NeedsConfirmation}}<span class="tag importance-unconfirmed">requirements not confirmed</span>{{end}}
+      </li>
+      {{end}}
     </ul>
   {{else}}
-    <p class="hint">Nothing saved yet.</p>
+    <p class="hint">Nothing saved yet. {{if .Profiles}}Open a profile to add an opportunity.{{end}}</p>
   {{end}}
 </section>
 {{end}}

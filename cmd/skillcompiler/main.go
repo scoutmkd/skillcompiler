@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -88,7 +89,7 @@ func run(log *slog.Logger) error {
 		mode.Live, mode.Model = true, client.Model()
 	}
 
-	ui, err := web.New(app.New(st, tax, live, modelTimeout, log), mode, log)
+	ui, err := web.New(app.New(st, tax, live, modelTimeout, log), mode, allowedHosts(addr), log)
 	if err != nil {
 		return err
 	}
@@ -130,6 +131,25 @@ func run(log *slog.Logger) error {
 		}
 		return nil
 	}
+}
+
+// allowedHosts lists the host names, besides the loopback ones, that the server
+// answers to: the host it was told to listen on, if specific, and any names in
+// SKILLCOMPILER_ALLOWED_HOSTS (comma separated). Anything else in a Host header
+// is refused, which blocks DNS rebinding.
+func allowedHosts(addr string) []string {
+	var hosts []string
+	if host, _, err := net.SplitHostPort(addr); err == nil && host != "" {
+		if ip := net.ParseIP(host); ip == nil || !ip.IsUnspecified() {
+			hosts = append(hosts, host)
+		}
+	}
+	for _, h := range strings.Split(os.Getenv("SKILLCOMPILER_ALLOWED_HOSTS"), ",") {
+		if h = strings.TrimSpace(h); h != "" {
+			hosts = append(hosts, h)
+		}
+	}
+	return hosts
 }
 
 func isLoopback(host string) bool {

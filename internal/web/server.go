@@ -9,9 +9,11 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/scoutmkd/skillcompiler/internal/app"
 	"github.com/scoutmkd/skillcompiler/internal/learning"
@@ -35,11 +37,15 @@ type Mode struct {
 
 // Server renders pages and handles forms.
 type Server struct {
-	svc   *app.Service
-	mode  Mode
-	log   *slog.Logger
-	pages map[string]*template.Template
+	svc     *app.Service
+	mode    Mode
+	log     *slog.Logger
+	pages   map[string]*template.Template
+	allowed map[string]bool // host names this server answers to
 }
+
+// loopbackHosts are always accepted: the application is meant for the local machine.
+var loopbackHosts = []string{"localhost", "127.0.0.1", "::1"}
 
 var importanceLabels = map[learning.Importance]string{
 	learning.Must:        "Required",
@@ -49,19 +55,15 @@ var importanceLabels = map[learning.Importance]string{
 }
 
 // New parses the templates. A broken template fails here, at startup.
-func New(svc *app.Service, mode Mode, log *slog.Logger) (*Server, error) {
-	funcs := template.FuncMap{
-		"importanceLabel": func(i learning.Importance) string { return importanceLabels[i] },
-		"importances": func() []learning.Importance {
-			return []learning.Importance{learning.Must, learning.Nice, learning.NotRequired, learning.Unconfirmed}
-		},
-		"levels": func() []learning.Level {
-			return []learning.Level{learning.LevelNone, learning.LevelAware, learning.LevelWorking, learning.LevelProficient}
-		},
+// extraHosts lists host names, besides the loopback ones, that may be used in
+// the address bar; requests with any other Host header are refused.
+func New(svc *app.Service, mode Mode, extraHosts []string, log *slog.Logger) (*Server, error) {
+	s := &Server{svc: svc, mode: mode, log: log, pages: map[string]*template.Template{}, allowed: map[string]bool{}}
+	for _, h := range slices.Concat(loopbackHosts, extraHosts) {
+		s.allowed[strings.ToLower(strings.Trim(h, "[]"))] = true
 	}
-	s := &Server{svc: svc, mode: mode, log: log, pages: map[string]*template.Template{}}
-	for _, name := range []string{"home", "goal", "error"} {
-		t, err := template.New("layout.html").Funcs(funcs).
+	for _, name := range []string{"home", "goal", "gaps", "profile", "profile_form", "error"} {
+		t, err := template.New("layout.html").Funcs(templateFuncs()).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, fmt.Errorf("parse %s page: %w", name, err)
@@ -80,8 +82,18 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux := http.NewServeMux() // patterns with methods and {wildcards}
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /profiles/new", s.newProfile)
+	mux.HandleFunc("POST /profiles", s.createProfile)
+	mux.HandleFunc("GET /profiles/{id}", s.showProfile)
+	mux.HandleFunc("GET /profiles/{id}/edit", s.editProfile)
+	mux.HandleFunc("POST /profiles/{id}", s.updateProfile)
+	mux.HandleFunc("POST /profiles/{id}/skills", s.setClaim)
+	mux.HandleFunc("POST /profiles/{id}/skills/clear", s.clearClaim)
 	mux.HandleFunc("POST /goals", s.createGoal)
 	mux.HandleFunc("GET /goals/{id}", s.showGoal)
+	mux.HandleFunc("POST /goals/{id}/confirm", s.confirm)
+	mux.HandleFunc("GET /goals/{id}/gaps", s.showGaps)
+	mux.HandleFunc("POST /goals/{id}/routes", s.chooseRoute)
 	mux.HandleFunc("POST /goals/{id}/extract", s.extract)
 	mux.HandleFunc("POST /goals/{id}/requirements", s.addRequirement)
 	mux.HandleFunc("POST /goals/{id}/requirements/{rid}", s.updateRequirement)
@@ -89,7 +101,24 @@ func (s *Server) Handler() (http.Handler, error) {
 
 	// Rejects cross-site form posts using the browser's own fetch metadata.
 	protected := http.NewCrossOriginProtection().Handler(mux)
-	return securityHeaders(http.MaxBytesHandler(protected, maxBodyBytes)), nil
+	return s.hostGuard(securityHeaders(http.MaxBytesHandler(protected, maxBodyBytes))), nil
+}
+
+// hostGuard refuses requests whose Host header is not one of ours. A page on an
+// attacker's domain that is re-pointed at 127.0.0.1 (DNS rebinding) still sends
+// the attacker's name, so it never reaches the application.
+func (s *Server) hostGuard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := strings.ToLower(r.Host)
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if !s.allowed[strings.Trim(host, "[]")] {
+			http.Error(w, "This address is not allowed. Use http://localhost or http://127.0.0.1.", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -107,20 +136,51 @@ type page struct {
 	Title string
 	Mode  Mode
 	Error string
+	Nav   string // the workflow step shown as current
+	Flow  flow
 
 	// Home page.
-	Goals []learning.Goal
-	Form  goalForm
+	Profiles []learning.Profile
+	Goals    []app.GoalRow
 
-	// Goal page.
+	// Profile pages.
+	Profile     app.ProfileView
+	ProfileForm profileForm
+	Form        goalForm
+	SkillForm   skillForm
+
+	// Goal pages.
 	View   app.GoalView
 	Skills []taxonomy.Skill
+	Gaps   app.GapView
+}
+
+// flow identifies the goal whose pages are shown, for the progress navigation.
+type flow struct {
+	GoalID      int64
+	ProfileID   int64
+	ProfileName string
 }
 
 type goalForm struct {
 	Kind  learning.GoalKind
 	Title string
 	Text  string
+}
+
+type profileForm struct {
+	ID          int64
+	Name        string
+	Headline    string
+	Experience  string
+	Years       string
+	WeeklyHours string
+}
+
+type skillForm struct {
+	Skill    string
+	Concept  int
+	Practice int
 }
 
 // render builds the page in memory first, so a template error produces a clean
@@ -157,17 +217,150 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	s.renderHome(w, r, http.StatusOK, goalForm{Kind: learning.KindJob}, "")
-}
-
-func (s *Server) renderHome(w http.ResponseWriter, r *http.Request, status int, form goalForm, message string) {
+	profiles, err := s.svc.Profiles(r.Context())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	goals, err := s.svc.Goals(r.Context())
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	s.render(w, status, "home", page{Title: "Your goals", Goals: goals, Form: form, Error: message})
+	s.render(w, http.StatusOK, "home", page{Title: "Home", Nav: "home", Profiles: profiles, Goals: goals})
 }
+
+// --- profiles ---
+
+func (s *Server) newProfile(w http.ResponseWriter, _ *http.Request) {
+	s.render(w, http.StatusOK, "profile_form", page{Title: "New profile", Nav: "profile", ProfileForm: profileForm{Years: "0", WeeklyHours: "5"}})
+}
+
+func (s *Server) editProfile(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	v, err := s.svc.Profile(r.Context(), id)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	p := v.Profile
+	s.render(w, http.StatusOK, "profile_form", page{Title: "Edit profile", Nav: "profile", ProfileForm: profileForm{
+		ID: p.ID, Name: p.Name, Headline: p.Headline, Experience: p.Experience,
+		Years: strconv.Itoa(p.Years), WeeklyHours: strconv.Itoa(p.WeeklyMinutes / 60),
+	}})
+}
+
+func readProfileForm(r *http.Request) (profileForm, app.ProfileInput) {
+	f := profileForm{
+		Name: r.PostForm.Get("name"), Headline: r.PostForm.Get("headline"), Experience: r.PostForm.Get("experience"),
+		Years: r.PostForm.Get("years"), WeeklyHours: r.PostForm.Get("weekly_hours"),
+	}
+	return f, app.ProfileInput{
+		Name: f.Name, Headline: f.Headline, Experience: f.Experience,
+		Years: atoi(f.Years), WeeklyHours: atoi(f.WeeklyHours),
+	}
+}
+
+// atoi reads a whole number; anything else becomes -1, which validation rejects.
+func atoi(s string) int {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil {
+		return -1
+	}
+	return n
+}
+
+func (s *Server) createProfile(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.fail(w, err)
+		return
+	}
+	form, in := readProfileForm(r)
+	id, err := s.svc.CreateProfile(r.Context(), in)
+	s.afterProfileSave(w, r, form, id, err)
+}
+
+func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	form, in := readProfileForm(r)
+	form.ID = id
+	s.afterProfileSave(w, r, form, id, s.svc.UpdateProfile(r.Context(), id, in))
+}
+
+func (s *Server) afterProfileSave(w http.ResponseWriter, r *http.Request, form profileForm, id int64, err error) {
+	var inputErr *app.InputError
+	switch {
+	case errors.As(err, &inputErr):
+		s.render(w, http.StatusUnprocessableEntity, "profile_form", page{Title: "Profile", Nav: "profile", ProfileForm: form, Error: inputErr.Message})
+	case err != nil:
+		s.fail(w, err)
+	default:
+		http.Redirect(w, r, "/profiles/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+	}
+}
+
+func (s *Server) showProfile(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.renderProfile(w, r, http.StatusOK, id, goalForm{Kind: learning.KindJob}, skillForm{Concept: 2, Practice: 2}, "")
+}
+
+func (s *Server) renderProfile(w http.ResponseWriter, r *http.Request, status int, id int64, form goalForm, skill skillForm, message string) {
+	v, err := s.svc.Profile(r.Context(), id)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, status, "profile", page{
+		Title: v.Profile.Name, Nav: "profile", Profile: v, Form: form, SkillForm: skill,
+		Skills: s.svc.Skills(), Error: message,
+	})
+}
+
+// profileAction runs a form action on a profile, then redirects back to it.
+func (s *Server) profileAction(w http.ResponseWriter, r *http.Request, action func(id int64) error) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err == nil {
+		err = action(id)
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/profiles/"+strconv.FormatInt(id, 10)+"#skills", http.StatusSeeOther)
+}
+
+func (s *Server) setClaim(w http.ResponseWriter, r *http.Request) {
+	s.profileAction(w, r, func(id int64) error {
+		return s.svc.SetClaim(r.Context(), id, r.PostForm.Get("skill"),
+			learning.Level(atoi(r.PostForm.Get("concept"))), learning.Level(atoi(r.PostForm.Get("practice"))))
+	})
+}
+
+func (s *Server) clearClaim(w http.ResponseWriter, r *http.Request) {
+	s.profileAction(w, r, func(id int64) error {
+		return s.svc.ClearClaim(r.Context(), id, taxonomy.ID(r.PostForm.Get("skill_id")))
+	})
+}
+
+// --- goals ---
 
 func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -179,12 +372,17 @@ func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
 		Title: r.PostForm.Get("title"),
 		Text:  r.PostForm.Get("text"),
 	}
-	id, err := s.svc.CreateGoal(r.Context(), form.Kind, form.Title, form.Text)
+	profile, err := strconv.ParseInt(r.PostForm.Get("profile"), 10, 64)
+	if err != nil {
+		s.fail(w, store.ErrNotFound)
+		return
+	}
+	id, err := s.svc.CreateGoal(r.Context(), profile, form.Kind, form.Title, form.Text)
 	var inputErr *app.InputError
 	switch {
 	case errors.As(err, &inputErr):
 		// Show the form again with what they typed.
-		s.renderHome(w, r, http.StatusUnprocessableEntity, form, inputErr.Message)
+		s.renderProfile(w, r, http.StatusUnprocessableEntity, profile, form, skillForm{Concept: 2, Practice: 2}, inputErr.Message)
 	case err != nil:
 		s.fail(w, err)
 	default:
@@ -207,7 +405,27 @@ func (s *Server) showGoal(w http.ResponseWriter, r *http.Request) {
 	skills := slices.DeleteFunc(s.svc.Skills(), func(sk taxonomy.Skill) bool {
 		return slices.ContainsFunc(view.Requirements, func(q store.Requirement) bool { return q.Skill == sk.ID })
 	})
-	s.render(w, http.StatusOK, "goal", page{Title: view.Goal.Title, View: view, Skills: skills})
+	s.render(w, http.StatusOK, "goal", page{
+		Title: view.Goal.Title, Nav: "review", View: view, Skills: skills,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
+}
+
+func (s *Server) showGaps(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	view, err := s.svc.Gaps(r.Context(), id)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, http.StatusOK, "gaps", page{
+		Title: "Skill gaps: " + view.Goal.Title, Nav: "gaps", Gaps: view,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
 }
 
 // goalAction runs a form action on a goal, then redirects back to it
@@ -229,6 +447,33 @@ func (s *Server) goalAction(w http.ResponseWriter, r *http.Request, action func(
 
 func (s *Server) extract(w http.ResponseWriter, r *http.Request) {
 	s.goalAction(w, r, func(id int64) error { return s.svc.Extract(r.Context(), id) })
+}
+
+func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = s.svc.ConfirmRequirements(r.Context(), id)
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/gaps", http.StatusSeeOther)
+}
+
+func (s *Server) chooseRoute(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err == nil {
+		err = s.svc.ChooseRoute(r.Context(), id, atoi(r.PostForm.Get("group")), taxonomy.ID(r.PostForm.Get("skill_id")))
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/gaps", http.StatusSeeOther)
 }
 
 func (s *Server) addRequirement(w http.ResponseWriter, r *http.Request) {
@@ -267,10 +512,15 @@ func judgement(r *http.Request) app.Judgement {
 		}
 		return learning.Level(n)
 	}
+	group := app.KeepGroup // a form without the field leaves the group alone
+	if r.PostForm.Has("alt_group") {
+		group = atoi(r.PostForm.Get("alt_group"))
+	}
 	return app.Judgement{
 		Concept:    level("concept"),
 		Practice:   level("practice"),
 		Importance: learning.Importance(r.PostForm.Get("importance")),
+		AltGroup:   group,
 	}
 }
 

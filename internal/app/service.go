@@ -52,7 +52,7 @@ func New(st *store.Store, tax *taxonomy.Taxonomy, live Extractor, timeout time.D
 
 // CreateGoal saves the goal first and only then analyses it, so a failed model
 // call cannot lose what the user typed.
-func (s *Service) CreateGoal(ctx context.Context, kind learning.GoalKind, title, text string) (int64, error) {
+func (s *Service) CreateGoal(ctx context.Context, profileID int64, kind learning.GoalKind, title, text string) (int64, error) {
 	title = strings.TrimSpace(title)
 	text = strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n"))
 	switch {
@@ -65,7 +65,7 @@ func (s *Service) CreateGoal(ctx context.Context, kind learning.GoalKind, title,
 	}
 
 	id, err := s.store.CreateGoal(ctx, learning.Goal{
-		Kind: kind, Title: title, Text: text, Source: learning.SourceNone, CreatedAt: time.Now(),
+		ProfileID: profileID, Kind: kind, Title: title, Text: text, Source: learning.SourceNone, CreatedAt: time.Now(),
 	})
 	if err != nil {
 		return 0, err
@@ -185,28 +185,6 @@ func reason(err error) string {
 	return "an unexpected error occurred"
 }
 
-// GoalView is a goal with its requirements.
-type GoalView struct {
-	Goal         learning.Goal
-	Requirements []store.Requirement
-}
-
-// Goal returns one goal and its requirements.
-func (s *Service) Goal(ctx context.Context, id int64) (GoalView, error) {
-	g, err := s.store.Goal(ctx, id)
-	if err != nil {
-		return GoalView{}, err
-	}
-	reqs, err := s.store.Requirements(ctx, id)
-	if err != nil {
-		return GoalView{}, err
-	}
-	return GoalView{Goal: g, Requirements: reqs}, nil
-}
-
-// Goals lists saved goals, newest first.
-func (s *Service) Goals(ctx context.Context) ([]learning.Goal, error) { return s.store.Goals(ctx) }
-
 // Skills lists the skills a user can pick from.
 func (s *Service) Skills() []taxonomy.Skill { return s.tax.Skills() }
 
@@ -215,11 +193,18 @@ type Judgement struct {
 	Concept    learning.Level
 	Practice   learning.Level
 	Importance learning.Importance
+	AltGroup   int // 0 for none, KeepGroup to leave the current group alone
 }
+
+// KeepGroup tells UpdateRequirement not to change the alternative group.
+const KeepGroup = -1
 
 func (j Judgement) check() error {
 	if !j.Concept.Valid() || !j.Practice.Valid() || !j.Importance.Valid() {
 		return &InputError{"Choose valid levels and importance."}
+	}
+	if j.AltGroup < KeepGroup || j.AltGroup > learning.MaxAltGroup {
+		return &InputError{fmt.Sprintf("Choose an alternative group from 1 to %d, or none.", learning.MaxAltGroup)}
 	}
 	return nil
 }
@@ -242,7 +227,7 @@ func (s *Service) AddRequirement(ctx context.Context, goalID int64, name string,
 	}
 	return s.store.AddRequirement(ctx, goalID, learning.Requirement{
 		Skill: skill.ID, Name: skill.Name, Concept: j.Concept, Practice: j.Practice,
-		Importance: j.Importance, Origin: learning.Manual,
+		Importance: j.Importance, Origin: learning.Manual, AltGroup: max(j.AltGroup, 0),
 	})
 }
 
@@ -251,7 +236,7 @@ func (s *Service) UpdateRequirement(ctx context.Context, goalID, reqID int64, j 
 	if err := j.check(); err != nil {
 		return err
 	}
-	return s.store.UpdateRequirement(ctx, goalID, reqID, j.Concept, j.Practice, j.Importance)
+	return s.store.UpdateRequirement(ctx, goalID, reqID, j.Concept, j.Practice, j.Importance, j.AltGroup)
 }
 
 // RemoveRequirement removes a requirement.

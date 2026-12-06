@@ -1,0 +1,75 @@
+{{define "content"}}
+{{$goal := .Gaps.Goal}}
+<h1>Skill gaps: {{$goal.Title}}</h1>
+<p class="hint">Step 2 of 3: your claimed and assessed knowledge compared with the confirmed requirements. There is no overall score: each requirement shows its own status and why.</p>
+
+{{if not .Gaps.Ready}}
+  <p class="alert warn" role="status">Confirm the requirements first, so nothing the AI merely proposed is treated as required.</p>
+  <p><a class="button" href="/goals/{{$goal.ID}}#confirm">Review and confirm requirements</a></p>
+{{else}}
+  {{if $goal.Edited}}
+    <p class="alert warn" role="status">You changed the requirements after confirming them. This is a preview: <a href="/goals/{{$goal.ID}}#confirm">confirm again</a> before relying on it.</p>
+  {{end}}
+
+  {{if .Gaps.Analysis.Groups}}
+  <section aria-labelledby="alt-heading">
+    <h2 id="alt-heading">Alternatives</h2>
+    {{range .Gaps.Analysis.Groups}}
+    {{$g := .}}
+    <div class="card">
+      <h3>Group {{.Number}}: {{range $i, $n := .Names}}{{if $i}} or {{end}}{{$n}}{{end}}</h3>
+      <p>{{.Note}}</p>
+      {{if ne .Route "satisfied"}}
+      <form class="row" method="post" action="/goals/{{$goal.ID}}/routes">
+        <input type="hidden" name="group" value="{{.Number}}">
+        <label>Route to take
+          <select name="skill_id">
+            {{range $i, $m := .Members}}<option value="{{$m}}" {{if eq $m $g.Chosen}}selected{{end}}>{{index $g.Names $i}}</option>{{end}}
+          </select>
+        </label>
+        <button type="submit">Use this route</button>
+      </form>
+      {{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}
+
+  <h2>Requirements</h2>
+  <ul class="requirements">
+  {{range .Gaps.Analysis.Reqs}}
+  <li class="card gap">
+    <div class="head">
+      <h3>{{.Req.Name}}</h3>
+      <span class="tag importance-{{.Req.Importance}}">{{roleLabel .Role}}</span>
+      <span class="tag status-{{.Status}}">{{statusLabel .Status}}</span>
+      {{if routeLabel .Route}}<span class="tag">{{routeLabel .Route}}</span>{{end}}
+    </div>
+    {{if eq .Role "excluded"}}
+      <p class="hint">Marked not required. It will not produce any learning.</p>
+    {{else if eq .Role "undecided"}}
+      <p class="hint">Unconfirmed. It is ignored until you decide about it.</p>
+    {{else if eq .Status "no_target"}}
+      <p class="hint">No concept or practice level is set for this requirement, so there is nothing to compare.</p>
+    {{else}}
+      {{range .Aspects}}
+      <div class="aspect">
+        <p><strong>{{aspectLabel .Aspect}}</strong>: needs {{levelLabel .Target}}
+          <span class="tag status-{{.Verdict.Status}}">{{statusLabel .Verdict.Status}}</span></p>
+        <p class="facts">
+          Claimed: {{if .State.Claimed}}{{levelLabel .State.Claimed}}{{else}}none{{end}} ·
+          Assessment-supported: {{if .State.Supported}}{{levelLabel .State.Supported}}{{else}}none{{end}} ·
+          Completed learning: {{if .State.Completed}}{{levelLabel .State.Completed}}{{else}}none{{end}}
+        </p>
+        <p>{{.Verdict.Why}}</p>
+        {{if eq .Verdict.Action "learn"}}<p class="hint">Learning needed from level {{levelNum .Verdict.From}}: {{estimate .Minutes}} (estimate).</p>
+        {{else if eq .Verdict.Action "verify"}}<p class="hint">Needs a check to confirm it. A check is not available yet.</p>{{end}}
+      </div>
+      {{end}}
+    {{end}}
+  </li>
+  {{end}}
+  </ul>
+  <p class="hint">Time figures are rough planning estimates, not measurements.</p>
+{{end}}
+{{end}}

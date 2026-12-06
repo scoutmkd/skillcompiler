@@ -29,10 +29,26 @@ func req(skill, name string, importance learning.Importance) learning.Requiremen
 	}
 }
 
+func newProfile(t *testing.T, s *Store, name string) int64 {
+	t.Helper()
+	id, err := s.CreateProfile(context.Background(), learning.Profile{
+		Name: name, Headline: "Fictional developer", Years: 4, WeeklyMinutes: 300, CreatedAt: time.Now(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 func newGoal(t *testing.T, s *Store) int64 {
 	t.Helper()
+	return newGoalFor(t, s, newProfile(t, s, "Fictional profile"))
+}
+
+func newGoalFor(t *testing.T, s *Store, profile int64) int64 {
+	t.Helper()
 	id, err := s.CreateGoal(context.Background(), learning.Goal{
-		Kind: learning.KindJob, Title: "t", Text: "text", Source: learning.SourceNone, CreatedAt: time.Now(),
+		ProfileID: profile, Kind: learning.KindJob, Title: "t", Text: "text", Source: learning.SourceNone, CreatedAt: time.Now(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -95,8 +111,8 @@ func TestNewExtractionKeepsUserDecisions(t *testing.T) {
 	}))
 	reqs, err := s.Requirements(ctx, id)
 	must(err)
-	must(s.UpdateRequirement(ctx, id, reqs[0].ID, 3, 1, learning.Must)) // SQL corrected
-	must(s.RemoveRequirement(ctx, id, reqs[1].ID))                      // Python removed
+	must(s.UpdateRequirement(ctx, id, reqs[0].ID, 3, 1, learning.Must, 0)) // SQL corrected
+	must(s.RemoveRequirement(ctx, id, reqs[1].ID))                         // Python removed
 	must(s.AddRequirement(ctx, id, req("px:233", "Git", learning.Nice)))
 
 	must(s.SaveExtraction(ctx, id, learning.SourceLive, "", []learning.Requirement{

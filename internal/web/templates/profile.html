@@ -1,0 +1,116 @@
+{{define "content"}}
+{{$p := .Profile.Profile}}
+<h1>{{$p.Name}}</h1>
+{{if $p.Headline}}<p class="lead">{{$p.Headline}}</p>{{end}}
+<p class="hint">{{$p.Years}} years of experience · {{$p.WeeklyMinutes}} minutes a week for learning · <a href="/profiles/{{$p.ID}}/edit">Edit profile</a></p>
+{{if $p.Experience}}<details class="card"><summary>Relevant experience</summary><pre>{{$p.Experience}}</pre></details>{{end}}
+
+<section id="skills">
+  <h2>What you know</h2>
+  <p class="hint">
+    <strong>Claimed</strong> is what you say. <strong>Assessment-supported</strong> is what a passed check shows.
+    <strong>Completed learning</strong> is activities you finished. They are kept apart: claiming a level or finishing a
+    course never counts as proof.
+  </p>
+  {{if .Profile.Skills}}
+  <div class="scroll">
+  <table>
+    <caption class="sr">Your skills, with claimed, assessment-supported and completed levels for concept and practice</caption>
+    <thead><tr><th scope="col">Skill</th><th scope="col">Aspect</th><th scope="col">Claimed</th><th scope="col">Assessment-supported</th><th scope="col">Completed learning</th><th scope="col">Notes</th></tr></thead>
+    <tbody>
+    {{range .Profile.Skills}}
+      {{$skill := .}}
+      {{range $i, $a := .Aspects}}
+      <tr>
+        {{if eq $i 0}}<th scope="row" rowspan="2">{{$skill.Name}}
+          <form method="post" action="/profiles/{{$p.ID}}/skills/clear"><input type="hidden" name="skill_id" value="{{$skill.Skill}}"><button type="submit" class="link">Withdraw claim<span class="sr"> for {{$skill.Name}}</span></button></form>
+        </th>{{end}}
+        <td>{{aspectLabel $a.Aspect}}</td>
+        <td>{{if $a.Claimed}}{{levelLabel $a.Claimed}}{{else}}<span class="hint">none</span>{{end}}</td>
+        <td>{{if $a.Supported}}{{levelLabel $a.Supported}}{{else}}<span class="hint">none</span>{{end}}</td>
+        <td>{{if $a.Completed}}{{levelLabel $a.Completed}}{{else}}<span class="hint">none</span>{{end}}</td>
+        <td>
+          {{if $a.Contradiction}}<span class="tag importance-unconfirmed">Conflict</span> {{$a.Contradiction}}
+          {{else if $a.OpenFails}}Failed check at level {{levelList $a.OpenFails}}.{{end}}
+          {{if $a.Inconclusive}} Inconclusive check at level {{levelList $a.Inconclusive}}.{{end}}
+        </td>
+      </tr>
+      {{end}}
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+    <p class="hint">No skills yet. Add what you already know below.</p>
+  {{end}}
+
+  <form class="card row" method="post" action="/profiles/{{$p.ID}}/skills">
+    <label>Skill
+      <input name="skill" list="skills-list" maxlength="60" required value="{{.SkillForm.Skill}}">
+    </label>
+    <datalist id="skills-list">{{range .Skills}}<option value="{{.Name}}"></option>{{end}}</datalist>
+    <label>Concept: how well you understand it
+      <select name="concept">{{range levels}}<option value="{{levelNum .}}" {{if eq (levelNum .) $.SkillForm.Concept}}selected{{end}}>{{levelLabel .}}</option>{{end}}</select>
+    </label>
+    <label>Practice: how well you can do it
+      <select name="practice">{{range levels}}<option value="{{levelNum .}}" {{if eq (levelNum .) $.SkillForm.Practice}}selected{{end}}>{{levelLabel .}}</option>{{end}}</select>
+    </label>
+    <button type="submit">Save claim</button>
+  </form>
+  <p class="hint">Levels: none (0), aware (1), working (2), proficient (3). A name that is not in the list is saved as a custom skill. Saving an existing skill updates your claim and leaves assessment history alone.</p>
+</section>
+
+<section>
+  <h2>Opportunities</h2>
+  {{if .Profile.Goals}}
+    <ul class="goals">
+      {{range .Profile.Goals}}
+      <li><a href="/goals/{{.ID}}">{{.Title}}</a> <span class="tag">{{.Kind}}</span>
+        {{if .NeedsConfirmation}}<span class="tag importance-unconfirmed">requirements not confirmed</span>{{else}}<a href="/goals/{{.ID}}/gaps">Skill gaps</a>{{end}}</li>
+      {{end}}
+    </ul>
+  {{else}}
+    <p class="hint">No opportunities yet.</p>
+  {{end}}
+
+  <form class="card" method="post" action="/goals" data-busy="Reading the description. This can take up to 45 seconds with live AI.">
+    <h3>New opportunity</h3>
+    <input type="hidden" name="profile" value="{{$p.ID}}">
+    <label for="kind">Kind</label>
+    <select id="kind" name="kind">
+      <option value="job" {{if eq .Form.Kind "job"}}selected{{end}}>Job description</option>
+      <option value="project" {{if eq .Form.Kind "project"}}selected{{end}}>Client project</option>
+      <option value="stack" {{if eq .Form.Kind "stack"}}selected{{end}}>Target stack</option>
+      <option value="objective" {{if eq .Form.Kind "objective"}}selected{{end}}>Career objective</option>
+    </select>
+    <label for="title">Title</label>
+    <input id="title" name="title" maxlength="120" required value="{{.Form.Title}}">
+    <label for="text">Description</label>
+    <textarea id="text" name="text" rows="9" maxlength="12000" required>{{.Form.Text}}</textarea>
+    <p class="hint">
+      Do not paste confidential or client information.
+      {{if and .Mode.Live (not .Mode.Fault)}}This text, and only this text, is sent to Groq for analysis.{{else if not .Mode.Live}}No API key: keyword matching will propose the requirements.{{end}}
+    </p>
+    <button type="submit">Find requirements</button>
+  </form>
+</section>
+
+<section>
+  <h2>Evidence log</h2>
+  <p class="hint">Every fact about what you know is kept, newest first. Records are never edited; a mistake is retracted and the original stays visible.</p>
+  <details class="card">
+    <summary>{{len .Profile.History}} record(s)</summary>
+    {{if .Profile.History}}
+    <ol class="plain log">
+      {{range .Profile.History}}
+      <li {{if .Retracted}}class="retracted"{{end}}>
+        {{kindLabel .Kind}}{{if ne .Kind "retraction"}}: {{.Name}}, {{.Aspect}}{{if .Level}}, level {{levelNum .Level}}{{end}}{{else}} of record {{.Retracts}}{{end}}
+        {{if .Retracted}}<span class="tag">retracted</span>{{end}}
+        {{if .Note}}<span class="hint">{{.Note}}</span>{{end}}
+      </li>
+      {{end}}
+    </ol>
+    {{else}}<p class="hint">Nothing recorded yet.</p>{{end}}
+  </details>
+</section>
+{{end}}

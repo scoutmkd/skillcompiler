@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{.Title}} · SkillCompiler</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header>
     <div class="wrap">
       <a class="brand" href="/">SkillCompiler</a>
+      <nav aria-label="Main"><a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Home</a></nav>
       {{if .Mode.Fault}}
         <span class="mode danger">Fault injection: {{.Mode.Fault}}</span>
       {{else if .Mode.Live}}
@@ -21,6 +23,15 @@
     </div>
   </header>
   <main id="main" class="wrap">
+    {{if .Flow.GoalID}}
+    <nav class="flow" aria-label="Your progress through this goal">
+      <ol>
+        <li><a href="/profiles/{{.Flow.ProfileID}}">Profile: {{.Flow.ProfileName}}</a></li>
+        <li><a href="/goals/{{.Flow.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}>Requirements</a></li>
+        <li><a href="/goals/{{.Flow.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}>Skill gaps</a></li>
+      </ol>
+    </nav>
+    {{end}}
     {{if .Error}}<p class="alert danger" role="alert">{{.Error}}</p>{{end}}
     {{template "content" .}}
   </main>

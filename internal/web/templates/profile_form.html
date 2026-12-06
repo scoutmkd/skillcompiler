@@ -1,0 +1,27 @@
+{{define "content"}}
+{{$f := .ProfileForm}}
+<h1>{{if $f.ID}}Edit profile{{else}}New profile{{end}}</h1>
+<p class="lead">No account and no email address. Use a name you are happy to see on screen.</p>
+
+<form class="card" method="post" action="{{if $f.ID}}/profiles/{{$f.ID}}{{else}}/profiles{{end}}">
+  <label for="name">Profile name</label>
+  <input id="name" name="name" maxlength="80" required value="{{$f.Name}}">
+
+  <label for="headline">Professional headline</label>
+  <input id="headline" name="headline" maxlength="120" value="{{$f.Headline}}" placeholder="For example: Backend developer moving into data engineering">
+
+  <label for="experience">Relevant experience</label>
+  <textarea id="experience" name="experience" rows="5" maxlength="2000">{{$f.Experience}}</textarea>
+
+  <div class="row">
+    <label for="years">Years of experience
+      <input id="years" name="years" type="number" min="0" max="60" required value="{{$f.Years}}">
+    </label>
+    <label for="weekly_hours">Hours per week for learning
+      <input id="weekly_hours" name="weekly_hours" type="number" min="1" max="80" required value="{{$f.WeeklyHours}}">
+    </label>
+  </div>
+  <p class="hint">Do not enter confidential or client information. Profile text is never sent to the AI model.</p>
+  <button type="submit">{{if $f.ID}}Save changes{{else}}Create profile{{end}}</button>
+</form>
+{{end}}

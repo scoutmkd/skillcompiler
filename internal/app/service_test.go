@@ -58,9 +58,19 @@ func newService(t *testing.T, live Extractor) (*Service, *store.Store) {
 	return New(st, tax, live, time.Second, slog.New(slog.DiscardHandler)), st
 }
 
+// profileFor creates a fictional profile and returns its ID.
+func profileFor(t *testing.T, s *Service) int64 {
+	t.Helper()
+	id, err := s.CreateProfile(context.Background(), ProfileInput{Name: "Fictional developer", Years: 3, WeeklyHours: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 func create(t *testing.T, s *Service, text string) GoalView {
 	t.Helper()
-	id, err := s.CreateGoal(context.Background(), learning.KindProject, "Fictional project", text)
+	id, err := s.CreateGoal(context.Background(), profileFor(t, s), learning.KindProject, "Fictional project", text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +222,7 @@ func TestInputValidation(t *testing.T) {
 	}
 	for i, c := range cases {
 		var inputErr *InputError
-		if _, err := s.CreateGoal(context.Background(), c.kind, c.title, c.text); !errors.As(err, &inputErr) {
+		if _, err := s.CreateGoal(context.Background(), profileFor(t, s), c.kind, c.title, c.text); !errors.As(err, &inputErr) {
 			t.Errorf("case %d: err = %v", i, err)
 		}
 	}
@@ -242,7 +252,7 @@ func TestUserCorrections(t *testing.T) {
 	for _, r := range v.Requirements {
 		names = append(names, r.Name)
 	}
-	if want := []string{"SQL", "Apache Kafka", "PostgreSQL"}; !slices.Equal(names, want) {
+	if want := []string{"Apache Kafka", "PostgreSQL", "SQL"}; !slices.Equal(names, want) {
 		t.Errorf("names = %v, want %v", names, want)
 	}
 

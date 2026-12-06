@@ -11,6 +11,7 @@ import (
 	_ "modernc.org/sqlite" // registers the "sqlite" driver; no C compiler needed
 
 	"github.com/scoutmkd/skillcompiler/internal/learning"
+	"github.com/scoutmkd/skillcompiler/internal/taxonomy"
 )
 
 // ErrNotFound is returned when a goal or requirement does not exist.
@@ -52,6 +53,57 @@ var migrations = []string{
 		output_tokens INTEGER NOT NULL,
 		duration_ms   INTEGER NOT NULL,
 		created_at    TEXT NOT NULL
+	) STRICT;`,
+
+	// Schema 2: profiles, append-only evidence, confirmation and route choices.
+	// Goals saved before profiles existed are kept and attached to one imported
+	// profile; they are not marked confirmed, because nobody confirmed them.
+	`CREATE TABLE profiles (
+		id             INTEGER PRIMARY KEY,
+		name           TEXT NOT NULL,
+		headline       TEXT NOT NULL DEFAULT '',
+		experience     TEXT NOT NULL DEFAULT '',
+		years          INTEGER NOT NULL DEFAULT 0 CHECK (years BETWEEN 0 AND 60),
+		weekly_minutes INTEGER NOT NULL DEFAULT 300 CHECK (weekly_minutes BETWEEN 0 AND 4800),
+		created_at     TEXT NOT NULL,
+		updated_at     TEXT NOT NULL
+	) STRICT;
+	INSERT INTO profiles (name, headline, created_at, updated_at)
+		SELECT 'Imported profile', 'Created for goals saved before profiles existed',
+			strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+		WHERE EXISTS (SELECT 1 FROM goals);
+	ALTER TABLE goals ADD COLUMN profile_id INTEGER REFERENCES profiles(id);
+	ALTER TABLE goals ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE goals ADD COLUMN confirmed_rev INTEGER;
+	UPDATE goals SET profile_id = (SELECT MIN(id) FROM profiles);
+	CREATE TRIGGER goals_need_profile BEFORE INSERT ON goals WHEN NEW.profile_id IS NULL
+		BEGIN SELECT RAISE(ABORT, 'a goal needs a profile'); END;
+	CREATE TRIGGER goals_keep_profile BEFORE UPDATE OF profile_id ON goals WHEN OLD.profile_id IS NOT NEW.profile_id
+		BEGIN SELECT RAISE(ABORT, 'a goal cannot move to another profile'); END;
+	CREATE TABLE evidence (
+		id         INTEGER PRIMARY KEY,
+		profile_id INTEGER NOT NULL REFERENCES profiles(id),
+		skill_id   TEXT NOT NULL,
+		skill_name TEXT NOT NULL,
+		aspect     TEXT NOT NULL CHECK (aspect IN ('concept','practice')),
+		kind       TEXT NOT NULL CHECK (kind IN ('self_report','pass','fail','mixed','completion','retraction')),
+		level      INTEGER NOT NULL CHECK (level BETWEEN 0 AND 3),
+		ref        TEXT NOT NULL DEFAULT '',
+		goal_id    INTEGER NOT NULL DEFAULT 0,
+		retracts   INTEGER NOT NULL DEFAULT 0,
+		note       TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL
+	) STRICT;
+	CREATE INDEX evidence_by_profile ON evidence (profile_id, id);
+	CREATE TRIGGER evidence_no_update BEFORE UPDATE ON evidence
+		BEGIN SELECT RAISE(ABORT, 'evidence is append-only'); END;
+	CREATE TRIGGER evidence_no_delete BEFORE DELETE ON evidence
+		BEGIN SELECT RAISE(ABORT, 'evidence is append-only'); END;
+	CREATE TABLE alt_choices (
+		goal_id   INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+		alt_group INTEGER NOT NULL,
+		skill_id  TEXT NOT NULL,
+		PRIMARY KEY (goal_id, alt_group)
 	) STRICT;`,
 }
 
@@ -117,16 +169,19 @@ func (s *Store) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
 
 // CreateGoal saves a goal and returns its ID.
 func (s *Store) CreateGoal(ctx context.Context, g learning.Goal) (int64, error) {
+	if _, err := s.Profile(ctx, g.ProfileID); err != nil {
+		return 0, err
+	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO goals (kind, title, source_text, source, note, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		g.Kind, g.Title, g.Text, g.Source, g.Note, g.CreatedAt.UTC().Format(time.RFC3339))
+		`INSERT INTO goals (profile_id, kind, title, source_text, source, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		g.ProfileID, g.Kind, g.Title, g.Text, g.Source, g.Note, g.CreatedAt.UTC().Format(time.RFC3339))
 	if err != nil {
 		return 0, fmt.Errorf("save goal: %w", err)
 	}
 	return res.LastInsertId()
 }
 
-const goalColumns = `id, kind, title, source_text, source, note, created_at`
+const goalColumns = `id, profile_id, kind, title, source_text, source, note, created_at, rev, confirmed_rev`
 
 // scanner is satisfied by both *sql.Row and *sql.Rows.
 type scanner interface{ Scan(...any) error }
@@ -134,9 +189,12 @@ type scanner interface{ Scan(...any) error }
 func scanGoal(row scanner) (learning.Goal, error) {
 	var g learning.Goal
 	var created string
-	if err := row.Scan(&g.ID, &g.Kind, &g.Title, &g.Text, &g.Source, &g.Note, &created); err != nil {
+	var confirmed sql.NullInt64
+	if err := row.Scan(&g.ID, &g.ProfileID, &g.Kind, &g.Title, &g.Text, &g.Source, &g.Note, &created,
+		&g.Revision, &confirmed); err != nil {
 		return learning.Goal{}, err
 	}
+	g.Confirmed, g.ConfirmedRev = confirmed.Valid, int(confirmed.Int64)
 	at, err := time.Parse(time.RFC3339, created)
 	if err != nil {
 		return learning.Goal{}, fmt.Errorf("goal %d: bad timestamp: %w", g.ID, err)
@@ -154,9 +212,11 @@ func (s *Store) Goal(ctx context.Context, id int64) (learning.Goal, error) {
 	return g, err
 }
 
-// Goals returns all goals, newest first.
-func (s *Store) Goals(ctx context.Context) ([]learning.Goal, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+goalColumns+` FROM goals ORDER BY id DESC`)
+// Goals returns the goals of one profile, or of all profiles when profileID is
+// zero, newest first.
+func (s *Store) Goals(ctx context.Context, profileID int64) ([]learning.Goal, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+goalColumns+` FROM goals WHERE (? = 0 OR profile_id = ?) ORDER BY id DESC`, profileID, profileID)
 	if err != nil {
 		return nil, fmt.Errorf("list goals: %w", err)
 	}
@@ -219,6 +279,9 @@ func (s *Store) SaveExtraction(ctx context.Context, goalID int64, source learnin
 		if err := updateGoal(ctx, tx, goalID, source, note); err != nil {
 			return err
 		}
+		if err := bumpRevision(ctx, tx, goalID); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx,
 			`DELETE FROM requirements WHERE goal_id = ? AND touched = 0 AND removed = 0`, goalID); err != nil {
 			return fmt.Errorf("replace requirements: %w", err)
@@ -246,40 +309,137 @@ func updateGoal(ctx context.Context, tx *sql.Tx, id int64, source learning.Sourc
 	return expectOne(res, "goal")
 }
 
+// bumpRevision records that the requirements changed, which makes any earlier
+// confirmation out of date.
+func bumpRevision(ctx context.Context, tx *sql.Tx, goalID int64) error {
+	res, err := tx.ExecContext(ctx, `UPDATE goals SET rev = rev + 1 WHERE id = ?`, goalID)
+	if err != nil {
+		return fmt.Errorf("update goal revision: %w", err)
+	}
+	return expectOne(res, "goal")
+}
+
 // AddRequirement adds a requirement the user entered, reviving it if it had
 // been removed.
 func (s *Store) AddRequirement(ctx context.Context, goalID int64, r learning.Requirement) error {
-	_, err := s.db.ExecContext(ctx, insertRequirement+`
-		ON CONFLICT (goal_id, skill_id) DO UPDATE SET
-			concept_level = excluded.concept_level, practice_level = excluded.practice_level,
-			importance = excluded.importance, origin = excluded.origin, quote = '',
-			alt_group = 0, touched = 1, removed = 0`,
-		requirementArgs(goalID, r, true)...)
-	if err != nil {
-		return fmt.Errorf("add requirement: %w", err)
-	}
-	return nil
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if err := bumpRevision(ctx, tx, goalID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, insertRequirement+`
+			ON CONFLICT (goal_id, skill_id) DO UPDATE SET
+				concept_level = excluded.concept_level, practice_level = excluded.practice_level,
+				importance = excluded.importance, origin = excluded.origin, quote = '',
+				alt_group = excluded.alt_group, touched = 1, removed = 0`,
+			requirementArgs(goalID, r, true)...)
+		if err != nil {
+			return fmt.Errorf("add requirement: %w", err)
+		}
+		return nil
+	})
 }
 
 // UpdateRequirement stores the user's correction.
-func (s *Store) UpdateRequirement(ctx context.Context, goalID, id int64, concept, practice learning.Level, importance learning.Importance) error {
-	res, err := s.db.ExecContext(ctx, `
-		UPDATE requirements SET concept_level = ?, practice_level = ?, importance = ?, touched = 1
-		WHERE id = ? AND goal_id = ? AND removed = 0`, concept, practice, importance, id, goalID)
-	if err != nil {
-		return fmt.Errorf("update requirement: %w", err)
-	}
-	return expectOne(res, "requirement")
+func (s *Store) UpdateRequirement(ctx context.Context, goalID, id int64, concept, practice learning.Level, importance learning.Importance, altGroup int) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `
+			UPDATE requirements SET concept_level = ?, practice_level = ?, importance = ?,
+				alt_group = CASE WHEN ? < 0 THEN alt_group ELSE ? END, touched = 1
+			WHERE id = ? AND goal_id = ? AND removed = 0`, concept, practice, importance, altGroup, altGroup, id, goalID)
+		if err != nil {
+			return fmt.Errorf("update requirement: %w", err)
+		}
+		if err := expectOne(res, "requirement"); err != nil {
+			return err
+		}
+		return bumpRevision(ctx, tx, goalID)
+	})
 }
 
 // RemoveRequirement hides a requirement and keeps it from coming back.
 func (s *Store) RemoveRequirement(ctx context.Context, goalID, id int64) error {
-	res, err := s.db.ExecContext(ctx,
-		`UPDATE requirements SET removed = 1 WHERE id = ? AND goal_id = ? AND removed = 0`, id, goalID)
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx,
+			`UPDATE requirements SET removed = 1 WHERE id = ? AND goal_id = ? AND removed = 0`, id, goalID)
+		if err != nil {
+			return fmt.Errorf("remove requirement: %w", err)
+		}
+		if err := expectOne(res, "requirement"); err != nil {
+			return err
+		}
+		return bumpRevision(ctx, tx, goalID)
+	})
+}
+
+// Why a confirmation was refused.
+var (
+	ErrUndecided  = errors.New("some requirements are still unconfirmed")
+	ErrNoneNeeded = errors.New("no requirement is required or nice to have")
+)
+
+// ConfirmRequirements records that the developer reviewed and accepts the
+// current requirements. Every requirement is marked as the developer's own, so
+// a later model retry cannot replace it. It refuses while any requirement is
+// still unconfirmed, because a proposal must not turn into a requirement
+// without a decision.
+func (s *Store) ConfirmRequirements(ctx context.Context, goalID int64) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		var undecided, needed int
+		err := tx.QueryRowContext(ctx, `
+			SELECT COALESCE(SUM(importance = 'unconfirmed'), 0), COALESCE(SUM(importance IN ('must','nice')), 0)
+			FROM requirements WHERE goal_id = ? AND removed = 0`, goalID).Scan(&undecided, &needed)
+		if err != nil {
+			return fmt.Errorf("check requirements: %w", err)
+		}
+		switch {
+		case undecided > 0:
+			return ErrUndecided
+		case needed == 0:
+			return ErrNoneNeeded
+		}
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE requirements SET touched = 1 WHERE goal_id = ? AND removed = 0`, goalID); err != nil {
+			return fmt.Errorf("lock requirements: %w", err)
+		}
+		res, err := tx.ExecContext(ctx, `UPDATE goals SET confirmed_rev = rev WHERE id = ?`, goalID)
+		if err != nil {
+			return fmt.Errorf("confirm: %w", err)
+		}
+		return expectOne(res, "goal")
+	})
+}
+
+// AltChoices returns the developer's chosen alternative for each group.
+func (s *Store) AltChoices(ctx context.Context, goalID int64) (map[int]taxonomy.ID, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT alt_group, skill_id FROM alt_choices WHERE goal_id = ?`, goalID)
 	if err != nil {
-		return fmt.Errorf("remove requirement: %w", err)
+		return nil, fmt.Errorf("list route choices: %w", err)
 	}
-	return expectOne(res, "requirement")
+	defer rows.Close()
+	out := map[int]taxonomy.ID{}
+	for rows.Next() {
+		var group int
+		var skill taxonomy.ID
+		if err := rows.Scan(&group, &skill); err != nil {
+			return nil, fmt.Errorf("list route choices: %w", err)
+		}
+		out[group] = skill
+	}
+	return out, rows.Err()
+}
+
+// SetAltChoice records which alternative of a group the developer prefers.
+func (s *Store) SetAltChoice(ctx context.Context, goalID int64, group int, skill taxonomy.ID) error {
+	if _, err := s.Goal(ctx, goalID); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO alt_choices (goal_id, alt_group, skill_id) VALUES (?, ?, ?)
+		ON CONFLICT (goal_id, alt_group) DO UPDATE SET skill_id = excluded.skill_id`, goalID, group, skill)
+	if err != nil {
+		return fmt.Errorf("save route choice: %w", err)
+	}
+	return nil
 }
 
 func expectOne(res sql.Result, what string) error {

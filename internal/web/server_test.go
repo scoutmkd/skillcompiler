@@ -43,7 +43,7 @@ func start(t *testing.T, dbPath string, fault llm.Fault) (base string, stop func
 		// The real client with a faulty transport: nothing leaves the process.
 		live = llm.New(llm.Config{APIKey: "unused", Transport: fault.Transport()})
 	}
-	srv, err := New(app.New(st, tax, live, 10*time.Second, log), Mode{Live: live != nil, Model: "m", Fault: fault}, log)
+	srv, err := New(app.New(st, tax, live, 10*time.Second, log), Mode{Live: live != nil, Model: "m", Fault: fault}, nil, log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,8 +91,20 @@ func post(t *testing.T, u string, form url.Values) (status int, body, path strin
 	return read(t, res, err)
 }
 
-func goal(text string) url.Values {
-	return url.Values{"kind": {"job"}, "title": {"Fictional data role"}, "text": {text}}
+// newProfile creates a fictional profile through the form and returns its ID.
+func newProfile(t *testing.T, base string) string {
+	t.Helper()
+	status, _, path := post(t, base+"/profiles", url.Values{
+		"name": {"Ada Example"}, "headline": {"Fictional developer"}, "years": {"4"}, "weekly_hours": {"6"},
+	})
+	if status != 200 || !strings.HasPrefix(path, "/profiles/") {
+		t.Fatalf("create profile: %d at %s", status, path)
+	}
+	return strings.TrimPrefix(path, "/profiles/")
+}
+
+func goal(profile, text string) url.Values {
+	return url.Values{"profile": {profile}, "kind": {"job"}, "title": {"Fictional data role"}, "text": {text}}
 }
 
 // card returns the markup of one requirement.
@@ -115,7 +127,8 @@ func TestPasteReviewCorrectAndRestart(t *testing.T) {
 		t.Fatalf("home: %d %s", status, body)
 	}
 
-	status, body, path := post(t, base+"/goals", goal(jobText))
+	profile := newProfile(t, base)
+	status, body, path := post(t, base+"/goals", goal(profile, jobText))
 	if status != 200 || !strings.HasPrefix(path, "/goals/") {
 		t.Fatalf("create: %d at %s", status, path)
 	}
@@ -143,7 +156,7 @@ func TestPasteReviewCorrectAndRestart(t *testing.T) {
 	if status != 200 {
 		t.Fatalf("after restart: %d", status)
 	}
-	if c := card(t, body, "Python"); !strings.Contains(c, "importance-not_required") || !strings.Contains(c, "edited by you") {
+	if c := card(t, body, "Python"); !strings.Contains(c, "importance-not_required") || !strings.Contains(c, "reviewed by you") {
 		t.Errorf("correction lost: %s", c)
 	}
 	if card(t, body, "Java") != "" {
@@ -166,7 +179,7 @@ func TestEveryFaultIsVisibleAndKeepsTheText(t *testing.T) {
 		t.Run(string(fault), func(t *testing.T) {
 			t.Parallel() // the simulated timeout takes two seconds
 			base, _ := start(t, filepath.Join(t.TempDir(), "app.db"), fault)
-			status, body, _ := post(t, base+"/goals", goal(jobText))
+			status, body, _ := post(t, base+"/goals", goal(newProfile(t, base), jobText))
 			if status != 200 {
 				t.Fatalf("status %d", status)
 			}
@@ -186,9 +199,10 @@ func TestEveryFaultIsVisibleAndKeepsTheText(t *testing.T) {
 
 func TestRejectsBadRequests(t *testing.T) {
 	base, _ := start(t, filepath.Join(t.TempDir(), "app.db"), llm.FaultNone)
+	profile := newProfile(t, base)
 
 	t.Run("invalid input keeps what was typed", func(t *testing.T) {
-		form := goal("kept description")
+		form := goal(profile, "kept description")
 		form.Set("title", "   ")
 		status, body, _ := post(t, base+"/goals", form)
 		if status != http.StatusUnprocessableEntity || !strings.Contains(body, "kept description") {
@@ -196,7 +210,7 @@ func TestRejectsBadRequests(t *testing.T) {
 		}
 	})
 	t.Run("cross-site post", func(t *testing.T) {
-		req, err := http.NewRequest(http.MethodPost, base+"/goals", strings.NewReader(goal("x").Encode()))
+		req, err := http.NewRequest(http.MethodPost, base+"/goals", strings.NewReader(goal(profile, "x").Encode()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -208,7 +222,7 @@ func TestRejectsBadRequests(t *testing.T) {
 		}
 	})
 	t.Run("oversized body", func(t *testing.T) {
-		status, _, _ := post(t, base+"/goals", goal(strings.Repeat("x", maxBodyBytes)))
+		status, _, _ := post(t, base+"/goals", goal(profile, strings.Repeat("x", maxBodyBytes)))
 		if status != http.StatusRequestEntityTooLarge {
 			t.Errorf("status %d, want 413", status)
 		}
@@ -221,7 +235,7 @@ func TestRejectsBadRequests(t *testing.T) {
 		}
 	})
 	t.Run("imported markup is escaped", func(t *testing.T) {
-		form := goal("<script>alert(1)</script> SQL")
+		form := goal(profile, "<script>alert(1)</script> SQL")
 		res, err := http.PostForm(base+"/goals", form)
 		if err != nil {
 			t.Fatal(err)

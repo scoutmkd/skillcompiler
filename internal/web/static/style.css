@@ -83,3 +83,29 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .skip, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { width: auto; height: auto; clip-path: none; background: var(--surface); padding: .5rem; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Navigation and layout added with profiles and gaps */
+header nav a { margin-inline: .5rem; }
+nav a[aria-current] { font-weight: 700; }
+.flow ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: 0 0 1rem; font-size: .9rem; }
+.flow li + li::before { content: "\2192"; margin-right: .6rem; color: var(--muted); }
+.flow a[aria-current] { text-decoration: none; color: var(--text); border-bottom: 3px solid var(--accent); }
+.button { display: inline-block; padding: .5rem 1rem; color: #fff; background: var(--accent); border-radius: .4rem; text-decoration: none; font-weight: 600; }
+ul.plain, ol.plain { list-style: none; padding: 0; }
+ul.plain li { padding: .25rem 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); font-size: .92rem; }
+th, td { text-align: left; padding: .45rem .6rem; border: 1px solid var(--line); vertical-align: top; }
+thead th { background: var(--bg); }
+h3.section { margin-top: 1.5rem; }
+.count { font-size: .8rem; color: var(--muted); font-weight: 400; }
+.aspect { border-top: 1px solid var(--line); padding-top: .5rem; margin-top: .5rem; }
+.aspect p { margin: .25rem 0; }
+.facts { color: var(--muted); font-size: .9rem; }
+.status-supported { background: var(--ok); color: #14532d; }
+.status-conflicting, .status-gap, .status-missing { background: var(--danger); color: #7a1c1c; }
+.status-awaiting_recheck, .status-inconclusive, .status-self_reported, .status-completed, .status-undecided { background: var(--warn); color: #6b4b00; }
+.status-partial, .status-transferable { background: #e5ebfd; color: #1f3a99; }
+.retracted { text-decoration: line-through; color: var(--muted); }
+.log li { padding: .2rem 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 40rem) { header .wrap { justify-content: flex-start; } }

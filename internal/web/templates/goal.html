@@ -1,18 +1,19 @@
 {{define "content"}}
 {{$goal := .View.Goal}}
 <h1>{{$goal.Title}}</h1>
+<p class="hint">Step 1 of 3: review what this opportunity asks for. For <a href="/profiles/{{.View.Profile.ID}}">{{.View.Profile.Name}}</a>.</p>
 
 {{if eq $goal.Source "live"}}
-  <p class="alert ok"><strong>Live AI result.</strong> Check each item: a quote shows the words are in your text, not that they support the requirement.</p>
+  <p class="alert ok"><strong>Live AI proposal.</strong> The AI only proposes. Check each item: a quote shows the words are in your text, not that they support the requirement.</p>
 {{else if eq $goal.Source "fallback"}}
-  <p class="alert warn"><strong>Fallback result, not AI.</strong> Keyword matching cannot understand "not required" or "either of". Set the importance of each item yourself.</p>
+  <p class="alert warn"><strong>Fallback result, not AI.</strong> Keyword matching cannot understand "not required" or "either of". Every item is unconfirmed until you decide.</p>
 {{else}}
   <p class="alert warn">This goal has not been analysed yet.</p>
 {{end}}
 {{if $goal.Note}}<p class="alert" role="status">{{$goal.Note}}</p>{{end}}
 
 {{if and .Mode.Live (ne $goal.Source "live")}}
-  <form method="post" action="/goals/{{$goal.ID}}/extract">
+  <form method="post" action="/goals/{{$goal.ID}}/extract" data-busy="Asking the model. This can take up to 45 seconds.">
     <button type="submit">Try live analysis</button>
   </form>
 {{end}}
@@ -23,16 +24,23 @@
 </details>
 
 <h2>Requirements</h2>
+<p class="hint">Alternative groups: items with the same group number are alternatives (for example "Java or Go"). Knowing one is enough.</p>
 {{if not .View.Requirements}}<p class="hint">No requirements yet. Add one below.</p>{{end}}
-<ul class="requirements">
-  {{range .View.Requirements}}
+
+{{range .View.Sections}}
+{{if .Items}}
+<section aria-labelledby="sec-{{.Role}}">
+  <h3 id="sec-{{.Role}}" class="section">{{.Title}} <span class="count">{{len .Items}}</span></h3>
+  <p class="hint">{{.Help}}</p>
+  <ul class="requirements">
+  {{range .Items}}
   <li class="card">
     <div class="head">
       <h3>{{.Name}}</h3>
       <span class="tag importance-{{.Importance}}">{{importanceLabel .Importance}}</span>
-      <span class="tag">{{.Origin}}</span>
+      {{if eq .Origin "inferred"}}<span class="tag">inferred: not stated in your text</span>{{else}}<span class="tag">{{.Origin}}</span>{{end}}
       {{if .AltGroup}}<span class="tag">alternative group {{.AltGroup}}</span>{{end}}
-      {{if .Touched}}<span class="tag">edited by you</span>{{end}}
+      {{if .Touched}}<span class="tag">reviewed by you</span>{{end}}
     </div>
     {{if .Quote}}<blockquote>{{.Quote}}</blockquote>{{end}}
 
@@ -43,16 +51,23 @@
           {{range importances}}<option value="{{.}}" {{if eq . $current}}selected{{end}}>{{importanceLabel .}}</option>{{end}}
         </select>
       </label>
-      <label>Concept
+      <label>Concept needed
         <select name="concept">
           {{$concept := .Concept}}
-          {{range levels}}<option value="{{printf "%d" .}}" {{if eq . $concept}}selected{{end}}>{{.}}</option>{{end}}
+          {{range levels}}<option value="{{levelNum .}}" {{if eq . $concept}}selected{{end}}>{{levelLabel .}}</option>{{end}}
         </select>
       </label>
-      <label>Practice
+      <label>Practice needed
         <select name="practice">
           {{$practice := .Practice}}
-          {{range levels}}<option value="{{printf "%d" .}}" {{if eq . $practice}}selected{{end}}>{{.}}</option>{{end}}
+          {{range levels}}<option value="{{levelNum .}}" {{if eq . $practice}}selected{{end}}>{{levelLabel .}}</option>{{end}}
+        </select>
+      </label>
+      <label>Alternative group
+        <select name="alt_group">
+          {{$group := .AltGroup}}
+          <option value="0">None</option>
+          {{range groups}}<option value="{{.}}" {{if eq . $group}}selected{{end}}>Group {{.}}</option>{{end}}
         </select>
       </label>
       <button type="submit">Save<span class="sr"> {{.Name}}</span></button>
@@ -62,7 +77,10 @@
     </form>
   </li>
   {{end}}
-</ul>
+  </ul>
+</section>
+{{end}}
+{{end}}
 
 <section class="card">
   <h2>Add a requirement</h2>
@@ -75,12 +93,33 @@
       <select name="importance">{{range importances}}<option value="{{.}}">{{importanceLabel .}}</option>{{end}}</select>
     </label>
     <label>Concept
-      <select name="concept">{{range levels}}<option value="{{printf "%d" .}}" {{if eq (printf "%d" .) "2"}}selected{{end}}>{{.}}</option>{{end}}</select>
+      <select name="concept">{{range levels}}<option value="{{levelNum .}}" {{if eq (levelNum .) 2}}selected{{end}}>{{levelLabel .}}</option>{{end}}</select>
     </label>
     <label>Practice
-      <select name="practice">{{range levels}}<option value="{{printf "%d" .}}" {{if eq (printf "%d" .) "2"}}selected{{end}}>{{.}}</option>{{end}}</select>
+      <select name="practice">{{range levels}}<option value="{{levelNum .}}" {{if eq (levelNum .) 2}}selected{{end}}>{{levelLabel .}}</option>{{end}}</select>
+    </label>
+    <label>Alternative group
+      <select name="alt_group"><option value="0">None</option>{{range groups}}<option value="{{.}}">Group {{.}}</option>{{end}}</select>
     </label>
     <button type="submit">Add</button>
   </form>
+</section>
+
+<section class="card" id="confirm">
+  <h2>Confirm requirements</h2>
+  {{if .View.Blocker}}
+    <p class="alert warn" role="status">{{.View.Blocker}} Set the importance of each item above, then confirm.</p>
+  {{else if $goal.Edited}}
+    <p class="alert warn" role="status">You changed the requirements after confirming them. Confirm again to refresh the skill gaps and the path.</p>
+  {{else if $goal.Confirmed}}
+    <p class="alert ok" role="status">Confirmed. <a href="/goals/{{$goal.ID}}/gaps">See your skill gaps</a>.</p>
+  {{else}}
+    <p>When the list above matches what you want to be measured against, confirm it. Only required and nice-to-have items will be used; not-required items are ignored.</p>
+  {{end}}
+  {{if and (not .View.Blocker) $goal.NeedsConfirmation}}
+  <form method="post" action="/goals/{{$goal.ID}}/confirm">
+    <button type="submit">Confirm these requirements</button>
+  </form>
+  {{end}}
 </section>
 {{end}}
