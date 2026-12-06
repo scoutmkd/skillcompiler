@@ -109,3 +109,15 @@ h3.section { margin-top: 1.5rem; }
 .retracted { text-decoration: line-through; color: var(--muted); }
 .log li { padding: .2rem 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 40rem) { header .wrap { justify-content: flex-start; } }
+
+/* Learning path */
+ol.steps { list-style: none; padding: 0; }
+.step .head h3 { margin-right: .25rem; }
+.next { border-color: var(--accent); border-width: 2px; }
+.prereqs { margin: .25rem 0; padding-left: 1.2rem; font-size: .92rem; }
+.ledger form { display: inline; margin-left: .75rem; }
+.changes { padding-left: 1.2rem; }
+.change-added { background: var(--ok); color: #14532d; }
+.change-removed { background: var(--danger); color: #7a1c1c; }
+.change-changed { background: #e5ebfd; color: #1f3a99; }
+.change-preserved { background: var(--warn); color: #6b4b00; }

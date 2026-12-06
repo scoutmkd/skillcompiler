@@ -29,6 +29,7 @@
         <li><a href="/profiles/{{.Flow.ProfileID}}">Profile: {{.Flow.ProfileName}}</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}" {{if eq .Nav "review"}}aria-current="step"{{end}}>Requirements</a></li>
         <li><a href="/goals/{{.Flow.GoalID}}/gaps" {{if eq .Nav "gaps"}}aria-current="step"{{end}}>Skill gaps</a></li>
+        <li><a href="/goals/{{.Flow.GoalID}}/path" {{if eq .Nav "path"}}aria-current="step"{{end}}>Learning path</a></li>
       </ol>
     </nav>
     {{end}}

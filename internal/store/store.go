@@ -105,6 +105,22 @@ var migrations = []string{
 		skill_id  TEXT NOT NULL,
 		PRIMARY KEY (goal_id, alt_group)
 	) STRICT;`,
+
+	// Schema 3: immutable learning-path snapshots, numbered per goal.
+	`CREATE TABLE plans (
+		id         INTEGER PRIMARY KEY,
+		goal_id    INTEGER NOT NULL REFERENCES goals(id),
+		seq        INTEGER NOT NULL,
+		trigger    TEXT NOT NULL,
+		plan_hash  TEXT NOT NULL,
+		body       TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		UNIQUE (goal_id, seq)
+	) STRICT;
+	CREATE TRIGGER plans_no_update BEFORE UPDATE ON plans
+		BEGIN SELECT RAISE(ABORT, 'a path snapshot is immutable'); END;
+	CREATE TRIGGER plans_no_delete BEFORE DELETE ON plans
+		BEGIN SELECT RAISE(ABORT, 'a path snapshot is immutable'); END;`,
 }
 
 // Store is safe for concurrent use.

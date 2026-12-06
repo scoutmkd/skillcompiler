@@ -62,7 +62,7 @@ func New(svc *app.Service, mode Mode, extraHosts []string, log *slog.Logger) (*S
 	for _, h := range slices.Concat(loopbackHosts, extraHosts) {
 		s.allowed[strings.ToLower(strings.Trim(h, "[]"))] = true
 	}
-	for _, name := range []string{"home", "goal", "gaps", "profile", "profile_form", "error"} {
+	for _, name := range []string{"home", "goal", "gaps", "path", "profile", "profile_form", "error"} {
 		t, err := template.New("layout.html").Funcs(templateFuncs()).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
@@ -94,6 +94,10 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /goals/{id}/confirm", s.confirm)
 	mux.HandleFunc("GET /goals/{id}/gaps", s.showGaps)
 	mux.HandleFunc("POST /goals/{id}/routes", s.chooseRoute)
+	mux.HandleFunc("GET /goals/{id}/path", s.showPath)
+	mux.HandleFunc("POST /goals/{id}/path", s.recalculate)
+	mux.HandleFunc("POST /goals/{id}/path/complete", s.completeStep)
+	mux.HandleFunc("POST /goals/{id}/path/undo", s.undoCompletion)
 	mux.HandleFunc("POST /goals/{id}/extract", s.extract)
 	mux.HandleFunc("POST /goals/{id}/requirements", s.addRequirement)
 	mux.HandleFunc("POST /goals/{id}/requirements/{rid}", s.updateRequirement)
@@ -153,6 +157,7 @@ type page struct {
 	View   app.GoalView
 	Skills []taxonomy.Skill
 	Gaps   app.GapView
+	Path   app.PathView
 }
 
 // flow identifies the goal whose pages are shown, for the progress navigation.
@@ -447,6 +452,60 @@ func (s *Server) goalAction(w http.ResponseWriter, r *http.Request, action func(
 
 func (s *Server) extract(w http.ResponseWriter, r *http.Request) {
 	s.goalAction(w, r, func(id int64) error { return s.svc.Extract(r.Context(), id) })
+}
+
+func (s *Server) showPath(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	view, err := s.svc.Path(r.Context(), id)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, http.StatusOK, "path", page{
+		Title: "Learning path: " + view.Goal.Title, Nav: "path", Path: view,
+		Flow: flow{view.Goal.ID, view.Profile.ID, view.Profile.Name},
+	})
+}
+
+// pathAction runs an action on a goal's path, then redirects back to the path.
+func (s *Server) pathAction(w http.ResponseWriter, r *http.Request, action func(goalID int64) error) {
+	id, err := pathID(r, "id")
+	if err == nil {
+		err = r.ParseForm()
+	}
+	if err == nil {
+		err = action(id)
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/path", http.StatusSeeOther)
+}
+
+func (s *Server) recalculate(w http.ResponseWriter, r *http.Request) {
+	s.pathAction(w, r, func(id int64) error {
+		_, err := s.svc.RecalculatePath(r.Context(), id)
+		return err
+	})
+}
+
+func (s *Server) completeStep(w http.ResponseWriter, r *http.Request) {
+	s.pathAction(w, r, func(id int64) error { return s.svc.CompleteStep(r.Context(), id, r.PostForm.Get("step_id")) })
+}
+
+func (s *Server) undoCompletion(w http.ResponseWriter, r *http.Request) {
+	s.pathAction(w, r, func(id int64) error {
+		record, err := strconv.ParseInt(r.PostForm.Get("record_id"), 10, 64)
+		if err != nil {
+			return store.ErrNotFound
+		}
+		return s.svc.UndoCompletion(r.Context(), id, record)
+	})
 }
 
 func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {

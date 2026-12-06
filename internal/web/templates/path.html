@@ -1,0 +1,140 @@
+{{define "content"}}
+{{$goal := .Path.Goal}}
+<h1>Learning path: {{$goal.Title}}</h1>
+<p class="hint">Step 3 of 3: your ordered path and your progress. Every step says why it is there. Time figures are rough estimates, not promises.</p>
+
+{{if not .Path.Ready}}
+  <p class="alert warn" role="status">{{.Path.Gate}} <a href="/goals/{{$goal.ID}}#confirm">Review the requirements</a>.</p>
+{{end}}
+
+{{if not .Path.Snapshot}}
+  {{if .Path.Ready}}
+    <section class="card">
+      <h2>No path yet</h2>
+      <p>Your requirements are confirmed. Compiling uses your profile's claims and completed learning, the prerequisites between skills, and the alternative you chose for any "or" requirement.</p>
+      <form method="post" action="/goals/{{$goal.ID}}/path">
+        <button type="submit">Compile my learning path</button>
+      </form>
+    </section>
+  {{end}}
+{{else}}
+  {{$snap := .Path.Snapshot}}
+  {{if .Path.Stale}}
+    {{if .Path.Ready}}
+    <section class="alert warn" role="status" aria-labelledby="stale-heading">
+      <h2 id="stale-heading">Your inputs changed</h2>
+      <p>This is version {{$snap.Seq}}. Your requirements, route choices or profile have changed since it was compiled.</p>
+      {{if .Path.Preview}}
+      <p>Recalculating would change:</p>
+      <ul>{{range .Path.Preview}}{{if ne .Kind "preserved"}}<li><strong>{{changeLabel .Kind}}:</strong> {{.Name}} ({{.Aspect}}). {{.Text}}</li>{{end}}{{end}}</ul>
+      {{end}}
+      <form method="post" action="/goals/{{$goal.ID}}/path"><button type="submit">Recalculate path</button></form>
+    </section>
+    {{else}}
+    <p class="alert warn" role="status">This path (version {{$snap.Seq}}) is out of date until you confirm your requirements again.</p>
+    {{end}}
+  {{end}}
+
+  <section class="card" aria-labelledby="summary-heading">
+    <h2 id="summary-heading">Summary <span class="count">version {{$snap.Seq}}</span></h2>
+    <p>
+      {{len .Path.Steps}} step(s): learning time {{estimate $snap.Plan.LearnMinutes}} (estimate){{if .Path.Weeks}}, about {{.Path.Weeks}} week(s) at {{.Path.Profile.WeeklyMinutes}} minutes a week{{end}}.
+    </p>
+    {{if .Path.Unchecked}}<p class="hint">{{.Path.Unchecked}} check(s) are listed first. Checks cannot be taken yet; they arrive with the assessment feature.</p>{{end}}
+    {{if not .Path.Steps}}<p>Nothing is left to learn for the confirmed requirements.</p>{{end}}
+  </section>
+
+  {{range $snap.Plan.Pending}}
+  <p class="alert warn" role="status"><strong>Your choice is needed:</strong> {{range $i, $n := .Names}}{{if $i}} or {{end}}{{$n}}{{end}}. {{.Text}} <a href="/goals/{{$goal.ID}}/gaps">Choose a route</a>.</p>
+  {{end}}
+
+  {{with .Path.NextStep}}
+  <section class="card next" aria-labelledby="next-heading">
+    <h2 id="next-heading">Next step</h2>
+    <p><strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}): {{.Activity}}</p>
+    <p><a href="#step-{{.Number}}">See the full step</a></p>
+  </section>
+  {{end}}
+
+  {{if .Path.Steps}}
+  <h2>Your path</h2>
+  <ol class="steps">
+  {{range .Path.Steps}}
+    <li class="card step" id="step-{{.Number}}">
+      <div class="head">
+        <h3>{{.Number}}. {{.Name}} <span class="sr">({{aspectLabel .Aspect}})</span></h3>
+        <span class="tag">{{aspectLabel .Aspect}}</span>
+        {{if eq .Kind "verify"}}<span class="tag status-awaiting_recheck">Check</span>{{else}}<span class="tag status-partial">Learn</span>{{end}}
+        <span class="tag">{{if .Must}}Required{{else}}Nice to have{{end}}</span>
+        <span class="tag">{{if eq .Kind "learn"}}level {{levelNum .From}} to {{levelNum .Target}}{{else}}level {{levelNum .Target}}{{end}}</span>
+        <span class="tag">{{estimate .Minutes}} (estimate)</span>
+        {{if .Next}}<span class="tag importance-must">Do this next</span>{{end}}
+      </div>
+      <p><strong>Why it is here.</strong> {{.Reason.Text}}</p>
+      {{if .Prereqs}}
+      <p class="hint">Prerequisites:</p>
+      <ul class="prereqs">
+        {{range .Prereqs}}<li>{{.Name}} at level {{levelNum .Level}}: {{.State}}. {{.Why}}</li>{{end}}
+      </ul>
+      {{end}}
+      {{if eq .Kind "learn"}}
+        <p><strong>Activity.</strong> {{.Activity}}</p>
+        <p><strong>Intended outcome.</strong> {{.Outcome}}</p>
+        <p><strong>How to show it.</strong> {{.Show}}</p>
+        <p class="hint">{{if .Curated}}Curated activity.{{else}}Template exercise, not tailored to this skill.{{end}}</p>
+        {{if $.Path.Ready}}
+        <form method="post" action="/goals/{{$goal.ID}}/path/complete">
+          <input type="hidden" name="step_id" value="{{.ID}}">
+          <button type="submit">Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
+        </form>
+        <p class="hint">Marking complete records that you did the work. It does not prove the level: only a check can do that.</p>
+        {{end}}
+      {{else}}
+        <p class="hint">A check can only be closed by taking it, never by marking it done. Checks are not available yet.</p>
+      {{end}}
+    </li>
+  {{end}}
+  </ol>
+  {{end}}
+
+  <section aria-labelledby="done-heading">
+    <h2 id="done-heading">Completed work</h2>
+    <p class="hint">Work you marked complete stays here whatever happens to the path. It counts as completed learning, not as assessed proficiency.</p>
+    {{if .Path.Ledger}}
+    <ul class="plain ledger">
+      {{range .Path.Ledger}}
+      <li class="card">
+        <strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}) to level {{levelNum .Level}}
+        {{if .Activity}}<span class="hint">{{.Activity}}</span>{{end}}
+        {{if $.Path.Ready}}
+        <form method="post" action="/goals/{{$goal.ID}}/path/undo">
+          <input type="hidden" name="record_id" value="{{.RecordID}}">
+          <button type="submit" class="link">Undo<span class="sr"> completion of {{.Name}}</span></button>
+        </form>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}<p class="hint">Nothing completed yet.</p>{{end}}
+  </section>
+
+  <section aria-labelledby="changes-heading">
+    <h2 id="changes-heading">What changed in version {{$snap.Seq}}</h2>
+    <p class="hint">Reasons are written by the program from your actual inputs, not by the AI.</p>
+    {{if $snap.Changes}}
+    <ul class="changes">
+      {{range $snap.Changes}}<li><span class="tag change-{{.Kind}}">{{changeLabel .Kind}}</span> <strong>{{.Name}}</strong> ({{aspectLabel .Aspect}}). {{.Text}}</li>{{end}}
+    </ul>
+    {{else}}<p class="hint">This is the first version, so there is nothing to compare with.</p>{{end}}
+  </section>
+
+  {{if gt (len .Path.History) 1}}
+  <details class="card">
+    <summary>Earlier versions ({{len .Path.History}} in total)</summary>
+    <ol class="plain">
+      {{range .Path.History}}<li>Version {{.Seq}}: {{.Trigger}}, {{.At.Format "2 Jan 2006 15:04"}} UTC, {{len .Plan.Steps}} step(s)</li>{{end}}
+    </ol>
+  </details>
+  {{end}}
+{{end}}
+{{end}}

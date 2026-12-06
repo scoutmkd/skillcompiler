@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -42,6 +43,7 @@ type Service struct {
 	live    Extractor // nil when no model is configured
 	timeout time.Duration
 	log     *slog.Logger
+	mu      sync.Mutex // serialises path changes: read, compile and write as one step
 }
 
 // New builds a Service. live must be a nil interface, not a nil pointer, when

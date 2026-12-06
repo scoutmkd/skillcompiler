@@ -7,22 +7,6 @@ import (
 	"github.com/scoutmkd/skillcompiler/internal/learning"
 )
 
-var statusLabels = map[learning.Status]string{
-	learning.StatusSupported:    "Supported by assessment",
-	learning.StatusConflicting:  "Conflicting evidence",
-	learning.StatusRecheck:      "Awaiting re-check",
-	learning.StatusGap:          "Gap shown by a check",
-	learning.StatusInconclusive: "Inconclusive check",
-	learning.StatusCompleted:    "Learning completed, not assessed",
-	learning.StatusSelfReported: "Self-reported, not assessed",
-	learning.StatusTransferable: "Related knowledge, needs learning",
-	learning.StatusPartial:      "Partly known",
-	learning.StatusMissing:      "Missing",
-	learning.StatusNoTarget:     "No level required",
-	learning.StatusExcluded:     "Not required",
-	learning.StatusUndecided:    "Unconfirmed",
-}
-
 var routeLabels = map[learning.Route]string{
 	learning.RouteSolo:      "",
 	learning.RouteSatisfied: "Alternative already supported",
@@ -59,7 +43,7 @@ func templateFuncs() template.FuncMap {
 		},
 		"levelNum":    func(l learning.Level) int { return int(l) },
 		"levelLabel":  func(l learning.Level) string { return fmt.Sprintf("%s (%d)", l, int(l)) },
-		"statusLabel": func(s learning.Status) string { return statusLabels[s] },
+		"statusLabel": func(s learning.Status) string { return s.Label() },
 		"roleLabel":   func(r learning.Role) string { return roleLabels[r] },
 		"routeLabel":  func(r learning.Route) string { return routeLabels[r] },
 		"aspectLabel": func(a learning.Aspect) string {
@@ -86,6 +70,19 @@ func templateFuncs() template.FuncMap {
 			return string(k)
 		},
 		"estimate": formatMinutes,
+		"changeLabel": func(k learning.ChangeKind) string {
+			switch k {
+			case learning.ChangeAdded:
+				return "Added"
+			case learning.ChangeRemoved:
+				return "Removed"
+			case learning.ChangeChanged:
+				return "Changed"
+			case learning.ChangePreserved:
+				return "Kept"
+			}
+			return string(k)
+		},
 		"levelList": func(ls []learning.Level) string {
 			s := ""
 			for i, l := range ls {
