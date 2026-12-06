@@ -207,6 +207,7 @@ func (s *Server) render(w http.ResponseWriter, status int, name string, data pag
 func (s *Server) fail(w http.ResponseWriter, err error) {
 	var tooLarge *http.MaxBytesError
 	var inputErr *app.InputError
+	var compileErr *app.CompileError
 	status, message := http.StatusInternalServerError, "Something went wrong. Your saved work is unaffected."
 	switch {
 	case errors.Is(err, store.ErrNotFound):
@@ -215,6 +216,10 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		status, message = http.StatusRequestEntityTooLarge, "That is too much text to submit."
 	case errors.As(err, &inputErr):
 		status, message = http.StatusUnprocessableEntity, inputErr.Message
+	case errors.As(err, &compileErr):
+		// The skill data itself is inconsistent, for example a prerequisite loop.
+		s.log.Error("path could not be compiled", "error", err)
+		status, message = http.StatusInternalServerError, "A learning path could not be built from the skill data. Your saved work is unaffected."
 	default:
 		s.log.Error("request failed", "error", err)
 	}

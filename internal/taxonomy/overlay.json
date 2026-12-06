@@ -112,12 +112,6 @@
       "why": "PostgreSQL work assumes basic SQL."
     },
     {
-      "skill": "px:13",
-      "requires": "px:204",
-      "level": 1,
-      "why": "Containers run Linux processes and are driven from a command line."
-    },
-    {
       "skill": "px:88",
       "requires": "px:13",
       "level": 2,
@@ -213,42 +207,42 @@
       "from": "px:56",
       "to": "px:52",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Static typing, interfaces and concurrency ideas carry over from Java to Go."
     },
     {
       "from": "px:52",
       "to": "px:56",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Static typing, interfaces and concurrency ideas carry over from Go to Java."
     },
     {
       "from": "px:56",
       "to": "px:91",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "C# and Java share most object-oriented ideas."
     },
     {
       "from": "px:91",
       "to": "px:56",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "C# and Java share most object-oriented ideas."
     },
     {
       "from": "px:14",
       "to": "px:5",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Relational modelling and query ideas carry over between PostgreSQL and MySQL."
     },
     {
       "from": "px:5",
       "to": "px:14",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Relational modelling and query ideas carry over between MySQL and PostgreSQL."
     },
     {
@@ -269,28 +263,28 @@
       "from": "px:9",
       "to": "px:10",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Component-based UI ideas carry over from React to Vue."
     },
     {
       "from": "px:10",
       "to": "px:9",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Component-based UI ideas carry over from Vue to React."
     },
     {
       "from": "px:57",
       "to": "px:58",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Python web framework ideas such as routing and templates carry over."
     },
     {
       "from": "px:58",
       "to": "px:57",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Python web framework ideas such as routing and templates carry over."
     },
     {
@@ -304,14 +298,14 @@
       "from": "px:17",
       "to": "px:103",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Cloud service models carry over between AWS and Azure."
     },
     {
       "from": "px:103",
       "to": "px:17",
       "aspect": "concept",
-      "max_level": 2,
+      "max_level": 1,
       "why": "Cloud service models carry over between Azure and AWS."
     }
   ],
@@ -459,7 +453,7 @@
       "aspect": "concept",
       "level": 2,
       "activity": "Explain in writing how interfaces are satisfied implicitly, what a goroutine and a channel do, and how Go reports errors. Write one example of each.",
-      "outcome": "You can explain the core ideas of Go and how they differ from Java.",
+      "outcome": "You can explain the core ideas of Go and how Go handles them.",
       "demonstrate": "Keep the explanation with the three small examples."
     },
     {

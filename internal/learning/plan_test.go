@@ -348,3 +348,22 @@ func TestCuratedActivityIsUsedWhereItExists(t *testing.T) {
 		t.Errorf("curated flags = %v", curated)
 	}
 }
+
+// Review finding: a skill that is not in the graph (a custom requirement) must
+// still produce a step when it is asked for directly.
+func TestCustomSkillCanBePlanned(t *testing.T) {
+	g := fakePlanGraph()
+	rust := taxonomy.ID("x:rust")
+	plan := compile(t, []Requirement{want(rust, "Rust", Must, 0, 2, 0)}, Competency{}, g, nil)
+	step, ok := plan.Step("learn:x:rust:practice")
+	if !ok || step.Name != "Rust" || step.Target != 2 || step.Minutes == 0 {
+		t.Errorf("custom skill step = %+v, steps %v", step, ids(plan))
+	}
+
+	// A prerequisite edge that names an unknown skill is still an error.
+	g.needs[fastapi] = []taxonomy.Prerequisite{{Skill: fastapi, Requires: "x:missing", Level: 1, Why: "broken"}}
+	_, err := BuildPlan(Analyse([]Requirement{want(fastapi, "FastAPI", Must, 0, 1, 0)}, Competency{}, g, nil), Competency{}, g)
+	if !errors.Is(err, ErrInvalidGraph) {
+		t.Errorf("unknown prerequisite: %v", err)
+	}
+}

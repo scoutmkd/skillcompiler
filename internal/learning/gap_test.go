@@ -38,6 +38,7 @@ func want(skill taxonomy.ID, name string, imp Importance, concept, practice Leve
 func forProfile(records ...Evidence) Competency {
 	for i := range records {
 		records[i].ID = int64(i + 1)
+		withRef(&records[i])
 		if records[i].Aspect == "" {
 			records[i].Aspect = Practice
 		}
@@ -260,4 +261,45 @@ func summary(an Analysis) []string {
 		out = append(out, string(g.Req.Skill)+" "+string(g.Role)+" "+string(g.Status)+" "+string(g.Route))
 	}
 	return out
+}
+
+// Review finding: related knowledge must never cover the whole target, or the
+// path would hold a "learn" step with nothing to learn, and an alternative
+// would look free only because of an unverified transfer.
+func TestTransferNeverReachesTheTarget(t *testing.T) {
+	graph := fakeGraph{transfers: map[taxonomy.ID][]taxonomy.Transfer{
+		golang: {{From: java, To: golang, Aspect: "concept", MaxLevel: 2, Why: "shared ideas"}},
+	}}
+	comp := forProfile(on(java, Evidence{Kind: Pass, Level: 3, Aspect: Concept}))
+
+	for target := Level(1); target <= 3; target++ {
+		v := gapOf(t, Analyse([]Requirement{want(golang, "Golang", Must, target, 0, 0)}, comp, graph, nil), golang).Aspects[0].Verdict
+		if v.Action != ActionLearn || v.From >= target {
+			t.Errorf("target %d: verdict %+v leaves nothing to learn", target, v)
+		}
+	}
+	// Target 2 is credited with level 1 only; target 1 gets no credit at all.
+	v := gapOf(t, Analyse([]Requirement{want(golang, "Golang", Must, 2, 0, 0)}, comp, graph, nil), golang).Aspects[0].Verdict
+	if v.Status != StatusTransferable || v.From != 1 {
+		t.Errorf("target 2: %+v", v)
+	}
+	v = gapOf(t, Analyse([]Requirement{want(golang, "Golang", Must, 1, 0, 0)}, comp, graph, nil), golang).Aspects[0].Verdict
+	if v.Status != StatusMissing {
+		t.Errorf("target 1: %+v", v)
+	}
+}
+
+// Review finding: a failed check on the source must limit what transfers.
+func TestTransferIsLimitedByAFailedSourceCheck(t *testing.T) {
+	graph := fakeGraph{transfers: map[taxonomy.ID][]taxonomy.Transfer{
+		golang: {{From: java, To: golang, Aspect: "concept", MaxLevel: 2, Why: "shared ideas"}},
+	}}
+	comp := forProfile(
+		on(java, Evidence{Kind: SelfReport, Level: 3, Aspect: Concept}),
+		on(java, Evidence{Kind: Fail, Level: 2, Aspect: Concept}),
+	)
+	v := gapOf(t, Analyse([]Requirement{want(golang, "Golang", Must, 3, 0, 0)}, comp, graph, nil), golang).Aspects[0].Verdict
+	if v.From > 1 {
+		t.Errorf("credit %d ignores the failed Java check", v.From)
+	}
 }

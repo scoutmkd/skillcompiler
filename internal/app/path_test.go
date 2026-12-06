@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -16,7 +17,7 @@ import (
 func confirmedGoal(t *testing.T, s *Service, profile int64, decisions map[string]Judgement) int64 {
 	t.Helper()
 	ctx := context.Background()
-	id, err := s.CreateGoal(ctx, profile, learning.KindJob, "Fictional role", "Fictional role needing SQL, PostgreSQL, Docker and Python.")
+	id, err := s.CreateGoal(ctx, profile, learning.KindJob, "Fictional role", "Fictional role needing SQL, PostgreSQL, Pandas and Python.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestCompilePathAndFindTheNextStep(t *testing.T) {
 	s, _ := newService(t, nil)
 	pid := profileFor(t, s)
 	goal := confirmedGoal(t, s, pid, map[string]Judgement{
-		"SQL": decide(learning.Must, 0, 2), "PostgreSQL": decide(learning.Must, 0, 2), "Docker": decide(learning.Nice, 0, 1),
+		"SQL": decide(learning.Must, 0, 2), "PostgreSQL": decide(learning.Must, 0, 2), "Pandas": decide(learning.Nice, 0, 1),
 	})
 
 	before, err := s.Path(ctx, goal)
@@ -77,7 +78,7 @@ func TestCompilePathAndFindTheNextStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"learn:px:92:practice", "learn:px:14:practice", "learn:px:204:practice", "learn:px:13:practice"}
+	want := []string{"learn:px:92:practice", "learn:px:14:practice", "learn:px:75:practice", "learn:px:173:practice"}
 	if got := stepIDs(v); !slices.Equal(got, want) {
 		t.Errorf("steps = %v\nwant    %v", got, want)
 	}
@@ -144,16 +145,16 @@ func TestCompletedWorkIsPreservedWhenRequirementsChange(t *testing.T) {
 	ctx := context.Background()
 	s, _ := newService(t, nil)
 	pid := profileFor(t, s)
-	goal := confirmedGoal(t, s, pid, map[string]Judgement{"SQL": decide(learning.Must, 0, 2), "Docker": decide(learning.Nice, 0, 1)})
+	goal := confirmedGoal(t, s, pid, map[string]Judgement{"SQL": decide(learning.Must, 0, 2), "Pandas": decide(learning.Nice, 0, 1)})
 	recalculate(t, s, goal)
-	if err := s.CompleteStep(ctx, goal, "learn:px:204:practice"); err != nil {
+	if err := s.CompleteStep(ctx, goal, "learn:px:75:practice"); err != nil {
 		t.Fatal(err)
 	}
 
-	// The developer drops Docker and confirms again: the Linux step is no longer needed.
+	// The developer drops Pandas and confirms again: the Python step is no longer needed.
 	v, _ := s.Goal(ctx, goal)
 	for _, r := range v.Requirements {
-		if r.Name == "Docker" {
+		if r.Name == "Pandas" {
 			if err := s.UpdateRequirement(ctx, goal, r.ID, decide(learning.NotRequired, 0, 0)); err != nil {
 				t.Fatal(err)
 			}
@@ -176,7 +177,7 @@ func TestCompletedWorkIsPreservedWhenRequirementsChange(t *testing.T) {
 	}
 
 	after, _ := s.Path(ctx, goal)
-	if len(after.Ledger) != 1 || after.Ledger[0].Name != "Linux" {
+	if len(after.Ledger) != 1 || after.Ledger[0].Name != "Python" {
 		t.Errorf("completed work was lost: %+v", after.Ledger)
 	}
 	codes := map[string]bool{}
@@ -302,5 +303,67 @@ func TestCompletingTheSameStepConcurrentlyWorksOnce(t *testing.T) {
 	}
 	if all, _ := st.Plans(ctx, goal); len(all) != 2 {
 		t.Errorf("%d snapshots, want 2", len(all))
+	}
+}
+
+// Review finding: a requirement the graph does not know (custom) must not stop
+// the path from being built.
+func TestCustomSkillRequirementCompiles(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, nil)
+	pid := profileFor(t, s)
+	goal := confirmedGoal(t, s, pid, map[string]Judgement{"SQL": decide(learning.Must, 0, 2)})
+	if err := s.AddRequirement(ctx, goal, "Rust", decide(learning.Must, 0, 2)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ConfirmRequirements(ctx, goal); err != nil {
+		t.Fatal(err)
+	}
+	recalculate(t, s, goal)
+	v, err := s.Path(ctx, goal)
+	if err != nil {
+		t.Fatalf("path with a custom skill: %v", err)
+	}
+	found := false
+	for _, st := range v.Steps {
+		found = found || (st.Name == "Rust" && st.Minutes > 0)
+	}
+	if !found {
+		t.Errorf("no step for the custom skill: %v", stepIDs(v))
+	}
+}
+
+// Review finding: finishing a step must not quietly apply other pending changes
+// as if the completion had caused them.
+func TestCompletionKeepsOtherPendingChangesApart(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, nil)
+	pid := profileFor(t, s)
+	goal := confirmedGoal(t, s, pid, map[string]Judgement{"SQL": decide(learning.Must, 0, 2), "PostgreSQL": decide(learning.Must, 0, 2)})
+	recalculate(t, s, goal)
+
+	// A claim changes the inputs; the developer has not recalculated.
+	if err := s.SetClaim(ctx, pid, "SQL", 0, 1); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.Path(ctx, goal); !v.Stale {
+		t.Fatal("the claim should make the saved path out of date")
+	}
+	if err := s.CompleteStep(ctx, goal, "learn:px:14:practice"); err != nil {
+		t.Fatal(err)
+	}
+
+	all, _ := s.store.Plans(ctx, goal)
+	if len(all) != 3 {
+		t.Fatalf("%d snapshots, want the original, the pending changes, and the completion", len(all))
+	}
+	completion, pending := all[0], all[1]
+	if completion.Trigger != "completed a step" || pending.Trigger != "recalculated before completed a step" {
+		t.Errorf("triggers: %q, %q", pending.Trigger, completion.Trigger)
+	}
+	for _, c := range completion.Changes {
+		if strings.Contains(c.StepID, "px:92") && c.Kind != learning.ChangePreserved {
+			t.Errorf("the SQL change belongs to the claim, not to the completion: %+v", c)
+		}
 	}
 }

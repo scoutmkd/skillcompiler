@@ -2,6 +2,7 @@ package learning
 
 import (
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 func evidenceOf(records ...Evidence) []Evidence {
 	for i := range records {
 		records[i].ID = int64(i + 1)
+		withRef(&records[i])
 		if records[i].Skill == "" {
 			records[i].Skill = "px:1"
 		}
@@ -20,6 +22,14 @@ func evidenceOf(records ...Evidence) []Evidence {
 		}
 	}
 	return records
+}
+
+// withRef gives a check a probe set of its own unless the test chose one, so
+// that tests which do not care about repeats never produce one.
+func withRef(e *Evidence) {
+	if (e.Kind == Pass || e.Kind == Fail || e.Kind == Mixed) && e.Ref == "" {
+		e.Ref = fmt.Sprintf("set-%d", e.ID)
+	}
 }
 
 func claim(l Level) Evidence { return Evidence{Kind: SelfReport, Level: l} }
@@ -191,6 +201,8 @@ func TestValidate(t *testing.T) {
 		{"bad aspect", Evidence{Skill: "px:1", Aspect: "both", Kind: Pass, Level: 1}, false},
 		{"no skill", Evidence{Aspect: Concept, Kind: Pass, Level: 1}, false},
 		{"unknown kind", Evidence{Skill: "px:1", Aspect: Concept, Kind: "guess", Level: 1}, false},
+		{"pass without a probe set", Evidence{Skill: "px:1", Aspect: Concept, Kind: Pass, Level: 1}, false},
+		{"fail with a probe set", Evidence{Skill: "px:1", Aspect: Concept, Kind: Fail, Level: 1, Ref: "set-1"}, true},
 		{"retraction without target", Evidence{Skill: "px:1", Aspect: Concept, Kind: Retraction}, false},
 		{"retraction", Evidence{Skill: "px:1", Aspect: Concept, Kind: Retraction, Retracts: 4}, true},
 		{"long note", Evidence{Skill: "px:1", Aspect: Concept, Kind: Pass, Level: 1, Note: strings.Repeat("x", MaxNoteRunes+1)}, false},

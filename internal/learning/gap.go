@@ -204,7 +204,7 @@ func reassess(gap ReqGap, comp Competency, g Graph) ReqGap {
 			continue
 		}
 		st := comp.State(r.Skill, a)
-		v := Assess(st, target, gap.Must, transferCredit(comp, g, r.Skill, a))
+		v := Assess(st, target, gap.Must, transferCredit(comp, g, r.Skill, a, target))
 		minutes := 0
 		switch v.Action {
 		case ActionLearn:
@@ -233,7 +233,11 @@ func reassess(gap ReqGap, comp Competency, g Graph) ReqGap {
 // transferCredit finds the best related knowledge for an aspect. Assessed
 // knowledge outranks completed learning, which outranks a self-report, when the
 // levels are equal.
-func transferCredit(comp Competency, g Graph, skill taxonomy.ID, aspect Aspect) Credit {
+//
+// Credit never reaches the target, so some learning or checking always remains:
+// related knowledge shortens the path, it does not finish it. A source with an
+// open failed check is credited only below that failure.
+func transferCredit(comp Competency, g Graph, skill taxonomy.ID, aspect Aspect, target Level) Credit {
 	var best Credit
 	bestRank := -1
 	for _, t := range g.Transfers(skill) {
@@ -246,7 +250,10 @@ func transferCredit(comp Competency, g Graph, skill taxonomy.ID, aspect Aspect) 
 			basis string
 			rank  int
 		}{{st.Supported, "assessed", 3}, {st.Completed, "completed", 2}, {st.Claimed, "self-reported", 1}} {
-			level := min(source.level, Level(t.MaxLevel))
+			level := min(source.level, Level(t.MaxLevel), target-1)
+			if failed, ok := st.LowestFail(LevelProficient); ok {
+				level = min(level, failed-1)
+			}
 			if level == LevelNone {
 				continue
 			}

@@ -80,6 +80,9 @@ Status for target T, first match (F = lowest open fail at or below T):
 | 7 | Claimed >= T | Self-reported | verify (must-haves) |
 | 8 | otherwise | Partial or missing | learn from best known level |
 
+Row 1 is stricter in code than in this table: every open failure at or below T
+must be followed by completed learning that reaches T; otherwise row 3 applies.
+
 Done entries come from completion records, so later assessments never remove
 them. Verify steps close only through assessment and block nothing.
 
@@ -94,7 +97,9 @@ An alternative group needs one member. Order: a supported member satisfies it;
 otherwise the developer's choice; otherwise the member with strictly the least
 estimated work is suggested (labelled, changeable); otherwise nothing is chosen
 and the developer is asked. Transfers (overlay) lower the starting level of
-learning, labelled with their basis; they are never assessed proficiency.
+learning, labelled with their basis; they are never assessed proficiency. A
+transfer is capped at level 1 in the overlay, never reaches the target, and
+stops below any open failed check on its source.
 
 ## Path
 Requirements that are confirmed (`must` or `nice`) on an active route become

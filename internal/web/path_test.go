@@ -57,7 +57,6 @@ func TestPathFromProfileToProgress(t *testing.T) {
 		"You reported level 3. Nothing has checked it yet.",
 		"PostgreSQL",
 		"Docker",
-		"Linux",
 		"(estimate)",
 		"Do this next",
 		"Checks cannot be taken yet",
@@ -69,11 +68,6 @@ func TestPathFromProfileToProgress(t *testing.T) {
 	if strings.Contains(page, "Python") {
 		t.Error("Python is not required and must not be on the path")
 	}
-	// Linux comes before Docker, which needs it.
-	if strings.Index(page, "Linux") > strings.Index(page, "<h3>3.") && !strings.Contains(page, "prerequisite for Docker") {
-		t.Errorf("Linux must be explained as Docker's prerequisite")
-	}
-
 	// Choosing a route adds only that route's steps, after a recalculation.
 	post(t, base+goalPath+"/routes", url.Values{"group": {"1"}, "skill_id": {"px:52"}})
 	_, page = get(t, base+goalPath+"/path")

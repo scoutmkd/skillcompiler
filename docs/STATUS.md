@@ -78,6 +78,29 @@ run itself.
 Still open and **not** claimed as done: browser, keyboard and visual acceptance
 of the M1 to M3 pages.
 
+## Independent review of M2 and M3 (read-only reviewer agent, 6 Dec)
+
+The reviewer read the code and tests; it ran nothing. Its 23 findings and what
+was done (decision D15). "M7" means recorded for the engineering-quality pass.
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| 1 | A custom skill needing learning made the path unbuildable (HTTP 500) | High | Fixed: a requirement's own name is used; only prerequisite edges must be in the graph. Tests at planner and service level; planner errors get a specific message |
+| 2 | Transfer credit could equal the target: a zero-minute learn step, and a free-looking alternative | High | Fixed: credit never reaches the target. Tests for targets 1 to 3 |
+| 3 | Concept transfers too generous (level 2) and a Go outcome that assumed Java | Medium | Fixed: every transfer is capped at level 1; wording corrected |
+| 5 | Docker requiring Linux presented background as a hard prerequisite | Medium | Fixed: the edge is removed. Linux stays a curated skill, not forced on Docker users |
+| 6 | Completing a step silently applied other pending changes | Medium | Fixed: pending changes become their own snapshot, then the completion one; shared with M4 |
+| 8 | A failed source check did not limit transfer credit | Medium | Fixed: credit stays below the source's open failure |
+| 16 | A check without a probe-set reference could never be recognised as a repeat | Low, but M4 writes these | Fixed: the database and the domain refuse it |
+| 10 | `recheckDone` is stricter than the DESIGN table | Medium | Kept; DESIGN now states the stricter rule |
+| 4 | A prerequisite ignores the dependent's target level | Medium | M7 |
+| 7 | Undo and complete blocked while requirements are edited | Medium | M7 |
+| 9 | Conflicting or failed prerequisites are treated as satisfied | Medium | M7: needs a rule |
+| 11, 12 | Mixed importance inside an alternative group; route choice survives a member leaving | Medium | M7 |
+| 13 to 15, 17 to 23 | Messages, silent drop of invalid records, retracted repeats, writes outside the mutex, minor wording and style | Low | M7 |
+
+Not verified by the reviewer: tests, lint, CI, the llm package, several templates.
+
 ## Open items
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
@@ -97,7 +120,7 @@ of the M1 to M3 pages.
 - A step covers a whole range of levels (for example 0 to 2); progress inside
   it is not tracked.
 - Profile edits do not recompile the path by themselves; a banner asks for it.
-- Transfer and prerequisite edges are the agent's judgement, few and unsourced.
+- Transfer and prerequisite edges are the agent's judgement, few and unsourced (technical review pending). Transfers are capped at level 1 and never complete a target.
 - No login. Loopback only; other Host headers are refused.
 - Refusal detection is defensive: Groq's documentation shows no refusal field.
 - The race detector runs only in CI (no C compiler locally).

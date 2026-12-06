@@ -88,6 +88,9 @@ func (e Evidence) Validate() error {
 		if e.Level < LevelAware || e.Level > LevelProficient {
 			return bad("%s needs a level from 1 to 3", e.Kind)
 		}
+		if e.Kind != Completion && strings.TrimSpace(e.Ref) == "" {
+			return bad("%s needs the probe set it came from, or a repeat could not be recognised", e.Kind)
+		}
 	case Retraction:
 		if e.Retracts <= 0 {
 			return bad("a retraction must name the record it cancels")

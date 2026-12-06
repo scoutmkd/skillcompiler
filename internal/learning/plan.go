@@ -148,6 +148,7 @@ type Snapshot struct {
 // demand is a request that one skill aspect reach a level.
 type demand struct {
 	skill   taxonomy.ID
+	name    string // the requirement's own name: a custom skill is not in the graph
 	aspect  Aspect
 	from    Level
 	target  Level
@@ -188,7 +189,7 @@ func BuildPlan(an Analysis, comp Competency, g PlanGraph) (Plan, error) {
 			case ActionVerify:
 				b.addVerify(gap, a)
 			case ActionLearn:
-				d := demand{skill: gap.Req.Skill, aspect: a.Aspect, from: a.Verdict.From, target: a.Target,
+				d := demand{skill: gap.Req.Skill, name: gap.Req.Name, aspect: a.Aspect, from: a.Verdict.From, target: a.Target,
 					must: gap.Must, direct: gap.Req.Name, verdict: a.Verdict}
 				if err := b.demand(d, nil); err != nil {
 					return Plan{}, err
@@ -239,15 +240,22 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 	if slices.Contains(stack, d.skill) {
 		return fmt.Errorf("%w: %s", ErrPrerequisiteCycle, b.chain(append(stack, d.skill)))
 	}
-	skill, ok := b.graph.Lookup(d.skill)
-	if !ok {
+	// A skill the developer asked for may be custom, so it is not in the graph.
+	// One that only a prerequisite edge names must be there.
+	name := d.name
+	if skill, ok := b.graph.Lookup(d.skill); ok {
+		name = cmp.Or(name, skill.Name)
+	} else if name == "" {
 		return fmt.Errorf("%w: unknown skill %s", ErrInvalidGraph, d.skill)
+	}
+	if d.from >= d.target {
+		return nil // nothing left to learn: never plan an empty step
 	}
 
 	id := stepID(StepLearn, d.skill, d.aspect)
 	step := b.steps[id]
 	if step == nil {
-		step = &Step{ID: id, Kind: StepLearn, Skill: d.skill, Name: skill.Name, Aspect: d.aspect, From: d.from, Target: d.target}
+		step = &Step{ID: id, Kind: StepLearn, Skill: d.skill, Name: name, Aspect: d.aspect, From: d.from, Target: d.target}
 		b.steps[id] = step
 	}
 	step.From = min(step.From, d.from)
@@ -267,7 +275,7 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 			return fmt.Errorf("%w: %s requires %s at level %d", ErrInvalidGraph, d.skill, p.Requires, p.Level)
 		}
 		need := Level(p.Level)
-		v := Assess(b.comp.State(p.Requires, d.aspect), need, false, transferCredit(b.comp, b.graph, p.Requires, d.aspect))
+		v := Assess(b.comp.State(p.Requires, d.aspect), need, false, transferCredit(b.comp, b.graph, p.Requires, d.aspect, need))
 		note := Prereq{Name: req.Name, Level: need, Why: p.Why}
 		if v.Action != ActionLearn {
 			note.State = prereqState(v.Status)
@@ -277,7 +285,7 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 		note.State = "needs learning first"
 		note.StepID = stepID(StepLearn, p.Requires, d.aspect)
 		step.addPrereq(note)
-		b.prereqOf[note.StepID] = append(b.prereqOf[note.StepID], skill.Name)
+		b.prereqOf[note.StepID] = append(b.prereqOf[note.StepID], name)
 		sub := demand{skill: p.Requires, aspect: d.aspect, from: v.From, target: need, must: d.must}
 		if err := b.demand(sub, next); err != nil {
 			return err

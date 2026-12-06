@@ -112,6 +112,13 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Agent's role:** designed it; the owner required completion to stay distinct from proficiency.
 - **Commits:** 63b1a05 · **Looking back:** not reviewed yet.
 
+### D15. Fix review findings that distort advice or M4; defer the rest
+- **When / area:** day 4 · quality
+- **Context and options:** the owner asked for an independent read-only review before M4. Fix every finding; fix only critical and high ones; fix those plus the medium ones M4 depends on and record the rest for M7.
+- **Choice and why:** the third. Fixed: custom skills crashing the path, transfers completing a target, too-generous transfers, the forced Docker to Linux edge, pending changes absorbed into a completion, failed sources still giving credit, checks without a probe reference. Trade-off: a dozen medium and low items wait (docs/STATUS.md).
+- **Agent's role:** the reviewer agent found them by reading only; the coding agent triaged, fixed and tested them. The owner set the rule (fix critical and high, record the rest). Whether the reviewer's overlay judgement is right still needs a human technical review.
+- **Commits:** see git log · **Looking back:** not reviewed yet.
+
 ## Anything else
 
 Nothing yet.

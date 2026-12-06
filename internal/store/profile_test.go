@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,7 +17,7 @@ import (
 func note(profile int64, kind learning.EvidenceKind, level learning.Level) learning.Evidence {
 	return learning.Evidence{
 		Profile: profile, Skill: "px:92", Name: "SQL", Aspect: learning.Practice,
-		Kind: kind, Level: level, At: time.Now(),
+		Kind: kind, Level: level, At: time.Now(), Ref: fmt.Sprintf("set-%d", time.Now().UnixNano()),
 	}
 }
 

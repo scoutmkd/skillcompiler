@@ -273,7 +273,7 @@ func (s *Service) CompleteStep(ctx context.Context, goalID int64, stepID string)
 		Kind: learning.Completion, Level: step.Target, Ref: ref, Goal: goalID,
 		Note: shorten(step.Activity), At: time.Now(),
 	}
-	return s.saveAfter(ctx, in, latest, "completed a step", done, append(completions(in.log, goalID), done))
+	return s.saveAfter(ctx, in, latest, "completed a step", done, completions(in.log, goalID), append(completions(in.log, goalID), done))
 }
 
 // UndoCompletion retracts a completion record the developer entered by mistake.
@@ -315,21 +315,53 @@ func (s *Service) UndoCompletion(ctx context.Context, goalID, recordID int64) er
 	if !have {
 		return s.store.AppendEvidenceBatch(ctx, []learning.Evidence{retraction})
 	}
-	return s.saveAfter(ctx, in, latest, "undid a completion", retraction, remaining)
+	return s.saveAfter(ctx, in, latest, "undid a completion", retraction, completions(in.log, goalID), remaining)
 }
 
-// saveAfter compiles the path as it will be once record is stored, then stores
-// the record and the new snapshot together.
-func (s *Service) saveAfter(ctx context.Context, in pathInputs, before learning.Snapshot, trigger string, record learning.Evidence, done []learning.Evidence) error {
-	plan, an, err := s.compile(ctx, in, record)
+// saveAfter stores record and the path that follows from it, together.
+func (s *Service) saveAfter(ctx context.Context, in pathInputs, before learning.Snapshot, trigger string, record learning.Evidence, doneBefore, doneAfter []learning.Evidence) error {
+	saves, err := s.snapshotsFor(ctx, in, before, trigger, record, doneBefore, doneAfter)
 	if err != nil {
 		return err
 	}
 	save := context.WithoutCancel(ctx) // finish the write even if the page is closed
-	if plan.Hash() == before.Hash {
+	if len(saves) == 0 {
 		return s.store.AppendEvidenceBatch(save, []learning.Evidence{record})
 	}
-	changes := learning.Diff(&before, plan, an, done)
-	_, err = s.store.SavePlan(save, in.goal.ID, trigger, plan, changes, time.Now(), record)
+	_, err = s.store.SavePlans(save, in.goal.ID, time.Now(), saves, []learning.Evidence{record})
 	return err
+}
+
+// snapshotsFor works out which snapshots to store once record is added; none
+// when the record leaves the path as it was.
+//
+// If the saved path was already out of date (the developer changed a claim or a
+// route and has not recalculated), those changes are stored first as their own
+// snapshot. The change caused by record is then a snapshot of its own, so its
+// diff shows only what record did and nothing else is quietly mixed in.
+func (s *Service) snapshotsFor(ctx context.Context, in pathInputs, before learning.Snapshot, trigger string, record learning.Evidence, doneBefore, doneAfter []learning.Evidence) ([]store.PlanSave, error) {
+	current, currentAn, err := s.compile(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	after, afterAn, err := s.compile(ctx, in, record)
+	if err != nil {
+		return nil, err
+	}
+	if after.Hash() == current.Hash() {
+		return nil, nil
+	}
+	var saves []store.PlanSave
+	base := &before
+	if current.Hash() != before.Hash {
+		saves = append(saves, store.PlanSave{
+			Trigger: "recalculated before " + trigger, Plan: current,
+			Changes: learning.Diff(&before, current, currentAn, doneBefore),
+		})
+		// Completion refs name the version the developer was looking at, so the
+		// stand-in keeps that number for the comparison.
+		base = &learning.Snapshot{Seq: before.Seq, Hash: current.Hash(), Plan: current}
+	}
+	saves = append(saves, store.PlanSave{Trigger: trigger, Plan: after, Changes: learning.Diff(base, after, afterAn, doneAfter)})
+	return saves, nil
 }
