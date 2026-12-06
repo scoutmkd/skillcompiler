@@ -157,3 +157,22 @@ func (s Status) AttentionRank() int {
 		return 9
 	}
 }
+
+var statusLabels = map[Status]string{
+	StatusSupported:    "Supported by assessment",
+	StatusConflicting:  "Conflicting evidence",
+	StatusRecheck:      "Awaiting re-check",
+	StatusGap:          "Gap shown by a check",
+	StatusInconclusive: "Inconclusive check",
+	StatusCompleted:    "Learning completed, not assessed",
+	StatusSelfReported: "Self-reported, not assessed",
+	StatusTransferable: "Related knowledge, needs learning",
+	StatusPartial:      "Partly known",
+	StatusMissing:      "Missing",
+	StatusNoTarget:     "No level required",
+	StatusExcluded:     "Not required",
+	StatusUndecided:    "Unconfirmed",
+}
+
+// Label is the wording shown to the developer.
+func (s Status) Label() string { return statusLabels[s] }

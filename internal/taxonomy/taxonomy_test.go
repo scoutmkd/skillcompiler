@@ -90,6 +90,14 @@ func TestLoadRejectsBadOverlay(t *testing.T) {
 		{"transfer level", `{"version":1,"transfers":[{"from":"px:1","to":"px:2","aspect":"practice","max_level":0,"why":""}]}`, "out of range"},
 		{"effort unknown skill", `{"version":1,"effort":[{"skill":"px:9","percent":100}]}`, "unknown skill"},
 		{"effort twice", `{"version":1,"effort":[{"skill":"px:1","percent":100},{"skill":"px:1","percent":120}]}`, "twice"},
+		{"activity unknown skill", `{"version":1,"activities":[{"skill":"px:9","aspect":"practice","level":1,"activity":"a","outcome":"b","demonstrate":"c"}]}`, "unknown skill"},
+		{"activity aspect", `{"version":1,"activities":[{"skill":"px:1","aspect":"x","level":1,"activity":"a","outcome":"b","demonstrate":"c"}]}`, "unknown aspect"},
+		{"activity level", `{"version":1,"activities":[{"skill":"px:1","aspect":"practice","level":0,"activity":"a","outcome":"b","demonstrate":"c"}]}`, "out of range"},
+		{"activity text", `{"version":1,"activities":[{"skill":"px:1","aspect":"practice","level":1,"activity":"a","outcome":"","demonstrate":"c"}]}`, "required"},
+		{"activity link", `{"version":1,"activities":[{"skill":"px:1","aspect":"practice","level":1,"activity":"see https://example.org","outcome":"b","demonstrate":"c"}]}`, "links are not allowed"},
+		{"activity twice", `{"version":1,"activities":[
+			{"skill":"px:1","aspect":"practice","level":1,"activity":"a","outcome":"b","demonstrate":"c"},
+			{"skill":"px:1","aspect":"practice","level":1,"activity":"a","outcome":"b","demonstrate":"c"}]}`, "twice"},
 		{"effort range", `{"version":1,"effort":[{"skill":"px:1","percent":500}]}`, "outside 50 to 300"},
 	}
 	for _, tt := range tests {
@@ -132,5 +140,26 @@ func TestTransfersAndEffort(t *testing.T) {
 	}
 	if tax.EffortPercent("px:88") != 150 || tax.EffortPercent("px:75") != 100 {
 		t.Errorf("effort = %d, %d", tax.EffortPercent("px:88"), tax.EffortPercent("px:75"))
+	}
+}
+
+func TestCuratedActivitiesAndPrerequisites(t *testing.T) {
+	tax := loadReal(t)
+	a, ok := tax.Activity("px:52", "practice", 2)
+	if !ok || a.Activity == "" || a.Outcome == "" || a.Demonstrate == "" {
+		t.Fatalf("Go practice 2 = %+v, %v", a, ok)
+	}
+	if _, ok := tax.Activity("px:52", "practice", 0); ok {
+		t.Error("level 0 has no activity")
+	}
+	if got := tax.Prerequisites("px:430"); len(got) != 1 || got[0].Requires != "px:75" {
+		t.Errorf("FastAPI prerequisites = %+v", got)
+	}
+	// Hierarchy is not a prerequisite: PostgreSQL's parent SQL is listed only because
+	// the overlay says so, and Next.js's parent Node.js is not.
+	for _, p := range tax.Prerequisites("px:113") {
+		if p.Requires == "px:33" {
+			t.Error("a parent link must not become a prerequisite")
+		}
 	}
 }

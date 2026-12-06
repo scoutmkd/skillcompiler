@@ -1,51 +1,562 @@
 {
   "version": 1,
   "skills": [
-    { "id": "x:apache-airflow", "name": "Apache Airflow" }
+    {
+      "id": "x:apache-airflow",
+      "name": "Apache Airflow"
+    }
   ],
   "aliases": [
-    { "skill": "px:14", "names": ["Postgres", "psql"] },
-    { "skill": "px:68", "names": ["SQL Server", "MS SQL"] },
-    { "skill": "px:33", "names": ["NodeJS"] },
-    { "skill": "px:9", "names": ["React", "ReactJS"] },
-    { "skill": "px:13", "names": ["Docker Compose"] },
-    { "skill": "px:88", "names": ["k8s"] },
-    { "skill": "px:377", "names": ["REST APIs", "RESTful"] },
-    { "skill": "px:130", "names": ["Power BI", "PowerBI"] },
-    { "skill": "px:52", "names": ["Go"], "caseSensitive": true },
-    { "skill": "px:91", "names": ["C Sharp"] },
-    { "skill": "px:430", "names": ["Fast API"] },
-    { "skill": "x:apache-airflow", "names": ["Airflow"] }
+    {
+      "skill": "px:14",
+      "names": [
+        "Postgres",
+        "psql"
+      ]
+    },
+    {
+      "skill": "px:68",
+      "names": [
+        "SQL Server",
+        "MS SQL"
+      ]
+    },
+    {
+      "skill": "px:33",
+      "names": [
+        "NodeJS"
+      ]
+    },
+    {
+      "skill": "px:9",
+      "names": [
+        "React",
+        "ReactJS"
+      ]
+    },
+    {
+      "skill": "px:13",
+      "names": [
+        "Docker Compose"
+      ]
+    },
+    {
+      "skill": "px:88",
+      "names": [
+        "k8s"
+      ]
+    },
+    {
+      "skill": "px:377",
+      "names": [
+        "REST APIs",
+        "RESTful"
+      ]
+    },
+    {
+      "skill": "px:130",
+      "names": [
+        "Power BI",
+        "PowerBI"
+      ]
+    },
+    {
+      "skill": "px:52",
+      "names": [
+        "Go"
+      ],
+      "caseSensitive": true
+    },
+    {
+      "skill": "px:91",
+      "names": [
+        "C Sharp"
+      ]
+    },
+    {
+      "skill": "px:430",
+      "names": [
+        "Fast API"
+      ]
+    },
+    {
+      "skill": "x:apache-airflow",
+      "names": [
+        "Airflow"
+      ]
+    }
   ],
   "prerequisites": [
-    { "skill": "px:430", "requires": "px:75", "level": 2, "why": "FastAPI applications are written in Python." },
-    { "skill": "px:173", "requires": "px:75", "level": 1, "why": "Pandas is a Python library." },
-    { "skill": "x:apache-airflow", "requires": "px:75", "level": 2, "why": "Airflow pipelines are defined in Python." },
-    { "skill": "px:14", "requires": "px:92", "level": 1, "why": "PostgreSQL work assumes basic SQL." }
+    {
+      "skill": "px:430",
+      "requires": "px:75",
+      "level": 2,
+      "why": "FastAPI applications are written in Python."
+    },
+    {
+      "skill": "px:173",
+      "requires": "px:75",
+      "level": 1,
+      "why": "Pandas is a Python library."
+    },
+    {
+      "skill": "x:apache-airflow",
+      "requires": "px:75",
+      "level": 2,
+      "why": "Airflow pipelines are defined in Python."
+    },
+    {
+      "skill": "px:14",
+      "requires": "px:92",
+      "level": 1,
+      "why": "PostgreSQL work assumes basic SQL."
+    },
+    {
+      "skill": "px:13",
+      "requires": "px:204",
+      "level": 1,
+      "why": "Containers run Linux processes and are driven from a command line."
+    },
+    {
+      "skill": "px:88",
+      "requires": "px:13",
+      "level": 2,
+      "why": "Kubernetes schedules containers, so you need to build and run them first."
+    },
+    {
+      "skill": "px:57",
+      "requires": "px:75",
+      "level": 2,
+      "why": "Django applications are written in Python."
+    },
+    {
+      "skill": "px:58",
+      "requires": "px:75",
+      "level": 2,
+      "why": "Flask applications are written in Python."
+    },
+    {
+      "skill": "px:167",
+      "requires": "px:75",
+      "level": 1,
+      "why": "NumPy is a Python library."
+    },
+    {
+      "skill": "px:80",
+      "requires": "px:56",
+      "level": 2,
+      "why": "Spring Boot applications are written in Java."
+    },
+    {
+      "skill": "px:26",
+      "requires": "px:7",
+      "level": 2,
+      "why": "TypeScript adds types to JavaScript."
+    },
+    {
+      "skill": "px:33",
+      "requires": "px:7",
+      "level": 2,
+      "why": "Node.js programs are written in JavaScript."
+    },
+    {
+      "skill": "px:9",
+      "requires": "px:7",
+      "level": 2,
+      "why": "React components are written in JavaScript."
+    },
+    {
+      "skill": "px:113",
+      "requires": "px:9",
+      "level": 2,
+      "why": "Next.js is a framework on top of React."
+    },
+    {
+      "skill": "px:49",
+      "requires": "px:33",
+      "level": 2,
+      "why": "Express runs on Node.js."
+    },
+    {
+      "skill": "px:5",
+      "requires": "px:92",
+      "level": 1,
+      "why": "MySQL work assumes basic SQL."
+    },
+    {
+      "skill": "px:277",
+      "requires": "px:92",
+      "level": 1,
+      "why": "SQLite work assumes basic SQL."
+    },
+    {
+      "skill": "px:68",
+      "requires": "px:92",
+      "level": 1,
+      "why": "SQL Server work assumes basic SQL."
+    },
+    {
+      "skill": "px:93",
+      "requires": "px:92",
+      "level": 1,
+      "why": "Oracle database work assumes basic SQL."
+    },
+    {
+      "skill": "px:1183",
+      "requires": "px:233",
+      "level": 1,
+      "why": "Workflows run on repository events, so you need basic Git."
+    }
   ],
   "transfers": [
-    { "from": "px:56", "to": "px:52", "aspect": "concept", "max_level": 2, "why": "Static typing, interfaces and concurrency ideas carry over from Java to Go." },
-    { "from": "px:52", "to": "px:56", "aspect": "concept", "max_level": 2, "why": "Static typing, interfaces and concurrency ideas carry over from Go to Java." },
-    { "from": "px:56", "to": "px:91", "aspect": "concept", "max_level": 2, "why": "C# and Java share most object-oriented ideas." },
-    { "from": "px:91", "to": "px:56", "aspect": "concept", "max_level": 2, "why": "C# and Java share most object-oriented ideas." },
-    { "from": "px:14", "to": "px:5", "aspect": "concept", "max_level": 2, "why": "Relational modelling and query ideas carry over between PostgreSQL and MySQL." },
-    { "from": "px:5", "to": "px:14", "aspect": "concept", "max_level": 2, "why": "Relational modelling and query ideas carry over between MySQL and PostgreSQL." },
-    { "from": "px:14", "to": "px:5", "aspect": "practice", "max_level": 1, "why": "Everyday queries carry over; administration and dialect details do not." },
-    { "from": "px:5", "to": "px:14", "aspect": "practice", "max_level": 1, "why": "Everyday queries carry over; administration and dialect details do not." },
-    { "from": "px:9", "to": "px:10", "aspect": "concept", "max_level": 2, "why": "Component-based UI ideas carry over from React to Vue." },
-    { "from": "px:10", "to": "px:9", "aspect": "concept", "max_level": 2, "why": "Component-based UI ideas carry over from Vue to React." },
-    { "from": "px:57", "to": "px:58", "aspect": "concept", "max_level": 2, "why": "Python web framework ideas such as routing and templates carry over." },
-    { "from": "px:58", "to": "px:57", "aspect": "concept", "max_level": 2, "why": "Python web framework ideas such as routing and templates carry over." },
-    { "from": "px:13", "to": "px:88", "aspect": "concept", "max_level": 1, "why": "Container ideas are the starting point for Kubernetes." },
-    { "from": "px:17", "to": "px:103", "aspect": "concept", "max_level": 2, "why": "Cloud service models carry over between AWS and Azure." },
-    { "from": "px:103", "to": "px:17", "aspect": "concept", "max_level": 2, "why": "Cloud service models carry over between Azure and AWS." }
+    {
+      "from": "px:56",
+      "to": "px:52",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Static typing, interfaces and concurrency ideas carry over from Java to Go."
+    },
+    {
+      "from": "px:52",
+      "to": "px:56",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Static typing, interfaces and concurrency ideas carry over from Go to Java."
+    },
+    {
+      "from": "px:56",
+      "to": "px:91",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "C# and Java share most object-oriented ideas."
+    },
+    {
+      "from": "px:91",
+      "to": "px:56",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "C# and Java share most object-oriented ideas."
+    },
+    {
+      "from": "px:14",
+      "to": "px:5",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Relational modelling and query ideas carry over between PostgreSQL and MySQL."
+    },
+    {
+      "from": "px:5",
+      "to": "px:14",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Relational modelling and query ideas carry over between MySQL and PostgreSQL."
+    },
+    {
+      "from": "px:14",
+      "to": "px:5",
+      "aspect": "practice",
+      "max_level": 1,
+      "why": "Everyday queries carry over; administration and dialect details do not."
+    },
+    {
+      "from": "px:5",
+      "to": "px:14",
+      "aspect": "practice",
+      "max_level": 1,
+      "why": "Everyday queries carry over; administration and dialect details do not."
+    },
+    {
+      "from": "px:9",
+      "to": "px:10",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Component-based UI ideas carry over from React to Vue."
+    },
+    {
+      "from": "px:10",
+      "to": "px:9",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Component-based UI ideas carry over from Vue to React."
+    },
+    {
+      "from": "px:57",
+      "to": "px:58",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Python web framework ideas such as routing and templates carry over."
+    },
+    {
+      "from": "px:58",
+      "to": "px:57",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Python web framework ideas such as routing and templates carry over."
+    },
+    {
+      "from": "px:13",
+      "to": "px:88",
+      "aspect": "concept",
+      "max_level": 1,
+      "why": "Container ideas are the starting point for Kubernetes."
+    },
+    {
+      "from": "px:17",
+      "to": "px:103",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Cloud service models carry over between AWS and Azure."
+    },
+    {
+      "from": "px:103",
+      "to": "px:17",
+      "aspect": "concept",
+      "max_level": 2,
+      "why": "Cloud service models carry over between Azure and AWS."
+    }
   ],
   "effort": [
-    { "skill": "px:88", "percent": 150 },
-    { "skill": "px:152", "percent": 120 },
-    { "skill": "px:385", "percent": 200 },
-    { "skill": "px:71", "percent": 150 },
-    { "skill": "px:92", "percent": 80 },
-    { "skill": "px:233", "percent": 70 }
+    {
+      "skill": "px:88",
+      "percent": 150
+    },
+    {
+      "skill": "px:152",
+      "percent": 120
+    },
+    {
+      "skill": "px:385",
+      "percent": 200
+    },
+    {
+      "skill": "px:71",
+      "percent": 150
+    },
+    {
+      "skill": "px:92",
+      "percent": 80
+    },
+    {
+      "skill": "px:233",
+      "percent": 70
+    }
+  ],
+  "activities": [
+    {
+      "skill": "px:92",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Load a small invented table (for example 20 books with author and year) into SQLite or PostgreSQL. Write ten queries that filter, sort and count rows.",
+      "outcome": "You can read a table and answer simple questions about it with SELECT, WHERE, ORDER BY and COUNT.",
+      "demonstrate": "Save the ten queries with the result you expected for each, then run them again from a clean database."
+    },
+    {
+      "skill": "px:92",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Model three related invented tables (customers, orders, items). Write queries that JOIN them, group with GROUP BY and HAVING, and use a subquery. Add one index and compare the query plan before and after.",
+      "outcome": "You can combine tables, aggregate data and explain why a query is slow.",
+      "demonstrate": "Keep a script that creates the tables and runs six queries, each with a one-line comment on what it answers."
+    },
+    {
+      "skill": "px:92",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Take a slow multi-join query on a few hundred thousand generated rows. Use the query plan to find the cost, rewrite it, add or change indexes, and write down the effect of each change.",
+      "outcome": "You can diagnose and fix a slow query, and design indexes on purpose.",
+      "demonstrate": "Write a short note with the plan before and after each change and the reason for the final design."
+    },
+    {
+      "skill": "px:92",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Explain in writing the difference between INNER and LEFT JOIN, what an index trades off, and what a transaction guarantees. Check each explanation with a tiny example.",
+      "outcome": "You can explain how relational queries and transactions behave.",
+      "demonstrate": "Keep your written explanation with one runnable example per point."
+    },
+    {
+      "skill": "px:14",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Install PostgreSQL locally. Create a database for an invented library with foreign keys and constraints, load sample rows, write queries with window functions, and back up and restore it with pg_dump.",
+      "outcome": "You can set up and use a PostgreSQL database for a small application.",
+      "demonstrate": "Keep the schema script, the queries and a note showing a successful restore."
+    },
+    {
+      "skill": "px:14",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Add a JSONB column and a partial index to the library database, then run EXPLAIN ANALYZE on three queries. Write down which index each query uses and why.",
+      "outcome": "You can tune a PostgreSQL schema and read its query plans.",
+      "demonstrate": "Keep the plan output and a one-paragraph reading of each."
+    },
+    {
+      "skill": "px:14",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Write a one-page comparison of how PostgreSQL handles transactions, isolation levels and indexes. Check two claims by running a small experiment in two sessions.",
+      "outcome": "You can explain how PostgreSQL keeps data consistent.",
+      "demonstrate": "Keep the page with the two experiments and their output."
+    },
+    {
+      "skill": "px:75",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Write five small Python scripts: read a text file, count word frequencies, parse a CSV, call a function with arguments, and handle one error with try/except.",
+      "outcome": "You can write and run short Python scripts on your own.",
+      "demonstrate": "Keep the five scripts and run each from the command line."
+    },
+    {
+      "skill": "px:75",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Build a command-line tool in Python that reads a CSV of invented expenses, groups them by month and prints a report. Split it into modules, add type hints and write six pytest tests.",
+      "outcome": "You can build a small, tested Python program without guidance.",
+      "demonstrate": "Keep the repository with the tests passing on a clean checkout."
+    },
+    {
+      "skill": "px:75",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Extend the expenses tool with a plugin interface, structured logging and packaging as an installable module. Profile it on 500,000 generated rows and remove the biggest bottleneck.",
+      "outcome": "You can structure, package and tune a Python project.",
+      "demonstrate": "Keep the profile output before and after, and a short design note."
+    },
+    {
+      "skill": "px:75",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Explain in writing how Python handles references and mutability, how generators differ from lists, and what the import system does. Test each claim in the REPL.",
+      "outcome": "You can explain how Python programs behave and why.",
+      "demonstrate": "Keep the explanation with the REPL sessions that show each point."
+    },
+    {
+      "skill": "px:52",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Complete a tour of Go basics, then write a program that reads lines from standard input, counts words and prints the top five. Format it with gofmt and run go vet.",
+      "outcome": "You can write, build and run a short Go program.",
+      "demonstrate": "Keep the program and show that go build, gofmt and go vet are clean."
+    },
+    {
+      "skill": "px:52",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Build a small HTTP service in Go with net/http: two JSON endpoints, input validation, errors wrapped with %w and table-driven tests. Run it with the race detector if you can.",
+      "outcome": "You can build and test a small Go web service using the standard library.",
+      "demonstrate": "Keep the repository with go test passing and a curl session against each endpoint."
+    },
+    {
+      "skill": "px:52",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Add worker goroutines with context cancellation and a graceful shutdown to the service. Write a test that proves a cancelled request stops its work, and profile one hot path with pprof.",
+      "outcome": "You can write concurrent Go code that shuts down cleanly and measure its performance.",
+      "demonstrate": "Keep the cancellation test and the pprof output with a note on what you changed."
+    },
+    {
+      "skill": "px:52",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Explain in writing how interfaces are satisfied implicitly, what a goroutine and a channel do, and how Go reports errors. Write one example of each.",
+      "outcome": "You can explain the core ideas of Go and how they differ from Java.",
+      "demonstrate": "Keep the explanation with the three small examples."
+    },
+    {
+      "skill": "px:56",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Write a Java program with two classes and an interface that models invented shapes and prints their areas. Build it with Maven or Gradle and run it from the command line.",
+      "outcome": "You can write, build and run a small Java program.",
+      "demonstrate": "Keep the project and show a clean build."
+    },
+    {
+      "skill": "px:56",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Build a small Java library-lending application with collections, streams, custom exceptions and JUnit tests, packaged as a runnable JAR.",
+      "outcome": "You can build and test a small Java application on your own.",
+      "demonstrate": "Keep the repository with the tests passing on a clean checkout."
+    },
+    {
+      "skill": "px:56",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Make the lending application concurrent with an ExecutorService, profile it with a profiler of your choice, and fix one memory or locking problem you find.",
+      "outcome": "You can write and tune concurrent Java code.",
+      "demonstrate": "Keep the profiler output before and after and a short note on the fix."
+    },
+    {
+      "skill": "px:56",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Explain in writing how the JVM runs your code, how garbage collection works at a high level, and how generics and interfaces fit together. Back each point with a short snippet.",
+      "outcome": "You can explain how Java programs run and how its type system works.",
+      "demonstrate": "Keep the explanation with a snippet per point."
+    },
+    {
+      "skill": "px:13",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Write a Dockerfile for a tiny script, build the image, run it, and mount a local folder as a volume. Then list, stop and remove your containers.",
+      "outcome": "You can build and run a container from a Dockerfile.",
+      "demonstrate": "Keep the Dockerfile and the commands you ran with their output."
+    },
+    {
+      "skill": "px:13",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Containerise a small web service with its database using Docker Compose. Use a multi-stage build, a non-root user, a health check and environment variables for configuration.",
+      "outcome": "You can run a small multi-container application with Docker Compose.",
+      "demonstrate": "Keep the compose file and show docker compose up starting everything from scratch."
+    },
+    {
+      "skill": "px:13",
+      "aspect": "practice",
+      "level": 3,
+      "activity": "Shrink and harden your service image: pin versions, scan it with a free scanner, reduce its size, and add a CI step that builds it. Document each change and its effect.",
+      "outcome": "You can build small, hardened images and automate their build.",
+      "demonstrate": "Keep the before and after image sizes and the scan report."
+    },
+    {
+      "skill": "px:13",
+      "aspect": "concept",
+      "level": 2,
+      "activity": "Explain in writing how images, layers, containers and volumes relate, and how container networking works. Verify two statements with docker commands.",
+      "outcome": "You can explain how Docker works and where it fits.",
+      "demonstrate": "Keep the explanation with the commands that prove two points."
+    },
+    {
+      "skill": "px:204",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "In a Linux shell, navigate the file system, change permissions, search with grep and find, and redirect output through a pipe. Write the commands you used into a cheat sheet.",
+      "outcome": "You can work comfortably at a Linux command line.",
+      "demonstrate": "Keep the cheat sheet and repeat five commands from it without looking."
+    },
+    {
+      "skill": "px:233",
+      "aspect": "practice",
+      "level": 1,
+      "activity": "Create a repository, make five commits on two branches, merge one into the other, resolve a conflict you create on purpose, and undo a commit with revert.",
+      "outcome": "You can use Git for everyday work and recover from simple mistakes.",
+      "demonstrate": "Keep the repository history and read it back with git log --graph."
+    },
+    {
+      "skill": "px:430",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Build a FastAPI service with three endpoints, Pydantic request models, validation errors and tests using the test client. Run it with uvicorn and call it with curl.",
+      "outcome": "You can build and test a small FastAPI service.",
+      "demonstrate": "Keep the repository with the tests passing and the curl session."
+    },
+    {
+      "skill": "px:173",
+      "aspect": "practice",
+      "level": 2,
+      "activity": "Take a generated CSV of 10,000 invented sales rows. Clean missing values, merge it with a second table, group and pivot it, and write a short summary of three findings.",
+      "outcome": "You can clean and analyse tabular data with Pandas.",
+      "demonstrate": "Keep the notebook or script that reproduces your three findings from the raw file."
+    }
   ]
 }

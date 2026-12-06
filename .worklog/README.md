@@ -105,7 +105,7 @@
 - **Choice:** profiles without login. Schema 2 attaches saved goals to one "Imported profile"; the database itself refuses a goal without a profile or a move to another profile. Imported goals are not marked confirmed.
 - **Why:** keeps saved work and avoids account management. Trade-off: anyone with access to the app sees every profile.
 - **Agent's role:** designed and tested the migration against a database built from the first schema. The owner's brief required a tested migration and no authentication.
-- **Commits:** pending
+- **Commits:** 74c8452
 - **Looking back:** not reviewed yet.
 
 ### D9. Append-only evidence folded in code
@@ -117,7 +117,7 @@
 - **Choice:** the log, per profile, skill and aspect (concept or practice), with the fold and status rules of DESIGN.md. Retractions are records; triggers refuse UPDATE and DELETE. Gaps and the path read only the fold.
 - **Why:** history and contradictions stay visible and order-independent. Trade-off: every read folds the log, fine at this size.
 - **Agent's role:** implemented the DESIGN.md rules and its "required tests" list unchanged. One conservative addition: a re-check is due only when learning followed every open failure.
-- **Commits:** pending
+- **Commits:** 744ff47
 - **Looking back:** not reviewed yet.
 
 ### D10. Requirements are confirmed by the developer, revision by revision
@@ -129,7 +129,7 @@
 - **Choice:** whole-set confirmation of a revision counter that every requirement change increments. Confirming is refused while any item is unconfirmed, and marks all items as the developer's own so a model retry cannot replace them.
 - **Why:** one explicit step, simple invalidation. Trade-off: any edit needs a new confirmation.
 - **Agent's role:** designed it from the owner's brief ("AI output is a proposal").
-- **Commits:** pending
+- **Commits:** 74c8452
 - **Looking back:** not reviewed yet.
 
 ### D11. Alternatives are resolved in the open
@@ -141,7 +141,7 @@
 - **Choice:** the last. Related knowledge in the overlay (transfers) shortens learning and is labelled with its basis; it never counts as assessed.
 - **Why:** no unnecessary learning and no hidden choice. Trade-off: equal effort leaves the group pending until chosen.
 - **Agent's role:** designed the rule from the brief's requirement not to choose silently. The transfer edges are the agent's judgement, not sourced data.
-- **Commits:** pending
+- **Commits:** 744ff47
 - **Looking back:** not reviewed yet.
 
 ### D12. Refuse unexpected Host headers
@@ -153,6 +153,30 @@
 - **Choice:** allow `localhost`, `127.0.0.1`, `::1`, the configured listen host and `SKILLCOMPILER_ALLOWED_HOSTS`; others get 403. The port is not checked.
 - **Why:** rebinding keeps the attacker's name in Host. Trade-off: a proxy under another name needs configuring.
 - **Agent's role:** implemented it; the owner's brief named the gap, recorded earlier in STATUS.md.
+- **Commits:** 74c8452
+- **Looking back:** not reviewed yet.
+
+### D13. A deterministic planner with stable step identities
+
+- **When:** day 3
+- **Area:** architecture
+- **Context:** the path must be explainable, repeatable and comparable from one version to the next. A model must not decide what is on it.
+- **Options considered:** ask the model for a path; a graph library; plain Go expansion of overlay prerequisites with Kahn ordering and a fixed tie-break.
+- **Choice:** the last. A step's ID is kind, skill and aspect, so a changed target or estimate is a "changed" step, not a removal and an addition. Hierarchy (`parent_id`) is never a prerequisite. Cycles and unknown skills fail loudly. Checks come first, then required, then nice-to-have.
+- **Why:** identical and shuffled inputs give an identical plan (tested by hash). Trade-off: one step per skill and aspect covers a whole range of levels, so progress inside it is not tracked.
+- **Agent's role:** designed and wrote it from the brief and DESIGN.md. Activities are curated for ten skills only; the rest use a labelled template exercise. No resource links, by rule.
+- **Commits:** pending
+- **Looking back:** not reviewed yet.
+
+### D14. Immutable snapshots; completion is evidence
+
+- **When:** day 3
+- **Area:** data
+- **Context:** finishing a task must not be mistaken for proving a skill, and a changed path must say why it changed.
+- **Options considered:** edit the path in place; store snapshots with a done flag; immutable snapshots, completion as a record in the evidence log.
+- **Choice:** the last. Each path is stored once and never edited. A completion is an evidence record tied to the step and the path version; it never raises assessed support, and a must-have completed this way gets a check step. Completing or undoing recompiles in one transaction. Other changes show a stale banner and a preview until the developer recalculates. The diff and its reason codes are templates over the actual inputs.
+- **Why:** completed work survives every path change and the audit trail stays whole. Trade-off: profile edits do not recompile on their own.
+- **Agent's role:** designed it from the brief; the owner required that completion stay distinct from proficiency.
 - **Commits:** pending
 - **Looking back:** not reviewed yet.
 

@@ -97,12 +97,29 @@ and the developer is asked. Transfers (overlay) lower the starting level of
 learning, labelled with their basis; they are never assessed proficiency.
 
 ## Path
-Requirements that are confirmed (`must` or `nice`) become steps; an alternative
-group is satisfied by any member. Expand hard prerequisites, compute effort from
-the level gap, order topologically with a deterministic tie-break. Deadline mode:
-capacity = weekly minutes x days left / 7; add whole prerequisite closures,
-must-haves first, never shrinking estimates; report the shortfall. Diffs and
-reasons are templated by code, never written by the model.
+Requirements that are confirmed (`must` or `nice`) on an active route become
+steps; an alternative group is satisfied by any member. A step has a stable ID:
+kind (learn or verify), skill and aspect. Learning steps cover the range from the
+developer's starting level to the highest target asked for, so a skill needed
+twice appears once. Hard prerequisites come only from the overlay and are checked
+against the same evidence rules; one that is claimed or completed but not
+assessed is accepted and labelled. Order: checks first (they can change the
+path), then topological order with required before nice-to-have, concept before
+practice, then name and ID, so input order never matters. Cycles and unknown
+skills are errors. Effort is a table of estimated minutes per level and aspect,
+scaled per skill by the overlay. Reasons, outcomes and the diff are templated by
+code, never written by the model.
+
+A path is saved as an immutable snapshot, numbered per goal. Completion is a
+record in the evidence log tied to the step and the snapshot version; it never
+raises assessed support, and a completed must-have gets a check step. Completing
+or undoing a step recompiles in the same transaction; other changes show a stale
+banner and a preview until the developer recalculates. The diff lists added,
+removed and changed steps with a reason code, and completed work as kept.
+
+Deadline mode (later): capacity = weekly minutes x days left / 7; add whole
+prerequisite closures, must-haves first, never shrinking estimates; report the
+shortfall. Steps already carry minutes and a priority for this.
 
 ## LLM
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict

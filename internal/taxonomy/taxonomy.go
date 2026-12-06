@@ -56,6 +56,18 @@ type Effort struct {
 	Percent int `json:"percent"`
 }
 
+// Activity is a curated, concrete learning activity for reaching a level of a
+// skill aspect. It contains no links: resources change, and an unchecked link
+// would be an unsupported claim.
+type Activity struct {
+	Skill       ID     `json:"skill"`
+	Aspect      string `json:"aspect"`
+	Level       int    `json:"level"`
+	Activity    string `json:"activity"`
+	Outcome     string `json:"outcome"`
+	Demonstrate string `json:"demonstrate"`
+}
+
 type alias struct {
 	Skill         ID       `json:"skill"`
 	Names         []string `json:"names"`
@@ -72,6 +84,7 @@ type overlay struct {
 	Prerequisites []Prerequisite `json:"prerequisites"`
 	Transfers     []Transfer     `json:"transfers"`
 	Effort        []Effort       `json:"effort"`
+	Activities    []Activity     `json:"activities"`
 }
 
 // Taxonomy is the loaded graph. It is read-only after Load and safe to share
@@ -85,6 +98,13 @@ type Taxonomy struct {
 	needs         map[ID][]Prerequisite // by dependent skill, sorted
 	transfers     map[ID][]Transfer     // by target skill, sorted
 	effort        map[ID]int
+	activities    map[activityKey]Activity
+}
+
+type activityKey struct {
+	skill  ID
+	aspect string
+	level  int
 }
 
 // Load parses the supplied graph together with the built-in overlay.
@@ -168,6 +188,9 @@ func load(skillsJSON, overlayData []byte) (*Taxonomy, error) {
 	if err := t.loadTransfersAndEffort(extra); err != nil {
 		return nil, err
 	}
+	if err := t.loadActivities(extra.Activities); err != nil {
+		return nil, err
+	}
 	return t, nil
 }
 
@@ -208,6 +231,45 @@ func (t *Taxonomy) loadTransfersAndEffort(extra overlay) error {
 		t.effort[e.Skill] = e.Percent
 	}
 	return nil
+}
+
+const maxActivityRunes = 500
+
+func (t *Taxonomy) loadActivities(list []Activity) error {
+	t.activities = map[activityKey]Activity{}
+	for _, a := range list {
+		key := activityKey{a.Skill, a.Aspect, a.Level}
+		if _, ok := t.byID[a.Skill]; !ok {
+			return fmt.Errorf("activity for unknown skill %s", a.Skill)
+		}
+		switch {
+		case a.Aspect != "concept" && a.Aspect != "practice":
+			return fmt.Errorf("activity for %s: unknown aspect %q", a.Skill, a.Aspect)
+		case a.Level < 1 || a.Level > 3:
+			return fmt.Errorf("activity for %s: level %d out of range", a.Skill, a.Level)
+		case a.Activity == "" || a.Outcome == "" || a.Demonstrate == "":
+			return fmt.Errorf("activity for %s %s %d: every text field is required", a.Skill, a.Aspect, a.Level)
+		}
+		for _, text := range []string{a.Activity, a.Outcome, a.Demonstrate} {
+			if len([]rune(text)) > maxActivityRunes {
+				return fmt.Errorf("activity for %s %s %d: text longer than %d characters", a.Skill, a.Aspect, a.Level, maxActivityRunes)
+			}
+			if lower := strings.ToLower(text); strings.Contains(lower, "http://") || strings.Contains(lower, "https://") || strings.Contains(lower, "www.") {
+				return fmt.Errorf("activity for %s %s %d: links are not allowed", a.Skill, a.Aspect, a.Level)
+			}
+		}
+		if _, dup := t.activities[key]; dup {
+			return fmt.Errorf("activity for %s %s %d is listed twice", a.Skill, a.Aspect, a.Level)
+		}
+		t.activities[key] = a
+	}
+	return nil
+}
+
+// Activity returns the curated activity for reaching a level, if there is one.
+func (t *Taxonomy) Activity(skill ID, aspect string, level int) (Activity, bool) {
+	a, ok := t.activities[activityKey{skill, aspect, level}]
+	return a, ok
 }
 
 // Prerequisites returns what a skill needs first, sorted by required skill.
