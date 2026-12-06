@@ -41,7 +41,7 @@ Nobody has used the new pages in a browser yet.
 | Evidence invariants | Tested, all eight, plus the DESIGN.md list |
 | Survives restart | Tested for profiles, claims, confirmation and route choice |
 | M1 flows still work | The M1 tests pass with the profile step added |
-| Tests, vet, lint | Pass locally; CI result for the M2 commit is recorded after the push |
+| Tests, vet, lint | Pass locally; CI result: see "CI verification" below |
 
 ## M3 acceptance
 
@@ -64,12 +64,24 @@ Nobody has used the path pages in a browser yet.
 | Immutable snapshots, atomic writes | Tested: the database refuses edits; a failed save leaves no evidence behind |
 | Survives restart | Tested |
 | Race detector | Not run locally (needs a C compiler); CI runs it. One test completes a step from eight goroutines at once |
-| CI | Not accessible from this machine (no `gh`); check the Actions tab |
+| CI | Passed for 44838fb, see "CI verification" below |
+
+## CI verification (M2 and M3)
+
+The owner's advisor verified GitHub Actions for commit
+`44838fb9e3a0e9f1936a3cc39b097c1b7dbf6ff1`
+(https://github.com/scoutmkd/skillcompiler/actions/runs/47660289941): the Windows
+and Linux jobs both passed, including Linux gofmt, vet, lint and the race
+detector. This is reported to the agent by the owner; the agent has not seen the
+run itself.
+
+Still open and **not** claimed as done: browser, keyboard and visual acceptance
+of the M1 to M3 pages.
 
 ## Open items
 - Owner: look at every page in a browser (keyboard, narrow window, zoom) and
   note problems. M1 and M2 pages are unreviewed visually.
-- Owner: confirm the CI result of each pushed checkpoint in the Actions tab.
+- Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
 - Fill in work log "Looking back" lines as experience accumulates.
 
 ## Known limitations
