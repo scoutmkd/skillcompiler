@@ -77,6 +77,34 @@ func TestSimulatorSensitivityShowsBeforeAndAfterAndResets(t *testing.T) {
 	}
 }
 
+// M8D: with Docker hypothetically desirable, its requirement chip holds three
+// tags. On a 320 or 390 pixel screen it overflowed the page, because the chip
+// could not wrap its own contents. Layout is measured in a browser (the M8D
+// mobile check); this keeps the rule that fixed it and the chips it applies to,
+// in both states.
+func TestSimulatorRequirementChipsCanWrap(t *testing.T) {
+	base, _ := start(t, t.TempDir()+"/s.db", llm.FaultNone)
+	_, plain := get(t, base+"/simulator")
+	link := regexp.MustCompile(`href="(/simulator\?relax=[^"]+)"`).FindStringSubmatch(plain)
+	if link == nil {
+		t.Fatal("no what-if link")
+	}
+	_, changed := get(t, base+link[1])
+	for name, page := range map[string]string{"as written": plain, "hypothetical": changed} {
+		if strings.Count(page, `class="reqchip`) < 4 || !strings.Contains(page, "/static/style.css") {
+			t.Errorf("%s: requirement chips or stylesheet missing", name)
+		}
+	}
+	if !strings.Contains(changed, `class="reqchip relaxed"`) {
+		t.Error("the hypothetical page does not mark the relaxed requirement")
+	}
+	_, css := get(t, base+"/static/style.css")
+	rule := regexp.MustCompile(`(?m)^\.reqchip \{([^}]*)\}`).FindStringSubmatch(css)
+	if rule == nil || !strings.Contains(rule[1], "flex-wrap: wrap") || !strings.Contains(rule[1], "max-width: 100%") {
+		t.Errorf("a requirement chip can no longer wrap: %v", rule)
+	}
+}
+
 func TestSimulatorRefusesUnknownChangesAndEscapes(t *testing.T) {
 	base, _ := start(t, t.TempDir()+"/s.db", llm.FaultNone)
 	for _, bad := range []string{"req:px:14", "<script>alert(1)</script>", "group:1"} {

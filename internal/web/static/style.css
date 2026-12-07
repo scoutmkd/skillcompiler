@@ -350,7 +350,7 @@ ul.diff li.preserved .sign { color: var(--faint); }
 /* ---------- Simulator ---------- */
 .simhead { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .8rem 1.5rem; align-items: start; }
 .reqchips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0; }
-.reqchip { display: inline-flex; gap: .35rem; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-s); padding: .2rem .5rem; font-size: .84rem; background: var(--surface); }
+.reqchip { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: .35rem; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-s); padding: .2rem .5rem; font-size: .84rem; background: var(--surface); }
 .reqchip.relaxed { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .toggle { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; justify-content: space-between; padding: .65rem .8rem; border: 1px solid var(--warn-line); border-radius: var(--radius); background: var(--warn-bg); }
 .toggle .state { font: 600 .82rem var(--mono); }
