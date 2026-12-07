@@ -187,7 +187,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the advisor reported weak or ambiguous questions, and the review then found a wrong answer key left by the D29 rewrite. Options: fix only the reported items; review all 120 questions and 9 rubrics; add questions (excluded by the owner).
 - **Choice and why:** review all and change only defects: 23 questions in 13 keyed sets and 3 rubrics, versions raised, set IDs and key positions kept, and each keyed answer's text pinned in a test so a swap fails. Earlier evidence is left as recorded. Trade-off: the pin catches changes, not an answer wrong from the start; no human expert has checked the bank.
 - **Agent's role:** found the key defect, checked claims by execution (SQLite, Python, Go) or official documentation and made the changes; the advisor raised the first findings and the owner set the scope.
-- **Commits:** see the M8A.1 commit · **Looking back:** pending the independent audit.
+- **Commits:** f4ef071 · **Looking back:** pending the independent audit.
 
 ## Anything else
 
