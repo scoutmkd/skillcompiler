@@ -3,6 +3,7 @@ package learning
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -55,7 +56,7 @@ func Build(candidates []Candidate, source string, cat Catalogue) (reqs []Require
 			Practice:   Level(c.Practice),
 			Importance: Importance(c.Importance),
 			Origin:     Origin(c.Origin),
-			AltGroup:   max(c.AltGroup, 0),
+			AltGroup:   c.AltGroup,
 		}
 		switch {
 		case !r.Concept.Valid() || !r.Practice.Valid():
@@ -64,11 +65,19 @@ func Build(candidates []Candidate, source string, cat Catalogue) (reqs []Require
 			return nil, nil, fmt.Errorf("%w: item %d: unknown importance", ErrInvalidCandidate, i+1)
 		case r.Origin != Explicit && r.Origin != Inferred:
 			return nil, nil, fmt.Errorf("%w: item %d: unknown origin", ErrInvalidCandidate, i+1)
+		case c.AltGroup < 0 || c.AltGroup > MaxAltGroup:
+			return nil, nil, fmt.Errorf("%w: item %d: alternative group out of range", ErrInvalidCandidate, i+1)
 		}
 
 		skill, ok := resolveSkill(c, cat)
 		if !ok {
 			notes = append(notes, fmt.Sprintf("Skipped item %d: no usable skill name.", i+1))
+			continue
+		}
+		if named, known := cat.Resolve(cleanName(c.Name)); known && named.ID != skill.ID {
+			// The id names one catalogue skill and the name another: which one was
+			// meant cannot be told, so neither is guessed.
+			notes = append(notes, fmt.Sprintf("Skipped item %d: its skill id and name disagree.", i+1))
 			continue
 		}
 		r.Skill, r.Name = skill.ID, skill.Name
@@ -143,6 +152,61 @@ func merge(a, b Requirement) Requirement {
 	out.Practice = max(a.Practice, b.Practice)
 	if out.Quote == "" {
 		out.Quote, out.Origin = b.Quote, b.Origin
+	}
+	return out
+}
+
+// SeparateGroups renumbers the alternative groups of a new proposal so that
+// none merges by accident with a group of the requirements the developer kept
+// (audit finding G-09). A proposed group keeps a kept group's number only when
+// it proposes one of that group's members again: then it is the same choice.
+// Otherwise it keeps its own number if no kept group uses it, or takes the
+// lowest free one. If none is free its members leave the group and become
+// unconfirmed, so the developer decides.
+func SeparateGroups(proposed, kept []Requirement) []Requirement {
+	used := map[int]bool{}
+	keptGroup := map[taxonomy.ID]int{}
+	for _, k := range kept {
+		if k.AltGroup > 0 {
+			used[k.AltGroup] = true
+			keptGroup[k.Skill] = k.AltGroup
+		}
+	}
+	var numbers []int
+	members := map[int][]int{}
+	for i, r := range proposed {
+		if r.AltGroup > 0 {
+			if members[r.AltGroup] == nil {
+				numbers = append(numbers, r.AltGroup)
+			}
+			members[r.AltGroup] = append(members[r.AltGroup], i)
+		}
+	}
+	slices.Sort(numbers)
+
+	out := slices.Clone(proposed)
+	for _, g := range numbers {
+		target := 0
+		for _, i := range members[g] {
+			if k := keptGroup[proposed[i].Skill]; k > 0 && (target == 0 || k < target) {
+				target = k
+			}
+		}
+		if target == 0 && !used[g] {
+			target = g
+		}
+		for n := 1; target == 0 && n <= MaxAltGroup; n++ {
+			if !used[n] {
+				target = n
+			}
+		}
+		used[target] = target > 0
+		for _, i := range members[g] {
+			out[i].AltGroup = target
+			if target == 0 {
+				out[i].Importance = Unconfirmed
+			}
+		}
 	}
 	return out
 }

@@ -62,7 +62,13 @@ func (s *Service) Goal(ctx context.Context, id int64) (GoalView, error) {
 	})
 
 	v := GoalView{Goal: g, Profile: p, Requirements: reqs, Groups: map[int][]string{}}
-	needed := 0
+	needed, untargeted := 0, 0
+	for _, r := range reqs {
+		if role := learning.RoleOf(r.Importance); (role == learning.RoleRequired || role == learning.RoleDesirable) &&
+			r.Concept == learning.LevelNone && r.Practice == learning.LevelNone {
+			untargeted++
+		}
+	}
 	for _, info := range sectionInfo {
 		sec := Section{Role: info.role, Title: info.title, Help: info.help}
 		for _, r := range reqs {
@@ -99,9 +105,13 @@ func (s *Service) Goal(ctx context.Context, id int64) (GoalView, error) {
 		v.Blocker = fmt.Sprintf("%d requirement(s) still need your decision.", v.Undecided)
 	case needed == 0:
 		v.Blocker = "Mark at least one requirement as required or nice to have."
+	case untargeted > 0:
+		v.Blocker = noTarget
 	}
 	return v, nil
 }
+
+const noTarget = "A required or nice-to-have requirement has level 0 for both understanding and practice, so it would add no work. Give it a level, or mark it not required."
 
 // GoalRow is a goal with the name of the profile it belongs to.
 type GoalRow struct {
@@ -154,6 +164,8 @@ func (s *Service) ConfirmRequirements(ctx context.Context, goalID int64) error {
 		return &InputError{"Some requirements are still unconfirmed. Decide whether each is required, nice to have or not required first."}
 	case errors.Is(err, store.ErrNoneNeeded):
 		return &InputError{"Mark at least one requirement as required or nice to have first."}
+	case errors.Is(err, store.ErrNoTarget):
+		return &InputError{noTarget}
 	}
 	return err
 }

@@ -322,7 +322,9 @@ func resolveGroup(number int, idx []int, reqs []ReqGap, chosen taxonomy.ID) Grou
 	if unique {
 		set(RouteSuggested, cheapest)
 		group.Route, group.Chosen = RouteSuggested, reqs[cheapest].Req.Skill
-		group.Note = fmt.Sprintf("%s needs the least estimated work (%d min). This is a suggestion; you can choose another alternative.",
+		// The comparison is of each skill's own estimate; prerequisites a route
+		// brings are not included, and the note says so (audit finding G-06).
+		group.Note = fmt.Sprintf("%s needs the least estimated work for the skill itself (%d min, not counting any prerequisites it brings). This is a suggestion; you can choose another alternative.",
 			reqs[cheapest].Req.Name, reqs[cheapest].Minutes)
 		return group
 	}

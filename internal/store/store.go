@@ -369,7 +369,11 @@ func (s *Store) SaveExtraction(ctx context.Context, goalID int64, source learnin
 			`DELETE FROM requirements WHERE goal_id = ? AND touched = 0 AND removed = 0`, goalID); err != nil {
 			return fmt.Errorf("replace requirements: %w", err)
 		}
-		for _, r := range reqs {
+		kept, err := keptGroups(ctx, tx, goalID)
+		if err != nil {
+			return err
+		}
+		for _, r := range learning.SeparateGroups(reqs, kept) {
 			if _, err := tx.ExecContext(ctx, insertRequirement+` ON CONFLICT (goal_id, skill_id) DO NOTHING`,
 				requirementArgs(goalID, r, false)...); err != nil {
 				return fmt.Errorf("save requirement %s: %w", r.Skill, err)
@@ -377,6 +381,25 @@ func (s *Store) SaveExtraction(ctx context.Context, goalID int64, source learnin
 		}
 		return pruneChoices(ctx, tx, goalID)
 	})
+}
+
+// keptGroups returns the skill and alternative group of each requirement the
+// developer kept: the ones a new proposal must not merge with by accident.
+func keptGroups(ctx context.Context, tx *sql.Tx, goalID int64) ([]learning.Requirement, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT skill_id, alt_group FROM requirements WHERE goal_id = ? AND removed = 0`, goalID)
+	if err != nil {
+		return nil, fmt.Errorf("list kept requirements: %w", err)
+	}
+	defer rows.Close()
+	var kept []learning.Requirement
+	for rows.Next() {
+		var r learning.Requirement
+		if err := rows.Scan(&r.Skill, &r.AltGroup); err != nil {
+			return nil, fmt.Errorf("list kept requirements: %w", err)
+		}
+		kept = append(kept, r)
+	}
+	return kept, rows.Err()
 }
 
 // SetNote records what happened without changing any requirement.
@@ -478,19 +501,22 @@ func (s *Store) RemoveRequirement(ctx context.Context, goalID, id int64) error {
 var (
 	ErrUndecided  = errors.New("some requirements are still unconfirmed")
 	ErrNoneNeeded = errors.New("no requirement is required or nice to have")
+	ErrNoTarget   = errors.New("a required or nice-to-have requirement has no target level")
 )
 
 // ConfirmRequirements records that the developer reviewed and accepts the
 // current requirements. Every requirement is marked as the developer's own, so
 // a later model retry cannot replace it. It refuses while any requirement is
 // still unconfirmed, because a proposal must not turn into a requirement
-// without a decision.
+// without a decision, and while a required or nice-to-have one asks for no
+// level at all, because it would silently produce no work (audit finding G-08).
 func (s *Store) ConfirmRequirements(ctx context.Context, goalID int64) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		var undecided, needed int
+		var undecided, needed, untargeted int
 		err := tx.QueryRowContext(ctx, `
-			SELECT COALESCE(SUM(importance = 'unconfirmed'), 0), COALESCE(SUM(importance IN ('must','nice')), 0)
-			FROM requirements WHERE goal_id = ? AND removed = 0`, goalID).Scan(&undecided, &needed)
+			SELECT COALESCE(SUM(importance = 'unconfirmed'), 0), COALESCE(SUM(importance IN ('must','nice')), 0),
+				COALESCE(SUM(importance IN ('must','nice') AND concept_level = 0 AND practice_level = 0), 0)
+			FROM requirements WHERE goal_id = ? AND removed = 0`, goalID).Scan(&undecided, &needed, &untargeted)
 		if err != nil {
 			return fmt.Errorf("check requirements: %w", err)
 		}
@@ -499,6 +525,8 @@ func (s *Store) ConfirmRequirements(ctx context.Context, goalID int64) error {
 			return ErrUndecided
 		case needed == 0:
 			return ErrNoneNeeded
+		case untargeted > 0:
+			return ErrNoTarget
 		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE requirements SET touched = 1 WHERE goal_id = ? AND removed = 0`, goalID); err != nil {

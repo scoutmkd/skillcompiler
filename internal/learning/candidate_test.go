@@ -105,12 +105,39 @@ func TestBuildResolvesSkills(t *testing.T) {
 	}
 }
 
+// An id naming one catalogue skill and a name naming another is not guessed at
+// (audit finding L-01, skill references); a name the catalogue does not know
+// leaves the id in charge.
+func TestBuildSkipsAnIdAndNameThatDisagree(t *testing.T) {
+	c := func(id, name string) Candidate {
+		x := candidate(id, "must", "", 0)
+		x.Name = name
+		return x
+	}
+	reqs, notes, err := Build([]Candidate{
+		c("px:92", "Python"),      // SQL's id, Python's name
+		c("px:14", "postgres"),    // the same skill by an alias
+		c("px:52", "Golang (Go)"), // a name the catalogue does not know
+	}, jobText, catalogue(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reqs) != 2 || reqs[0].Skill != "px:14" || reqs[1].Skill != "px:52" {
+		t.Errorf("reqs = %+v", reqs)
+	}
+	if len(notes) != 1 || notes[0] != "Skipped item 1: its skill id and name disagree." {
+		t.Errorf("notes = %q", notes)
+	}
+}
+
 func TestBuildRejectsContractBreaches(t *testing.T) {
 	bad := []func(*Candidate){
 		func(c *Candidate) { c.Concept = 4 },
 		func(c *Candidate) { c.Practice = -1 },
 		func(c *Candidate) { c.Importance = "mandatory" },
 		func(c *Candidate) { c.Origin = "manual" }, // a model may not claim this
+		func(c *Candidate) { c.AltGroup = -1 },
+		func(c *Candidate) { c.AltGroup = MaxAltGroup + 1 },
 	}
 	for i, mutate := range bad {
 		c := candidate("px:92", "must", "", 0)

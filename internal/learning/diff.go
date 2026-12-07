@@ -14,7 +14,7 @@ type ChangeKind string
 const (
 	ChangeAdded     ChangeKind = "added"
 	ChangeRemoved   ChangeKind = "removed"
-	ChangeChanged   ChangeKind = "changed"   // same step, different start, target or estimate
+	ChangeChanged   ChangeKind = "changed"   // same step, different start, target, estimate, priority or prerequisites
 	ChangePreserved ChangeKind = "preserved" // completed work that stays on record
 )
 
@@ -71,12 +71,25 @@ func Diff(before *Snapshot, now Plan, analysis Analysis, done []Evidence) []Chan
 				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
 				Code: "CHANGED", Text: changedText(prev, s), OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
 			})
+		case prev.Must != s.Must || prev.MustTarget != s.MustTarget:
+			// The same work, now required or nice to have (audit finding G-05).
+			changes = append(changes, Change{
+				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
+				Code: "PRIORITY_CHANGED", Text: fmt.Sprintf("%s (%s) stays on the path, now %s.", s.Name, s.Aspect, priority(s)),
+				OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
+			})
 		case prev.Reason.Code != s.Reason.Code:
 			// Same step, same size, but the evidence behind it moved, for example a
 			// check that is now inconclusive. A saved version always says why.
 			changes = append(changes, Change{
 				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
 				Code: "REASON_CHANGED", Text: fmt.Sprintf("%s (%s) stays on the path, for a new reason. %s", s.Name, s.Aspect, s.Reason.Text),
+				OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
+			})
+		case !slices.Equal(prev.Needs(), s.Needs()):
+			changes = append(changes, Change{
+				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
+				Code: "PREREQUISITES_CHANGED", Text: prereqText(s, current),
 				OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
 			})
 		}
@@ -118,6 +131,30 @@ func changedText(old, now Step) string {
 	}
 	return fmt.Sprintf("%s (%s): estimated time changed from %d to %d minutes because %s.",
 		now.Name, now.Aspect, old.Minutes, now.Minutes, strings.Join(because, " and "))
+}
+
+func priority(s Step) string {
+	switch {
+	case s.Must && s.MustTarget > 0:
+		return fmt.Sprintf("required to level %d and nice to have to level %d", s.MustTarget, s.Target)
+	case s.Must:
+		return "required"
+	}
+	return "nice to have"
+}
+
+// prereqText says what a step now waits for on the path.
+func prereqText(s Step, steps map[string]Step) string {
+	var waits []string
+	for _, id := range s.Needs() {
+		if dep, ok := steps[id]; ok {
+			waits = append(waits, fmt.Sprintf("%s (%s)", dep.Name, dep.Aspect))
+		}
+	}
+	if len(waits) == 0 {
+		return fmt.Sprintf("%s (%s) stays on the path and no longer waits for another step.", s.Name, s.Aspect)
+	}
+	return fmt.Sprintf("%s (%s) stays on the path and now comes after %s.", s.Name, s.Aspect, joinNames(waits))
 }
 
 // removalReason explains why a step of the earlier path is gone, using the
