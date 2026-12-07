@@ -95,7 +95,8 @@ func (s *Service) Deadline(ctx context.Context, goalID int64, today time.Time) (
 		v.Gate = "The saved deadline or weekly time cannot be used: " + err.Error() + "."
 		return v, nil
 	}
-	base := learning.Inputs{Capacity: capacity, Policy: s.policy, NoAssessment: s.noAssessment}
+	comp := learning.Fold(in.log)
+	base := learning.Inputs{Capacity: capacity, Policy: s.policy, NoAssessment: s.cannotClose(comp)}
 	base.Plan = latest.Plan
 	v.PathSeq, v.Projection, v.Shown = latest.Seq, learning.Project(base), true
 
@@ -113,15 +114,38 @@ func (s *Service) Deadline(ctx context.Context, goalID int64, today time.Time) (
 	if err != nil {
 		return DeadlineView{}, err
 	}
-	comp := learning.Fold(in.log)
 	if v.Hypo, v.Unchanged, err = learning.Hypotheticals(reqs, comp, s.tax, choices, base); err != nil {
 		return DeadlineView{}, &CompileError{Err: fmt.Errorf("simulate requirement changes: %w", err)}
 	}
 	return v, nil
 }
 
+// cannotClose reports, for one developer, a check that no assessment can close
+// any more (audit finding G-04): none is curated for its level, or each one has
+// been taken already (a repeat is recorded but does not count), counting written
+// ones only when a model is configured to read them.
+func (s *Service) cannotClose(comp learning.Competency) func(learning.Step) bool {
+	return func(step learning.Step) bool {
+		st := comp.State(step.Skill, step.Aspect)
+		for _, set := range s.bank.For(step.Skill, step.Aspect, step.Target) {
+			if !st.Attempted(set.ID) {
+				return false
+			}
+		}
+		if s.eval != nil {
+			for _, set := range s.bank.WrittenFor(step.Skill, step.Aspect, step.Target) {
+				if !st.Attempted(set.ID) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+}
+
 // noAssessment reports a check that no curated assessment, keyed or written,
-// can close.
+// can close. The simulator uses it: its developers are synthetic and have taken
+// nothing, and its results must not depend on whether a key is configured.
 func (s *Service) noAssessment(step learning.Step) bool {
 	return len(s.bank.For(step.Skill, step.Aspect, step.Target)) == 0 &&
 		len(s.bank.WrittenFor(step.Skill, step.Aspect, step.Target)) == 0

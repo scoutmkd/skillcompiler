@@ -119,8 +119,9 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
+	// In fault mode the client only simulates failures: no live model is used.
 	log.Info("listening", "url", "http://"+listener.Addr().String(),
-		"live_model", mode.Live, "model", mode.Model, "fault", string(fault))
+		"live_model", mode.Live && fault == llm.FaultNone, "model", mode.Model, "simulated_fault", string(fault))
 	if host, _, err := net.SplitHostPort(addr); err == nil && !isLoopback(host) {
 		log.Warn("there is no authentication; anyone who can reach this address can read and change data")
 	}

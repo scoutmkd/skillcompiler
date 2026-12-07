@@ -56,6 +56,12 @@ type Service struct {
 	log     *slog.Logger
 	mu      sync.Mutex // serialises path changes: read, compile and write as one step
 
+	// Per goal, guarded by mu: how many extractions have started, and which of
+	// them (by that count) last stored a live result. In memory only: the app is
+	// one process.
+	extractStarted map[int64]uint64
+	liveSaved      map[int64]uint64
+
 	flightMu sync.Mutex
 	inflight map[string]bool // nonces of written answers being judged right now
 }
@@ -63,7 +69,8 @@ type Service struct {
 // New builds a Service. live must be a nil interface, not a nil pointer, when
 // no model is configured. timeout bounds one whole model call, retry included.
 func New(st *store.Store, tax *taxonomy.Taxonomy, live Extractor, timeout time.Duration, log *slog.Logger) *Service {
-	svc := &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log, inflight: map[string]bool{}, policy: learning.DefaultPolicy}
+	svc := &Service{store: st, tax: tax, live: live, bank: assess.Default(), timeout: timeout, log: log, inflight: map[string]bool{}, policy: learning.DefaultPolicy,
+		extractStarted: map[int64]uint64{}, liveSaved: map[int64]uint64{}}
 	svc.eval, _ = live.(Evaluator) // stays nil when there is no model or it cannot evaluate
 	return svc
 }
@@ -94,6 +101,15 @@ func (s *Service) CreateGoal(ctx context.Context, profileID int64, kind learning
 // Extract analyses a goal. A model failure is not returned as an error: it is
 // recorded on the goal and keyword matching is used instead. An error here
 // means the result could not be stored.
+//
+// Two extractions of one goal can overlap (a retry while another is running).
+// The model call runs without the lock (M7 review R7), so what to write is
+// decided only once the lock is held, from the goal as it is then, not as it
+// was before the call (audit finding L-02):
+//   - a failure never replaces a live result;
+//   - a result never replaces a live result from an extraction started later;
+//   - a live reply with no requirements never relabels earlier rows as live
+//     (L-05): the rows keep the label of where they came from.
 func (s *Service) Extract(ctx context.Context, goalID int64) error {
 	goal, err := s.store.Goal(ctx, goalID)
 	if err != nil {
@@ -102,44 +118,62 @@ func (s *Service) Extract(ctx context.Context, goalID int64) error {
 	// If the user closes the page, the model call is cancelled but the outcome
 	// is still saved.
 	save := context.WithoutCancel(ctx)
-	// The model call runs without the lock; only the write takes it (M7 review R7).
-	locked := func(write func() error) error {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		return write()
+
+	s.mu.Lock()
+	s.extractStarted[goalID]++
+	ticket := s.extractStarted[goalID]
+	s.mu.Unlock()
+
+	var reqs []learning.Requirement
+	var notes []string
+	var callErr error
+	if s.live != nil {
+		reqs, notes, callErr = s.extractLive(ctx, goal)
+		if callErr != nil {
+			s.log.Warn("live extraction failed", "goal", goalID, "error", callErr)
+		}
 	}
 
-	if s.live == nil {
-		return locked(func() error {
-			return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
-				"No API key is configured, so no model was called.", fallbackRequirements(s.tax, goal.Text))
-		})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.liveSaved[goalID] > ticket {
+		return nil // a later extraction already stored a live result: it stands
 	}
-
-	reqs, notes, err := s.extractLive(ctx, goal)
+	now, err := s.store.Goal(save, goalID)
+	if err != nil {
+		return err
+	}
+	wasLive := now.Source == learning.SourceLive
 	switch {
-	case err == nil && len(reqs) > 0:
-		return locked(func() error {
-			return s.store.SaveExtraction(save, goalID, learning.SourceLive, strings.Join(notes, " "), reqs)
-		})
-	case err == nil:
-		notes = append(notes, "The model found no technical requirements. Add them by hand if some are missing.")
-		return locked(func() error { return s.store.SetNote(save, goalID, learning.SourceLive, strings.Join(notes, " ")) })
-	}
-
-	s.log.Warn("live extraction failed", "goal", goalID, "error", err)
-	if goal.Source == learning.SourceLive {
-		// Never replace a model result with a weaker one.
-		return locked(func() error {
-			return s.store.SetNote(save, goalID, learning.SourceLive,
-				"The retry failed: "+reason(err)+". Your earlier results are unchanged.")
-		})
-	}
-	return locked(func() error {
+	case s.live == nil && wasLive:
+		return s.store.SetNote(save, goalID, learning.SourceLive,
+			"No API key is configured, so no model was called. Your earlier results are unchanged.")
+	case s.live == nil:
 		return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
-			"The live analysis failed: "+reason(err)+". These are keyword matches instead.",
-			fallbackRequirements(s.tax, goal.Text))
-	})
+			"No API key is configured, so no model was called.", fallbackRequirements(s.tax, goal.Text))
+	case callErr == nil && len(reqs) > 0:
+		if err := s.store.SaveExtraction(save, goalID, learning.SourceLive, strings.Join(notes, " "), reqs); err != nil {
+			return err
+		}
+		s.liveSaved[goalID] = ticket
+		return nil
+	case callErr == nil && now.Source == learning.SourceFallback:
+		notes = append(notes, "The live analysis found no technical requirements. The keyword matches below are kept, and are still keyword matches: review them, or add requirements by hand.")
+		return s.store.SetNote(save, goalID, learning.SourceFallback, strings.Join(notes, " "))
+	case callErr == nil && wasLive:
+		notes = append(notes, "The latest analysis found no technical requirements. Your earlier results are unchanged.")
+		return s.store.SetNote(save, goalID, learning.SourceLive, strings.Join(notes, " "))
+	case callErr == nil:
+		notes = append(notes, "The model found no technical requirements. Add them by hand if some are missing.")
+		return s.store.SetNote(save, goalID, learning.SourceLive, strings.Join(notes, " "))
+	case wasLive:
+		// Never replace a model result with a weaker one.
+		return s.store.SetNote(save, goalID, learning.SourceLive,
+			"The retry failed: "+reason(callErr)+". Your earlier results are unchanged.")
+	}
+	return s.store.SaveExtraction(save, goalID, learning.SourceFallback,
+		"The live analysis failed: "+reason(callErr)+". These are keyword matches instead.",
+		fallbackRequirements(s.tax, goal.Text))
 }
 
 // extractLive calls the model, validates the answer and records the usage.

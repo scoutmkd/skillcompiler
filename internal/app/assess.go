@@ -221,6 +221,19 @@ type SubmitInput struct {
 	SetID   string
 	Nonce   string
 	Answers map[string]string // question ID to option ID
+	// Version is the set version the form showed. Zero means the caller showed
+	// no form (in-process use); the web handler always sends it.
+	Version int
+}
+
+// checkVersion refuses a form shown for another version of a set than the one
+// that would score it now (audit finding A-03). It runs after the nonce check,
+// so a form that was already saved still returns its saved attempt.
+func checkVersion(form, current int) error {
+	if form != 0 && form != current {
+		return &InputError{"These questions were updated after you opened them, so your answers were not recorded. Open the assessment again from your path."}
+	}
+	return nil
 }
 
 // SubmitAssessment scores an assessment and stores the attempt, its evidence and
@@ -254,6 +267,9 @@ func (s *Service) SubmitAssessment(ctx context.Context, goalID int64, in SubmitI
 			return learning.Attempt{}, &InputError{"This form was already used for something else. Open the assessment again from your path."}
 		}
 		return prior, nil // the same submission arriving twice
+	}
+	if err := checkVersion(in.Version, set.Version); err != nil {
+		return learning.Attempt{}, err
 	}
 
 	name, err := s.openCheck(ctx, goalID, set.Skill, set.Aspect, set.Level, in.StepID)

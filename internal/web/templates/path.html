@@ -41,7 +41,7 @@
   <dl class="stats" aria-label="Path summary">
     <div><dt>Learning activities</dt><dd>{{learnCount .Path.Steps}}</dd><span class="sub">remaining</span></div>
     <div><dt>Checks</dt><dd>{{.Path.Unchecked}}</dd><span class="sub">outstanding</span></div>
-    <div><dt>Learning effort</dt><dd>{{estimate $snap.Plan.LearnMinutes}}</dd><span class="sub">{{if .Path.Weeks}}about {{.Path.Weeks}} week(s) at {{mins .Path.Profile.WeeklyMinutes}}/week{{else}}estimate{{end}}</span></div>
+    <div><dt>Learning effort</dt><dd>{{estimate $snap.Plan.LearnMinutes}}</dd><span class="sub">learning only{{if .Path.CheckMinutes}}; checks add {{mins .Path.CheckMinutes}}{{end}}{{if .Path.Weeks}} · about {{.Path.Weeks}} week(s) at {{mins .Path.Profile.WeeklyMinutes}}/week{{end}}</span></div>
     <div><dt>Completed</dt><dd>{{len .Path.Ledger}}</dd><span class="sub">activities finished</span></div>
   </dl>
   <p class="sr">{{len .Path.Steps}} step(s): learning time {{estimate $snap.Plan.LearnMinutes}} (estimate).</p>
@@ -95,7 +95,7 @@
             <span class="meta">
               <span class="tag">{{aspectLabel .Aspect}}</span>
               {{if eq .Kind "verify"}}<span class="tag status-awaiting_recheck">Check</span>{{else}}<span class="tag status-partial">Learn</span>{{end}}
-              <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{else}}Nice to have{{end}}</span>
+              <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{if .MustTarget}} to level {{levelNum .MustTarget}}{{end}}{{else}}Nice to have{{end}}</span>
               <span class="tag">{{if eq .Kind "learn"}}level {{levelNum .From}} → {{levelNum .Target}}{{else}}level {{levelNum .Target}}{{end}}</span>
               {{if .Next}}<span class="tag importance-must">Do this next</span>{{end}}
             </span>
@@ -115,9 +115,12 @@
             <p><strong>Activity.</strong> {{.Activity}}</p>
             <p><strong>Intended outcome.</strong> {{.Outcome}}</p>
             <p><strong>How to show it.</strong> {{.Show}} <span class="hint">({{if .Curated}}curated activity{{else}}template exercise, not tailored to this skill{{end}})</span></p>
-            {{if $.Path.Ready}}
+            {{if and $.Path.Ready .Blocked}}
+            <p class="hint">Marking complete opens once {{.Blocked}} is marked complete: it is a prerequisite that still needs learning.</p>
+            {{else if $.Path.Ready}}
             <form method="post" action="/goals/{{$goal.ID}}/path/complete" class="actions">
               <input type="hidden" name="step_id" value="{{.ID}}">
+              <input type="hidden" name="seq" value="{{$snap.Seq}}">
               <button type="submit" {{if not .Next}}class="secondary"{{end}}>Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
               <span class="hint">Records that you did the work; only a passed check supports the assessed level.</span>
             </form>

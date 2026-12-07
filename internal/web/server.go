@@ -541,7 +541,11 @@ func (s *Server) recalculate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) completeStep(w http.ResponseWriter, r *http.Request) {
-	s.pathAction(w, r, func(id int64) error { return s.svc.CompleteStep(r.Context(), id, r.PostForm.Get("step_id")) })
+	s.pathAction(w, r, func(id int64) error {
+		// The form names the path version it showed; one without it is refused.
+		seq, _ := strconv.Atoi(r.PostForm.Get("seq"))
+		return s.svc.CompleteStepAt(r.Context(), id, seq, r.PostForm.Get("step_id"))
+	})
 }
 
 func (s *Server) undoCompletion(w http.ResponseWriter, r *http.Request) {
@@ -700,6 +704,7 @@ func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
 	}
 	in := app.SubmitInput{
 		StepID: r.PostForm.Get("step"), SetID: r.PostForm.Get("set"), Nonce: r.PostForm.Get("nonce"), Answers: answers,
+		Version: formVersion(r),
 	}
 	attempt, err := s.svc.SubmitAssessment(r.Context(), id, in)
 	if errors.Is(err, app.ErrIncomplete) {
@@ -719,12 +724,24 @@ func (s *Server) submitAssessment(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/goals/"+strconv.FormatInt(id, 10)+"/assessments/"+strconv.FormatInt(attempt.ID, 10), http.StatusSeeOther)
 }
 
+// formVersion is the assessment version an assessment form was shown with. A
+// form that names none gets -1, which the service refuses for a new attempt;
+// zero is reserved for in-process callers that show no form.
+func formVersion(r *http.Request) int {
+	v, err := strconv.Atoi(r.PostForm.Get("version"))
+	if err != nil || v < 1 {
+		return -1
+	}
+	return v
+}
+
 // submitWritten stores a written answer. A problem with the text itself shows the
 // form again with the text kept; any other outcome, including an answer that
 // could not be scored, is a result page, so nothing the learner typed is lost.
 func (s *Server) submitWritten(w http.ResponseWriter, r *http.Request, id int64) {
 	in := app.WrittenInput{
 		StepID: r.PostForm.Get("step"), SetID: r.PostForm.Get("set"), Nonce: r.PostForm.Get("nonce"), Answer: r.PostForm.Get("answer"),
+		Version: formVersion(r),
 	}
 	attempt, err := s.svc.SubmitWritten(r.Context(), id, in)
 	var answerErr *app.AnswerError

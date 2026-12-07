@@ -44,7 +44,8 @@
   {{if $r.PathSaved}}
     {{if $r.Changed}}
       <p>Your path is now version {{$r.Seq}}. {{if $r.AlsoRecalced}}Other changes to your profile or requirements that were still waiting were applied first, as their own version, so the list below shows only what this assessment did.{{end}}</p>
-      <p class="delta big" aria-label="Estimated learning time before and after"><span>{{estimate $r.MinutesBefore}}</span><span class="arrow">→</span><span>{{estimate $r.MinutesAfter}}</span></p>
+      <p class="delta big" aria-label="Estimated remaining preparation, learning and checks, before and after"><span>{{estimate $r.MinutesBefore}}</span><span class="arrow">→</span><span>{{estimate $r.MinutesAfter}}</span></p>
+      <p class="hint">Remaining preparation: learning plus the checks still to take. The path page's learning effort leaves the checks out.</p>
       <p>{{template "diffsummary" $r.Changes}} <span class="hint">({{minutesDelta $r.MinutesBefore $r.MinutesAfter}})</span></p>
       {{$sc := max $r.MinutesBefore $r.MinutesAfter}}
       <div class="effort" aria-hidden="true">
@@ -52,7 +53,7 @@
         <span>after</span><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><rect class="a" x="0" y="0" width="{{barW $r.MinutesAfter $sc}}" height="10" rx="2"/></svg><span class="v">{{estimate $r.MinutesAfter}}</span>
       </div>
       {{template "changes" $r.Changes}}
-      <p class="sr"><strong>Estimated time:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
+      <p class="sr"><strong>Estimated preparation, learning and checks:</strong> {{estimate $r.MinutesBefore}} before, {{estimate $r.MinutesAfter}} now: {{minutesDelta $r.MinutesBefore $r.MinutesAfter}}. These are rough estimates, not promises.</p>
     {{else}}
       <p>This result did not change your path.{{if $r.PathNote}} {{$r.PathNote}}{{end}}</p>
     {{end}}

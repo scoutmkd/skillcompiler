@@ -252,7 +252,7 @@
   },
   {
    "id": "sql-practice-2-b",
-   "version": 3,
+   "version": 4,
    "skill": "px:92",
    "aspect": "practice",
    "level": 2,
@@ -273,7 +273,7 @@
      "kind": "scenario"
     },
     {
-     "prompt": "orders(id, placed_at, total) holds a year of orders. You need the revenue for each calendar month of 2025. Which query is correct?",
+     "prompt": "orders(id, placed_at, total) holds a year of orders. You need the revenue for each month of 2025 that has at least one order; months without orders may be left out. Which query is correct?",
      "options": [
       "SELECT placed_at, SUM(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY placed_at",
       "SELECT EXTRACT(MONTH FROM placed_at) AS month, SUM(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01'",
@@ -281,7 +281,7 @@
       "SELECT EXTRACT(MONTH FROM placed_at) AS month, COUNT(total) FROM orders WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01' GROUP BY EXTRACT(MONTH FROM placed_at)"
      ],
      "correct": "c",
-     "why": "Group by the month and sum the totals. Grouping by the raw timestamp gives one group per instant; COUNT counts orders, not revenue.",
+     "why": "Group by the month and sum the totals. Grouping by the raw timestamp gives one group per instant; COUNT counts orders, not revenue. A month with no orders has no rows, so it does not appear: listing every month would need a calendar of months joined to the orders.",
      "id": "q2",
      "kind": "scenario"
     },

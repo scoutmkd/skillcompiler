@@ -24,6 +24,9 @@ type WrittenInput struct {
 	SetID  string
 	Nonce  string
 	Answer string
+	// Version is the rubric version the form showed. Zero means the caller
+	// showed no form (in-process use); the web handler always sends it.
+	Version int
 }
 
 // IsWritten reports whether an assessment ID names a written set.
@@ -64,18 +67,23 @@ func (s *Service) SubmitWritten(ctx context.Context, goalID int64, in WrittenInp
 		return learning.Attempt{}, &AnswerError{answerProblem(err)}
 	}
 
-	g, name, prior, err := s.prepareWritten(ctx, goalID, set, in.Nonce, in.StepID)
+	// The nonce is claimed before the saved attempts are searched, and released
+	// only after this submission's attempt is saved. So a second submission of
+	// the same form either finds the nonce taken or, once it is free, finds the
+	// saved attempt: it can never reach the model too (audit finding L-03).
+	if !s.holdNonce(in.Nonce) {
+		return learning.Attempt{}, &InputError{"This answer is already being judged. Wait for the result instead of sending it again."}
+	}
+	defer s.releaseNonce(in.Nonce)
+
+	g, name, prior, err := s.prepareWritten(ctx, goalID, set, in.Nonce, in.StepID, in.Version)
 	if err != nil || prior != nil {
 		if prior != nil {
 			return *prior, nil
 		}
 		return learning.Attempt{}, err
 	}
-
-	if !s.holdNonce(in.Nonce) {
-		return learning.Attempt{}, &InputError{"This answer is already being judged. Wait for the result instead of sending it again."}
-	}
-	defer s.releaseNonce(in.Nonce)
+	testHookAfterLookup()
 
 	verdict, code, usedModel := s.judge(ctx, set, name, text)
 
@@ -116,6 +124,11 @@ func (s *Service) SubmitWritten(ctx context.Context, goalID int64, in WrittenInp
 	return s.persist(context.WithoutCancel(ctx), g, attempt, note)
 }
 
+// testHookAfterLookup runs once a submission has found no saved attempt for its
+// nonce, just before the model call. Tests replace it to pause a submission at
+// that point; it does nothing otherwise.
+var testHookAfterLookup = func() {}
+
 func answerProblem(err error) string {
 	if errors.Is(err, assess.ErrAnswerLength) {
 		return err.Error()
@@ -124,8 +137,9 @@ func answerProblem(err error) string {
 }
 
 // prepareWritten checks the goal and returns the requirement's name. When the
-// same form was already submitted it returns that attempt instead.
-func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.WrittenSet, nonce, stepID string) (learning.Goal, string, *learning.Attempt, error) {
+// same form was already submitted it returns that attempt instead. The caller
+// holds the nonce.
+func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.WrittenSet, nonce, stepID string, version int) (learning.Goal, string, *learning.Attempt, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	g, err := s.store.Goal(ctx, goalID)
@@ -139,6 +153,9 @@ func (s *Service) prepareWritten(ctx context.Context, goalID int64, set assess.W
 			return learning.Goal{}, "", nil, &InputError{"This form was already used for something else. Open the assessment again from your path."}
 		}
 		return g, "", &prior, nil
+	}
+	if err := checkVersion(version, set.Version); err != nil {
+		return learning.Goal{}, "", nil, err
 	}
 	name, err := s.openCheck(ctx, goalID, set.Skill, set.Aspect, set.Level, stepID)
 	if err != nil {

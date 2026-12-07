@@ -42,6 +42,7 @@
     <h2 id="set-heading">{{$a.Written.Title}}</h2>
     <input type="hidden" name="step" value="{{$a.Step.ID}}">
     <input type="hidden" name="set" value="{{$a.Written.ID}}">
+    <input type="hidden" name="version" value="{{$a.Written.Version}}">
     <input type="hidden" name="nonce" value="{{$a.Nonce}}">
     <div class="card question">
       <p class="prompt" id="written-prompt">{{$a.Written.Prompt}}</p>
@@ -74,6 +75,7 @@
     <h2 id="set-heading">{{$a.Set.Title}}</h2>
     <input type="hidden" name="step" value="{{$a.Step.ID}}">
     <input type="hidden" name="set" value="{{$a.Set.ID}}">
+    <input type="hidden" name="version" value="{{$a.Set.Version}}">
     <input type="hidden" name="nonce" value="{{$a.Nonce}}">
     {{range $i, $q := $a.Questions}}
     <fieldset class="card question">

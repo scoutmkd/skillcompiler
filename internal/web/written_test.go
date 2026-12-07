@@ -67,7 +67,10 @@ func postRaw(t *testing.T, u string, form url.Values) (int, string) {
 	return res.StatusCode, string(body)
 }
 
-var stepOf = regexp.MustCompile(`name="step" value="([^"]+)"`)
+var (
+	stepOf    = regexp.MustCompile(`name="step" value="([^"]+)"`)
+	versionOf = regexp.MustCompile(`name="version" value="(\d+)"`)
+)
 
 // writtenPage opens the written question and returns its page and the form fields.
 func writtenPage(t *testing.T, base, goalPath string) (string, url.Values) {
@@ -76,11 +79,11 @@ func writtenPage(t *testing.T, base, goalPath string) (string, url.Values) {
 	if status != 200 {
 		t.Fatalf("written page: %d %s", status, page)
 	}
-	nonce, step := hiddenNonce.FindStringSubmatch(page), stepOf.FindStringSubmatch(page)
-	if nonce == nil || step == nil {
+	nonce, step, version := hiddenNonce.FindStringSubmatch(page), stepOf.FindStringSubmatch(page), versionOf.FindStringSubmatch(page)
+	if nonce == nil || step == nil || version == nil {
 		return page, nil
 	}
-	return page, url.Values{"set": {sqlConceptSet}, "nonce": {nonce[1]}, "step": {step[1]}, "answer": {sqlConcept}}
+	return page, url.Values{"set": {sqlConceptSet}, "nonce": {nonce[1]}, "step": {step[1]}, "version": {version[1]}, "answer": {sqlConcept}}
 }
 
 func TestWrittenAnswerFromFormToResult(t *testing.T) {

@@ -15,7 +15,10 @@ const pathJob = `Fictional data platform role. You need strong SQL and PostgreSQ
 Python is not required. Docker is a nice to have.
 You will write services in Java or Go.`
 
-var stepForm = regexp.MustCompile(`name="step_id" value="([^"]+)"`)
+var (
+	stepForm = regexp.MustCompile(`name="step_id" value="([^"]+)"`)
+	seqField = regexp.MustCompile(`name="seq" value="(\d+)"`)
+)
 
 // confirmedGoal creates a goal for the profile, decides every requirement and
 // confirms them. It returns the goal's path, e.g. /goals/1.
@@ -87,7 +90,15 @@ func TestPathFromProfileToProgress(t *testing.T) {
 	if first == nil {
 		t.Fatalf("no step to complete: %s", page)
 	}
-	_, page, _ = post(t, base+goalPath+"/path/complete", url.Values{"step_id": {first[1]}})
+	seq := seqField.FindStringSubmatch(page)
+	if seq == nil {
+		t.Fatalf("the completion form does not name its path version: %s", page)
+	}
+	// A form without the version it showed is refused, and records nothing.
+	if status, _, _ := post(t, base+goalPath+"/path/complete", url.Values{"step_id": {first[1]}}); status != http.StatusUnprocessableEntity {
+		t.Errorf("completion without a version: %d", status)
+	}
+	_, page, _ = post(t, base+goalPath+"/path/complete", url.Values{"step_id": {first[1]}, "seq": {seq[1]}})
 	for _, want := range []string{"Completed work", "You marked", "What changed in version 3", "Kept"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("after completing, page lacks %q", want)
@@ -96,8 +107,8 @@ func TestPathFromProfileToProgress(t *testing.T) {
 	if strings.Contains(page, `value="`+first[1]+`"`) {
 		t.Error("the completed step is still offered")
 	}
-	// Completing the same step twice is refused.
-	if status, _, _ := post(t, base+goalPath+"/path/complete", url.Values{"step_id": {first[1]}}); status != http.StatusUnprocessableEntity {
+	// Sending the same form again is refused: the path it showed is out of date.
+	if status, _, _ := post(t, base+goalPath+"/path/complete", url.Values{"step_id": {first[1]}, "seq": {seq[1]}}); status != http.StatusUnprocessableEntity {
 		t.Errorf("repeat completion: %d", status)
 	}
 
@@ -149,6 +160,32 @@ func TestProfileChangeMakesThePathStaleUntilRecalculated(t *testing.T) {
 	_, again, _ := post(t, base+goalPath+"/path", nil)
 	if !strings.Contains(again, "version 2") || strings.Contains(again, "version 3") {
 		t.Error("an unchanged path must not create a new version")
+	}
+}
+
+// Audit finding G-02: a step whose prerequisite still needs learning is not
+// offered as completable, and posting it anyway is refused.
+func TestABlockedStepOffersNoCompletionForm(t *testing.T) {
+	base, _ := start(t, filepath.Join(t.TempDir(), "app.db"), llm.FaultNone)
+	profile := newProfile(t, base)
+	goalPath := confirmedGoal(t, base, profile)
+	post(t, base+goalPath+"/routes", url.Values{"group": {"1"}, "skill_id": {"px:52"}})
+	_, page, _ := post(t, base+goalPath+"/path", nil)
+
+	const pg = "learn:px:14:practice" // PostgreSQL needs SQL first
+	if strings.Contains(page, `name="step_id" value="`+pg+`"`) || !strings.Contains(page, "Marking complete opens once SQL at level") {
+		t.Errorf("the blocked step is offered: %s", page)
+	}
+	if !strings.Contains(page, `name="step_id" value="learn:px:92:practice"`) || !strings.Contains(page, "learning only") {
+		t.Errorf("the prerequisite must stay completable: %s", page)
+	}
+	seq := seqField.FindStringSubmatch(page)
+	if seq == nil {
+		t.Fatal("no path version on the page")
+	}
+	status, body, _ := post(t, base+goalPath+"/path/complete", url.Values{"step_id": {pg}, "seq": {seq[1]}})
+	if status != http.StatusUnprocessableEntity || !strings.Contains(body, "still needs learning first") {
+		t.Errorf("blocked completion: %d", status)
 	}
 }
 

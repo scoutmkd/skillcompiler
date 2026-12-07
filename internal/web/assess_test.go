@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -33,7 +34,11 @@ func form(t *testing.T, page, setID string, right int) url.Values {
 	if step == nil {
 		t.Fatalf("no step on the page: %s", page)
 	}
-	v := url.Values{"set": {setID}, "nonce": {nonce[1]}, "step": {step[1]}}
+	version := versionOf.FindStringSubmatch(page)
+	if version == nil || version[1] != strconv.Itoa(set.Version) {
+		t.Fatalf("the form does not name set version %d: %s", set.Version, page)
+	}
+	v := url.Values{"set": {setID}, "nonce": {nonce[1]}, "step": {step[1]}, "version": {version[1]}}
 	for i, q := range set.Questions {
 		answer := q.Correct
 		if i >= right {
@@ -112,7 +117,7 @@ func TestTakeAnAssessmentFromTheCheckAndSeeThePathChange(t *testing.T) {
 	for _, want := range []string{
 		"3 of 3 correct", "Passed", "counted as evidence", "What this shows", "What remains uncertain",
 		"not by AI", "Before", "Self-reported, not assessed", "Supported by assessment",
-		"A passed check now supports", "Estimated time", "Earlier evidence", "Review your answers",
+		"A passed check now supports", "Estimated preparation, learning and checks", "learning plus the checks still to take", "Earlier evidence", "Review your answers",
 		set.Questions[0].Why, "Open your learning path",
 	} {
 		if !strings.Contains(result, want) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/scoutmkd/skillcompiler/internal/learning"
@@ -16,6 +17,9 @@ type StepView struct {
 	learning.Step
 	Number int
 	Next   bool // the first learning step: the one to do now
+	// Blocked names the prerequisites, still learning steps on this path, that
+	// must be marked done before this step can be.
+	Blocked string
 
 	// For a check: how many curated assessments exist for exactly this step, and
 	// how many of them this profile has not taken yet. Zero means unsupported.
@@ -41,15 +45,18 @@ type PathView struct {
 	Ready bool   // the requirements are confirmed and unchanged since
 	Gate  string // why not, when not Ready
 
-	Snapshot  *learning.Snapshot // the latest saved path, if any
-	Steps     []StepView
-	Stale     bool              // the inputs now give a different path
-	Preview   []learning.Change // what recalculating would change
-	Ledger    []LedgerRow       // completed work, oldest first
-	History   []learning.Snapshot
-	Weeks     int // estimated weeks of learning at the profile's weekly time, rounded up
-	NextStep  *StepView
-	Unchecked int // verify steps: checks still to take
+	Snapshot *learning.Snapshot // the latest saved path, if any
+	Steps    []StepView
+	Stale    bool              // the inputs now give a different path
+	Preview  []learning.Change // what recalculating would change
+	Ledger   []LedgerRow       // completed work, oldest first
+	History  []learning.Snapshot
+	Weeks    int // estimated weeks of learning at the profile's weekly time, rounded up
+	// CheckMinutes is the estimated time of the checks still to take, which the
+	// learning effort leaves out (audit finding U-01).
+	CheckMinutes int
+	NextStep     *StepView
+	Unchecked    int // verify steps: checks still to take
 }
 
 // CompileError means the taxonomy could not be turned into a path.
@@ -178,6 +185,9 @@ func (s *Service) Path(ctx context.Context, goalID int64) (PathView, error) {
 		next := true
 		for i, step := range latest.Plan.Steps {
 			sv := StepView{Step: step, Number: i + 1}
+			if b := latest.Plan.Blockers(step.ID); len(b) > 0 {
+				sv.Blocked = prereqNames(b)
+			}
 			if step.Kind == learning.StepVerify {
 				for _, set := range s.bank.For(step.Skill, step.Aspect, step.Target) {
 					sv.Assessments++
@@ -194,6 +204,7 @@ func (s *Service) Path(ctx context.Context, goalID int64) (PathView, error) {
 				v.NextStep = &v.Steps[len(v.Steps)-1]
 			}
 		}
+		v.CheckMinutes = latest.Plan.TotalMinutes() - latest.Plan.LearnMinutes()
 		if mins := in.profile.WeeklyMinutes; mins > 0 {
 			v.Weeks = (latest.Plan.LearnMinutes() + mins - 1) / mins
 		}
@@ -250,6 +261,21 @@ func (s *Service) RecalculatePath(ctx context.Context, goalID int64) (bool, erro
 	return err == nil, err
 }
 
+// prereqNames writes prerequisites as "SQL at level 1 and Python at level 2".
+func prereqNames(ps []learning.Prereq) string {
+	var out strings.Builder
+	for i, p := range ps {
+		switch {
+		case i > 0 && i == len(ps)-1:
+			out.WriteString(" and ")
+		case i > 0:
+			out.WriteString(", ")
+		}
+		fmt.Fprintf(&out, "%s at level %d", p.Name, int(p.Level))
+	}
+	return out.String()
+}
+
 const maxNoteRunes = learning.MaxNoteRunes - 20
 
 func shorten(s string) string {
@@ -260,10 +286,35 @@ func shorten(s string) string {
 	return string(r[:maxNoteRunes]) + "…"
 }
 
-// CompleteStep records that the developer finished a learning step and saves the
-// recalculated path in the same transaction. Finishing learning is recorded as
-// completion: it never raises assessed proficiency.
+// CompleteStep records that the developer finished a learning step of the
+// latest saved path. It is for callers that have just read that path; a page
+// form uses CompleteStepAt, which names the version it showed.
 func (s *Service) CompleteStep(ctx context.Context, goalID int64, stepID string) error {
+	return s.completeStep(ctx, goalID, 0, stepID)
+}
+
+// CompleteStepAt records that the developer finished a learning step of path
+// version seq, the version the page showed, and saves the recalculated path in
+// the same transaction. Finishing learning is recorded as completion: it never
+// raises assessed proficiency.
+//
+// It is refused, with nothing written, when seq is no longer the latest version
+// (the step's target may have changed since: audit finding G-03), or when a
+// prerequisite of the step still needs learning on the path as it stands now
+// (G-02). Prerequisites are checked against the path compiled from the current
+// requirements and evidence, so one covered since the page was shown, for
+// example by a new claim, no longer blocks.
+func (s *Service) CompleteStepAt(ctx context.Context, goalID int64, seq int, stepID string) error {
+	if seq < 1 {
+		return &InputError{staleCompletion}
+	}
+	return s.completeStep(ctx, goalID, seq, stepID)
+}
+
+const staleCompletion = "Your path changed since this page was loaded, so nothing was recorded. Open your path again and mark the step there."
+
+// completeStep does the work of both: seq zero means the latest version.
+func (s *Service) completeStep(ctx context.Context, goalID int64, seq int, stepID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -278,6 +329,9 @@ func (s *Service) CompleteStep(ctx context.Context, goalID int64, stepID string)
 	if err != nil {
 		return err
 	}
+	if have && seq != 0 && seq != latest.Seq {
+		return &InputError{staleCompletion}
+	}
 	step, found := learning.Step{}, false
 	if have {
 		step, found = latest.Plan.Step(stepID)
@@ -291,6 +345,14 @@ func (s *Service) CompleteStep(ctx context.Context, goalID int64, stepID string)
 	ref := learning.CompletionRef(step.ID, latest.Seq)
 	if slices.ContainsFunc(completions(in.log, goalID), func(e learning.Evidence) bool { return e.Ref == ref }) {
 		return &InputError{"You already marked that step complete."}
+	}
+	current, _, err := s.compile(ctx, in)
+	if err != nil {
+		return err
+	}
+	if blockers := current.Blockers(stepID); len(blockers) > 0 {
+		return &InputError{fmt.Sprintf("%s comes after %s, which still needs learning first. Mark that step complete first; nothing was recorded.",
+			step.Name, prereqNames(blockers))}
 	}
 
 	done := learning.Evidence{
