@@ -122,12 +122,12 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** more sets, or a small set with a way to measure. Live checks cost free-tier calls.
 - **Choice and why:** 8 written sets (6 skills), 15 invented answers with expected outcomes in `internal/assess/testdata`. Offline tests use a scripted model and never claim to measure a model; one opt-in test calls the real model. The key was not available to the agent; the owner ran the live test on 6 Dec: 15 of 15 matched, none of the four injection cases passed, 84.64 s. A smoke test, not accuracy, and not proof of injection safety.
 - **Agent's role:** wrote the rubrics, answers and tests. No expert reviewed them.
-- **Commits:** 0f527b2 · **Looking back:** two live runs matched (15/15, then 18/18); smoke tests, not accuracy. Two of the rubric sets changed afterwards (D35), so 7 cases need a new run.
+- **Commits:** 0f527b2 · **Looking back:** three owner live runs matched (15/15, then 18/18, then 18/18 on the D35 rubrics); smoke tests, not accuracy.
 ### D23. A Go code-review question on the existing rubric infrastructure (day 3 · content, M5 follow-up)
 - **Context and options:** the advisor found the Go written question too abstract. Options: a new competency or format; a code-execution exercise; one more written set whose prompt carries a short snippet that is shown, never run.
 - **Choice and why:** the last: `go-written-practice-2-a`, an HTTP handler that logs a lookup error but keeps going (200 with `null`), under the existing skill, aspect and level (Go, practice, 2), four criteria (three required), the model sees the snippet as context. Existing IDs and attempts are untouched. Trade-off: one snippet is a narrow sample, and the page says so.
 - **Agent's role:** drafted the snippet, rubric and three fixtures; the content has had no domain-expert validation. The advisor proposed the exercise; the owner authorised it.
-- **Commits:** 3b3cd98 · **Looking back:** the three code-review cases matched in the live run, on rubric version 1; version 2 (D35) is not yet run live.
+- **Commits:** 3b3cd98 · **Looking back:** the three code-review cases matched live, on rubric version 1 and again on version 2.
 ### D24. Deadline planning: pure projection over the saved path, one range policy (day 3 · M6)
 - **Context and options:** the path already has minutes per step. Options: store a duration per goal; compute a date forecast; project the saved path against calendar capacity with a labelled range. Range options: a statistical model; per-skill ranges; one convention.
 - **Choice and why:** capacity = whole days x weekly/7, rounded down, from a caller-supplied today (no clock in the domain); the deadline is a nullable goal column (schema 5, additive, tested from a schema-4 file); the range is 75% / 150% of learning estimates (checks unscaled), configurable, called illustrative; four cautious labels, no readiness wording; numbers only for a current saved path. Trade-off: honest but coarse, and the range does not cover failed checks.
@@ -187,7 +187,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the advisor reported weak or ambiguous questions, and the review then found a wrong answer key left by the D29 rewrite. Options: fix only the reported items; review all 120 questions and 9 rubrics; add questions (excluded by the owner).
 - **Choice and why:** review all and change only defects: 23 questions in 13 keyed sets and 3 rubrics, versions raised, set IDs and key positions kept, and each keyed answer's text pinned in a test so a swap fails. Earlier evidence is left as recorded. Trade-off: the pin catches changes, not an answer wrong from the start; no human expert has checked the bank.
 - **Agent's role:** found the key defect, checked claims by execution (SQLite, Python, Go) or official documentation and made the changes; the advisor raised the first findings and the owner set the scope.
-- **Commits:** f4ef071 · **Looking back:** pending the independent audit.
+- **Commits:** f4ef071 · **Looking back:** the owner re-ran the live evaluation on the revised rubrics: 18/18. The revised Docker practice rubric has no live case.
 
 ## Anything else
 

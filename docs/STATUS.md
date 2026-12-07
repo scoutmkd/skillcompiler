@@ -1,6 +1,6 @@
 # Status
 
-Last updated: Mon 7 Dec 2026 (M8A.1: assessment content review). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Mon 7 Dec 2026 (M8B: release audit). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 All development milestones (M0 to M7C) are built; features and design are frozen.
@@ -151,6 +151,7 @@ passed, including Linux vet, lint and the race detector.
 | M7 (after M7A and M7B) | 2625a5378cfd55f2bddef38d0438aad8b05d5045 | 47696570092 | Success (reported by the owner) |
 | M7C | f0353d6 | 47703854005 | Success (checked by the owner's advisor) |
 | M7C hash record | 428730c | 47703863595 | Success (checked by the owner's advisor) |
+| M8A.1 hash record (release candidate) | 4b37e93 | 47808362735 | Success (checked by the owner's advisor) |
 
 M6 to M7C are accepted; features and design are frozen.
 
@@ -475,11 +476,14 @@ validation by a human expert.
 - Executed locally: SQL options in SQLite, Python and Go behaviour. PostgreSQL,
   Docker and Java claims were checked against official documentation or not
   executed; no PostgreSQL, JDK or Docker daemon was available.
-- **Live evaluation:** the 18/18 result still applies to the 11 cases on
-  unchanged rubrics. The 4 Python cases and 3 Go code-review cases ran against
-  version 1 of rubrics that are now version 2, and need a new run
-  (`SKILLCOMPILER_LIVE_EXTRA=1`). The changed Docker practice rubric has no live
-  case.
+- **Live evaluation after the change** (run and reported by the owner, against
+  candidate 4b37e93 with the revised rubrics): model `openai/gpt-oss-120b`, 18 of
+  18 expected outcomes matched; the 5 correct answers passed; the 4 injection
+  cases did not pass; 3 of 3 Go code-review cases matched; 0 unscored; 105.48 s
+  for the test (105.987 s for the package); PASS. This covers the revised Python
+  and Go code-review rubrics. The revised Docker practice rubric has no live case
+  and remains unexercised by any live run. As before: a smoke test on invented
+  answers, not a measure of accuracy or security.
 - The demonstration quiz (`sql-practice-2-a`) is unchanged.
 
 ## Open items (owner)
@@ -488,8 +492,7 @@ Nothing below is marked done without evidence.
   the first machine (4 Dec), or state that they are not included. Regenerate the
   copies after the last agent session.
 - [x] Reflection answers given and recorded in the work log (7 Dec).
-- [ ] Re-run the live written evaluation (the 4 Python and 3 Go code-review cases
-  changed).
+- [x] Live written evaluation re-run on the revised rubrics: 18/18 (owner, 7 Dec).
 - [ ] Walk through the app in a browser by hand, including keyboard only, a narrow
   window and 200% zoom; a screen reader if available.
 - [ ] Review the SQL and PostgreSQL questions (checklist above), and ideally the

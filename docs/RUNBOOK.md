@@ -125,6 +125,12 @@ fixed with Edit, then Save (about 8 seconds each). The later figures depend on i
 | 9 | 2:28 | Sidebar **Client Bridgeability Simulator**. Point at the banner and the date. Click **See it as desirable (hypothetical)** under Docker. | Synthetic data, simulated date 2026-12-14. Devon: "1 h 25 min short" becomes "7 h 35 min spare" (label "May fit": the upper estimate still does not fit). Others unchanged or improved. | "Four fictional developers, same engine, one negotiable requirement. No ranking, no scores. A scenario to discuss." | Extension |
 | 10 | 2:42 | Stay on the page, or click **Reset to the original brief**. | | "Prove what you know. Build what's missing." | |
 
+**Two effort figures, on purpose.** The path page's "Learning effort" counts
+learning activities only (23 h 55 min). The result page's before-and-after counts
+learning plus checks, so it starts at 24 h 15 min: the extra 20 minutes are the
+SQL check itself, which the pass removes. Say "including the check" in step 5 if
+anyone could compare the two numbers.
+
 Total about 2:45. If you run long, drop the Git addition (step 2), the reset
 (step 10) and the second card in step 3. Do not cut the live call or the
 failure segment.
