@@ -134,7 +134,7 @@
     {{range $i, $it := $p.Schedule}}
     <tr>
       <td data-label="Order">{{inc $i}}</td>
-      <th scope="row">{{$it.Step.Name}} <span class="hint">({{aspectLabel $it.Step.Aspect}}{{if eq $it.Step.Kind "verify"}}, check{{end}}{{if $it.Partial}}, level {{levelNum $it.Step.From}} → {{levelNum $it.Step.Target}}{{end}})</span></th>
+      <th scope="row">{{$it.Step.Name}} <span class="hint">({{aspectLabel $it.Step.Aspect}}{{if eq $it.Step.Kind "verify"}}, check{{end}}{{if $it.Partial}}, {{range $j, $r := $it.Levels}}{{if $j}} and {{end}}level {{levelNum $r.From}} → {{levelNum $r.To}}{{end}}{{end}})</span></th>
       <td data-label="Type">{{if $it.Step.Must}}Mandatory{{else}}Desirable{{end}}</td>
       <td class="num" data-label="Estimate">{{mins $it.Minutes}}</td>
       <td class="num" data-label="Running total">{{mins $it.Cumulative}}</td>

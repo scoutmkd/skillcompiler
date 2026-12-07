@@ -580,6 +580,55 @@ func TestAReplyBreakingTheExtractionSchemaFallsBack(t *testing.T) {
 	}
 }
 
+// G-01b (M8D): Kubernetes needs Docker concept 2, and an inconclusive check puts
+// a Docker check on the path. A nice-to-have Docker concept 3, whose only
+// assessment has been used, must not take the check over: the required check
+// stays at level 2, can be taken from the path, and the deadline still fits.
+func TestADesirableLevelDoesNotTakeOverARequiredCheck(t *testing.T) {
+	ctx := context.Background()
+	s, st := newService(t, nil)
+	profile := profileFor(t, s)
+	if err := s.SetClaim(ctx, profile, "Docker", 3, 0); err != nil {
+		t.Fatal(err)
+	}
+	goal := confirmedGoalText(t, s, profile, "Fictional platform role with Kubernetes and Docker.", map[string]Judgement{
+		"Kubernetes": decide(learning.Must, 1, 0), "Docker": decide(learning.Nice, 3, 0),
+	})
+	docker, _ := s.tax.Resolve("Docker")
+	for _, ref := range []string{"docker-concept-2-a", "docker-concept-3-a"} {
+		set, ok := s.bank.Set(ref)
+		if !ok {
+			t.Fatalf("no set %s", ref)
+		}
+		if _, err := st.AppendEvidence(ctx, learning.Evidence{Profile: profile, Skill: docker.ID, Name: "Docker", Aspect: learning.Concept,
+			Level: set.Level, Kind: learning.Mixed, Ref: ref, At: today, Goal: goal}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	recalculate(t, s, goal)
+	if err := s.SetDeadline(ctx, goal, "2027-06-01", today); err != nil {
+		t.Fatal(err)
+	}
+
+	id := "verify:" + string(docker.ID) + ":concept"
+	path, err := s.Path(ctx, goal)
+	if err != nil || path.Snapshot == nil {
+		t.Fatalf("path: %v", err)
+	}
+	check, ok := path.Snapshot.Plan.Step(id)
+	if !ok || !check.Must || check.Target != 2 {
+		t.Fatalf("check = %+v (%v)", check, stepIDs(path))
+	}
+	view, err := s.Assessment(ctx, goal, id, "")
+	if err != nil || !view.Available || view.Set.Level != 2 || view.Repeat {
+		t.Fatalf("the required check cannot be taken: set %s level %d repeat %v err %v", view.Set.ID, view.Set.Level, view.Repeat, err)
+	}
+	d, err := s.Deadline(ctx, goal, today)
+	if err != nil || !d.Shown || d.Projection.Label != learning.LabelFits || len(d.Projection.Limits) != 0 {
+		t.Fatalf("deadline: shown %v label %q limits %v err %v", d.Shown, d.Projection.Label, d.Projection.Limits, err)
+	}
+}
+
 // R-01: the model can echo the user's text into a malformed field. The local
 // warning names the outcome and the field, never the value.
 func TestAMalformedReplyValueIsNotLogged(t *testing.T) {

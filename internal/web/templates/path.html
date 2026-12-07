@@ -95,7 +95,7 @@
             <span class="meta">
               <span class="tag">{{aspectLabel .Aspect}}</span>
               {{if eq .Kind "verify"}}<span class="tag status-awaiting_recheck">Check</span>{{else}}<span class="tag status-partial">Learn</span>{{end}}
-              <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{if .MustTarget}} to level {{levelNum .MustTarget}}{{end}}{{else}}Nice to have{{end}}</span>
+              <span class="tag {{if .Must}}importance-must{{end}}">{{if .Must}}Required{{if .MustTarget}}{{if .MustFrom}} from level {{levelNum .MustFrom}}{{end}} to level {{levelNum .MustTarget}}{{end}}{{else}}Nice to have{{end}}</span>
               <span class="tag">{{if eq .Kind "learn"}}level {{levelNum .From}} → {{levelNum .Target}}{{else}}level {{levelNum .Target}}{{end}}</span>
               {{if .Next}}<span class="tag importance-must">Do this next</span>{{end}}
             </span>

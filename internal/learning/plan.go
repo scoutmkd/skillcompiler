@@ -69,9 +69,13 @@ type Step struct {
 	Must    bool        `json:"must"`
 	// MustTarget is set when only part of a mandatory step is mandatory: required
 	// work needs this level, and a nice-to-have requirement asks for the higher
-	// Target. MustMinutes is the estimate from From to MustTarget. Both are zero
-	// when the whole step has one priority, so older snapshots read the same.
+	// Target. MustFrom is set when required work also starts higher than From,
+	// because the nice-to-have requirement's evidence puts the start lower (audit
+	// finding G-01a); MustStart reads it. MustMinutes is the estimate from
+	// MustStart to MustTarget. All are zero when the whole step has one priority,
+	// so older snapshots read the same.
 	MustTarget  Level    `json:"must_target,omitempty"`
+	MustFrom    Level    `json:"must_from,omitempty"`
 	MustMinutes int      `json:"must_minutes,omitempty"`
 	Reason      Reason   `json:"reason"`
 	Prereqs     []Prereq `json:"prereqs,omitempty"`
@@ -81,6 +85,10 @@ type Step struct {
 	Show        string   `json:"demonstrate,omitempty"` // a suggested way to show completion
 	Curated     bool     `json:"curated"`               // false: built from a template
 }
+
+// MustStart is where the mandatory part of a step starts: MustFrom when it is
+// set, else From.
+func (s Step) MustStart() Level { return max(s.From, s.MustFrom) }
 
 // Needs lists the IDs of the steps that must come first.
 func (s Step) Needs() []string {
@@ -187,8 +195,14 @@ type builder struct {
 	// notes collects, per step, why prerequisites are on the path.
 	prereqOf map[string][]string
 	direct   map[string]Verdict
-	// mustTarget is, per step, the highest level that mandatory work asks for.
+	// mustTarget is, per step, the highest level that mandatory work asks for,
+	// and mustFrom the lowest level it starts from. Each is taken over mandatory
+	// requests only, so a nice-to-have one cannot move them.
 	mustTarget map[string]Level
+	mustFrom   map[string]Level
+	// checks holds, per check, every request for it in arrival order; they are
+	// merged once all are known.
+	checks map[string][]Step
 }
 
 // BuildPlan compiles an analysis into a path.
@@ -198,7 +212,8 @@ type builder struct {
 // is never a prerequisite. A step needed twice appears once, with the highest
 // target. The same input always gives the same plan, whatever order it arrives in.
 func BuildPlan(an Analysis, comp Competency, g PlanGraph) (Plan, error) {
-	b := &builder{graph: g, comp: comp, steps: map[string]*Step{}, prereqOf: map[string][]string{}, direct: map[string]Verdict{}, mustTarget: map[string]Level{}}
+	b := &builder{graph: g, comp: comp, steps: map[string]*Step{}, prereqOf: map[string][]string{}, direct: map[string]Verdict{},
+		mustTarget: map[string]Level{}, mustFrom: map[string]Level{}, checks: map[string][]Step{}}
 
 	// Walk requirements in a fixed order, so merged steps are built the same way.
 	reqs := slices.Clone(an.Reqs)
@@ -225,6 +240,10 @@ func BuildPlan(an Analysis, comp Competency, g PlanGraph) (Plan, error) {
 		}
 	}
 
+	for id, requests := range b.checks {
+		check := mergeChecks(requests)
+		b.steps[id] = &check
+	}
 	var plan Plan
 	for _, s := range b.steps {
 		b.finish(s)
@@ -257,26 +276,57 @@ func (b *builder) addVerify(gap ReqGap, a AspectGap) {
 	})
 }
 
-// verify adds a check, or merges it into the check already planned for the same
-// skill and aspect: the higher target and mandatory win, and a requirement's own
-// reason is kept over a prerequisite's.
+// verify records a request for a check. Requests for the same skill and aspect
+// become one step, in mergeChecks.
 func (b *builder) verify(s *Step) {
-	have := b.steps[s.ID]
-	if have == nil {
-		b.steps[s.ID] = s
-		return
-	}
-	have.Target = max(have.Target, s.Target)
-	have.Must = have.Must || s.Must
-	for _, r := range s.ServesReqs {
-		if !slices.Contains(have.ServesReqs, r) {
-			have.ServesReqs = append(have.ServesReqs, r)
+	b.checks[s.ID] = append(b.checks[s.ID], *s)
+}
+
+// mergeChecks makes one check of the requests for it, in arrival order.
+//
+// A check that mandatory work needs keeps the level that work asks for (audit
+// finding G-01b). A nice-to-have request for a higher level is left out: the
+// check cannot be closed at the lower level by an assessment for the higher
+// one, and the higher level's assessments may all be used up, which must not
+// make the mandatory check impossible. Once the mandatory level is settled, the
+// path is compiled again and asks for the higher check then. Without a
+// mandatory request, or below its level, the higher target wins as before; the
+// step is mandatory if any request is, and a requirement's own reason is kept
+// over a prerequisite's.
+func mergeChecks(requests []Step) Step {
+	var mustLevel Level
+	for _, r := range requests {
+		if r.Must {
+			mustLevel = max(mustLevel, r.Target)
 		}
 	}
-	if len(have.ServesReqs) == 0 || (len(s.ServesReqs) > 0 && strings.HasPrefix(have.Reason.Code, "VERIFY_PREREQ_")) {
-		have.Reason = s.Reason
+	var have *Step
+	var later Level // the highest nice-to-have level left for later
+	for _, s := range requests {
+		if mustLevel > 0 && !s.Must && s.Target > mustLevel {
+			later = max(later, s.Target)
+			continue
+		}
+		if have == nil {
+			have = &s
+			continue
+		}
+		have.Target = max(have.Target, s.Target)
+		have.Must = have.Must || s.Must
+		for _, r := range s.ServesReqs {
+			if !slices.Contains(have.ServesReqs, r) {
+				have.ServesReqs = append(have.ServesReqs, r)
+			}
+		}
+		if len(have.ServesReqs) == 0 || (len(s.ServesReqs) > 0 && strings.HasPrefix(have.Reason.Code, "VERIFY_PREREQ_")) {
+			have.Reason = s.Reason
+		}
 	}
 	slices.Sort(have.ServesReqs)
+	if later > 0 {
+		have.Reason.Text += fmt.Sprintf(" A nice-to-have requirement asks for level %d; that check comes once level %d is settled.", later, have.Target)
+	}
+	return *have
 }
 
 // demand merges a request into the step for its skill and aspect and expands
@@ -309,6 +359,9 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 	step.Must = step.Must || d.must
 	if d.must {
 		b.mustTarget[id] = max(b.mustTarget[id], d.target)
+		if from, seen := b.mustFrom[id]; !seen || d.from < from {
+			b.mustFrom[id] = d.from
+		}
 	}
 	if d.direct != "" {
 		if !slices.Contains(step.ServesReqs, d.direct) {
@@ -419,11 +472,19 @@ func (b *builder) finish(s *Step) {
 	if isDirect && len(required) > 0 {
 		parts = append(parts, fmt.Sprintf("It is also a prerequisite for %s, which comes later.", joinNames(required)))
 	}
-	// Only the part that mandatory work needs is mandatory (audit finding G-01).
-	if mt := b.mustTarget[s.ID]; s.Must && mt < s.Target {
+	// Only the part that mandatory work needs is mandatory, from where mandatory
+	// work starts to where it ends (audit findings G-01 and G-01a).
+	if mt, mf := b.mustTarget[s.ID], b.mustFrom[s.ID]; s.Must && (mt < s.Target || mf > s.From) {
 		s.MustTarget = mt
-		s.MustMinutes = EffortMinutes(s.Aspect, s.From, mt, b.graph.EffortPercent(s.Skill))
-		parts = append(parts, fmt.Sprintf("Required work needs level %d; the rest, to level %d, is nice to have.", mt, s.Target))
+		if mf > s.From {
+			s.MustFrom = mf
+		}
+		s.MustMinutes = EffortMinutes(s.Aspect, s.MustStart(), mt, b.graph.EffortPercent(s.Skill))
+		if mf > s.From {
+			parts = append(parts, fmt.Sprintf("Required work goes from level %d to level %d. The rest of this step, between level %d and level %d, is for a nice-to-have requirement.", mf, mt, s.From, s.Target))
+		} else {
+			parts = append(parts, fmt.Sprintf("Required work needs level %d; the rest, to level %d, is nice to have.", mt, s.Target))
+		}
 	}
 	s.Reason = Reason{Code: code, Text: strings.Join(parts, " ")}
 

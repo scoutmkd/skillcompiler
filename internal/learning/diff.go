@@ -71,7 +71,7 @@ func Diff(before *Snapshot, now Plan, analysis Analysis, done []Evidence) []Chan
 				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
 				Code: "CHANGED", Text: changedText(prev, s), OldMinutes: prev.Minutes, NewMinutes: s.Minutes,
 			})
-		case prev.Must != s.Must || prev.MustTarget != s.MustTarget:
+		case prev.Must != s.Must || prev.MustTarget != s.MustTarget || prev.MustFrom != s.MustFrom:
 			// The same work, now required or nice to have (audit finding G-05).
 			changes = append(changes, Change{
 				Kind: ChangeChanged, StepID: s.ID, Name: s.Name, Aspect: s.Aspect,
@@ -135,6 +135,8 @@ func changedText(old, now Step) string {
 
 func priority(s Step) string {
 	switch {
+	case s.Must && s.MustFrom > 0:
+		return fmt.Sprintf("required from level %d to level %d, and nice to have between level %d and level %d", s.MustFrom, s.MustTarget, s.From, s.Target)
 	case s.Must && s.MustTarget > 0:
 		return fmt.Sprintf("required to level %d and nice to have to level %d", s.MustTarget, s.Target)
 	case s.Must:

@@ -172,10 +172,16 @@ type ScheduleItem struct {
 	Week       int // planning week it would end in, at the weekly time
 	Fits       bool
 	Reason     string // why it is not reached, when it is not
-	// Partial is set when the item is one part of a learning step whose lower
-	// levels are mandatory and higher levels desirable; Step then holds that part.
+	// Partial is set when the item is one part of a learning step that is only
+	// partly mandatory; Step then holds that part, and Levels the level ranges it
+	// covers. The desirable part can be two ranges: below where mandatory work
+	// starts and above where it ends.
 	Partial bool
+	Levels  []LevelRange
 }
+
+// LevelRange is a span of levels, From to To.
+type LevelRange struct{ From, To Level }
 
 // Projection is a path laid over the time available.
 type Projection struct {
@@ -227,19 +233,31 @@ func (e Estimate) sub(o Estimate) Estimate {
 	return Estimate{e.Low - o.Low, e.Base - o.Base, e.High - o.High}
 }
 
-// split divides a learning step whose lower levels are mandatory and higher
-// levels desirable (Step.MustTarget) into those two parts. The desirable part's
-// estimate is the whole step's minus the mandatory part's, so the parts always
-// add up to the step and nothing is counted twice.
-func (p Policy) split(s Step) (must, nice Step, mustEst, niceEst Estimate) {
-	must, nice = s, s
-	must.Target, must.Minutes = s.MustTarget, s.MustMinutes
-	nice.From, nice.Minutes, nice.Must = s.MustTarget, s.Minutes-s.MustMinutes, false
-	for _, part := range []*Step{&must, &nice} {
-		part.MustTarget, part.MustMinutes = 0, 0
+// split divides a learning step that is only partly mandatory (Step.MustTarget)
+// into its mandatory part, MustStart to MustTarget, and the desirable rest. The
+// desirable part's estimate is the whole step's minus the mandatory part's, so
+// the parts always add up to the step and nothing is counted twice.
+func (p Policy) split(s Step) (must, nice ScheduleItem, mustEst, niceEst Estimate) {
+	m, n := s, s
+	m.From, m.Target, m.Minutes = s.MustStart(), s.MustTarget, s.MustMinutes
+	n.Minutes, n.Must = s.Minutes-s.MustMinutes, false
+	var rest []LevelRange
+	if s.From < m.From {
+		rest = append(rest, LevelRange{s.From, m.From})
 	}
-	mustEst = p.estimate(must)
-	return must, nice, mustEst, p.estimate(s).sub(mustEst)
+	if m.Target < s.Target {
+		rest = append(rest, LevelRange{m.Target, s.Target})
+	}
+	if len(rest) > 0 { // always, for a step made by the planner
+		n.From, n.Target = rest[0].From, rest[len(rest)-1].To
+	}
+	for _, part := range []*Step{&m, &n} {
+		part.MustTarget, part.MustFrom, part.MustMinutes = 0, 0, 0
+	}
+	mustEst = p.estimate(m)
+	return ScheduleItem{Step: m, Partial: true, Levels: []LevelRange{{m.From, m.Target}}},
+		ScheduleItem{Step: n, Partial: true, Levels: rest},
+		mustEst, p.estimate(s).sub(mustEst)
 }
 
 // Project lays a path over the time before a deadline.
@@ -266,12 +284,12 @@ func Project(in Inputs) Projection {
 		case s.Must && s.Kind == StepVerify:
 			pr.RequiredChecks = pr.RequiredChecks.add(est)
 			mandatory = append(mandatory, ScheduleItem{Step: s})
-		case s.Must && s.MustTarget > 0 && s.MustTarget < s.Target:
+		case s.Must && s.Kind == StepLearn && s.MustTarget > 0 && s.MustMinutes < s.Minutes:
 			must, nice, mustEst, niceEst := pol.split(s)
 			pr.MandatoryLearn = pr.MandatoryLearn.add(mustEst)
 			pr.DesirableLearn = pr.DesirableLearn.add(niceEst)
-			mandatory = append(mandatory, ScheduleItem{Step: must, Partial: true})
-			desirable = append(desirable, ScheduleItem{Step: nice, Partial: true})
+			mandatory = append(mandatory, must)
+			desirable = append(desirable, nice)
 		case s.Must:
 			pr.MandatoryLearn = pr.MandatoryLearn.add(est)
 			mandatory = append(mandatory, ScheduleItem{Step: s})

@@ -1,11 +1,15 @@
 package web
 
 import (
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/scoutmkd/skillcompiler/internal/app"
+	"github.com/scoutmkd/skillcompiler/internal/learning"
 	"github.com/scoutmkd/skillcompiler/internal/llm"
 )
 
@@ -45,6 +49,29 @@ func TestDeadlineFlowFromPathToProjectionAndBack(t *testing.T) {
 	status, body, _ = post(t, base+goalPath+"/deadline", url.Values{"deadline": {""}})
 	if status != 200 || strings.Contains(body, "21 day(s)") {
 		t.Errorf("clearing the deadline: %d", status)
+	}
+}
+
+// Audit finding G-01a (M8D): a step that is mandatory from level 1 to 2 and
+// desirable for the rest is shown as those parts, the desirable one as two
+// ranges, on the deadline page.
+func TestPartlyMandatoryStepShowsItsLevels(t *testing.T) {
+	s, err := New(nil, Mode{}, nil, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := learning.Step{ID: "learn:px:1:concept", Kind: learning.StepLearn, Name: "Fictional skill", Aspect: learning.Concept,
+		From: 0, Target: 3, Must: true, MustFrom: 1, MustTarget: 2, MustMinutes: 60, Minutes: 240}
+	view := app.DeadlineView{Shown: true, Projection: learning.Project(learning.Inputs{
+		Plan: learning.Plan{Steps: []learning.Step{step}}, Capacity: learning.Capacity{State: learning.Open, Minutes: 600, WeeklyMinutes: 300},
+	})}
+	rec := httptest.NewRecorder()
+	s.render(rec, http.StatusOK, "deadline", page{Deadline: view})
+	body := rec.Body.String()
+	for _, want := range []string{"level 1 → 2)", "level 0 → 1 and level 2 → 3)"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
 	}
 }
 
