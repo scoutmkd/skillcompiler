@@ -182,7 +182,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** the repository will be read by judges who have never seen it. Options: publish the working notes as they are; rewrite the README for a newcomer and correct what is inaccurate; add audit reports and session logs to the repo before the owner has read them.
 - **Choice and why:** the second; audit, compliance matrix and sanitized logs stay outside the repo until the owner reviews them. Corrected: "proves the level" wording; two README claims that overstated the code (written answers are stored after the call; the injection filter is no guarantee); a demo client name that could be read as a real company; D15 to D33 labelled day 4 though committed on day 3; "no extensions". Added a recording runbook and pinned its figures in a test. Trade-off: no new features or design changes, so known limits stay.
 - **Agent's role:** audited, sanitized, wrote and corrected; the errors listed were the agent's own. Publication needs the owner.
-- **Commits:** see the M8A commit · **Looking back:** owner review pending.
+- **Commits:** c5554fd · **Looking back:** owner review pending.
 
 ## Anything else
 
