@@ -152,7 +152,7 @@
   },
   {
    "id": "sql-concept-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:92",
    "aspect": "concept",
    "level": 3,
@@ -162,10 +162,10 @@
     {
      "prompt": "Two concurrent transactions each read a balance, add 10 in the application and write the result back, and one increase is lost. Which approach prevents this lost update?",
      "options": [
-      "Add an index on the balance column so that each read and write finishes before the other starts",
+      "Read the balance a second time just before writing, and write only if the two reads match",
       "Lock the row while reading (SELECT ... FOR UPDATE), or use one UPDATE ... SET balance = balance + 10",
       "Wrap the read and the write in one transaction; that alone prevents it at any isolation level",
-      "Add DISTINCT to the SELECT that reads the balance, so that each session reads the row only once"
+      "Set both transactions to READ COMMITTED explicitly, so the second read waits for the first commit"
      ],
      "correct": "b",
      "why": "At the common READ COMMITTED level a plain transaction still allows lost updates. Locking, atomic updates or version checks avoid them.",
@@ -175,10 +175,10 @@
     {
      "prompt": "An orders table repeats customer_name and customer_email on every order row. Which problem does this design most directly create?",
      "options": [
-      "Joins between orders and customers become impossible, since the data is already copied",
-      "The table can no longer have a primary key, because the customer values repeat across rows",
+      "It breaks first normal form, because the same values repeat down the customer columns",
+      "It breaks referential integrity, because several order rows name the same customer",
       "Update anomalies: changing an email means editing many rows, and copies can drift",
-      "Every SELECT on the table becomes slower, whatever columns it filters on or returns"
+      "Inserts slow down, because the database must keep the repeated copies consistent itself"
      ],
      "correct": "c",
      "why": "Duplicated facts must be kept in step. Normalising them into a customers table stores each fact once.",
@@ -252,7 +252,7 @@
   },
   {
    "id": "sql-practice-2-b",
-   "version": 2,
+   "version": 3,
    "skill": "px:92",
    "aspect": "practice",
    "level": 2,
@@ -286,15 +286,15 @@
      "kind": "scenario"
     },
     {
-     "prompt": "A migration loaded some users twice. You want to list the emails that occur more than once in users(id, email). Which query is correct?",
+     "prompt": "A migration loaded some users twice, and some rows have no email (NULL). You want to list only the email addresses that occur more than once in users(id, email). Which query is correct?",
      "options": [
+      "SELECT email, COUNT(*) FROM users WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1",
       "SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1",
-      "SELECT DISTINCT email FROM users WHERE email IS NOT NULL",
-      "SELECT email FROM users WHERE COUNT(email) > 1 GROUP BY email",
-      "SELECT email, COUNT(*) FROM users GROUP BY email ORDER BY COUNT(*) DESC LIMIT 1"
+      "SELECT email FROM users WHERE email IS NOT NULL AND COUNT(email) > 1 GROUP BY email",
+      "SELECT email, COUNT(*) FROM users WHERE email IS NOT NULL GROUP BY email ORDER BY COUNT(*) DESC LIMIT 1"
      ],
      "correct": "a",
-     "why": "Group by the column and keep groups with more than one row. DISTINCT hides duplicates instead of finding them.",
+     "why": "GROUP BY puts all NULLs into one group, so rows without an email must be filtered out first. HAVING then keeps the addresses that appear more than once.",
      "id": "q3",
      "kind": "scenario"
     }
@@ -302,7 +302,7 @@
   },
   {
    "id": "sql-practice-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:92",
    "aspect": "practice",
    "level": 3,
@@ -310,41 +310,41 @@
    "format": "keyed",
    "questions": [
     {
-     "prompt": "A feed page uses ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 100000 and is slow on a large table. Which change addresses the cause most directly?",
+     "prompt": "A feed page runs ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 100000 on a large table. An index on (created_at, id) already exists, but deep pages are still slow. Which change addresses the cause most directly?",
      "options": [
-      "Raise the LIMIT so that the page needs fewer round trips and the OFFSET grows more slowly",
-      "Remove the ORDER BY so that the database can stop reading as soon as it has enough rows",
-      "Add DISTINCT so that duplicate rows are skipped and not counted towards the OFFSET",
-      "Keyset pagination: filter on the last seen (created_at, id) and keep a matching index"
+      "Write it as OFFSET 100000 FETCH FIRST 20 ROWS ONLY, which skips rows without reading them",
+      "Give the query more sort memory, so that the 100,000 skipped rows are ordered in memory",
+      "Reorder the table's rows to match the index, so the database can jump to row 100,001",
+      "Use keyset pagination: filter on the last seen (created_at, id) so the index starts there"
      ],
      "correct": "d",
-     "why": "OFFSET still reads and discards all skipped rows. Keyset pagination seeks straight to the next page.",
+     "why": "Rows skipped by OFFSET still have to be read, index or not. A condition on the last seen key lets the index start at the next page.",
      "id": "q1",
      "kind": "scenario"
     },
     {
-     "prompt": "Each category needs its top 3 products by revenue from a table of per-product revenue. Which approach is correct?",
+     "prompt": "Each category needs its top 3 products by revenue from a table of per-product revenue with no tied values. Which approach is correct?",
      "options": [
       "GROUP BY category together with LIMIT 3, which the database applies to each group in turn",
       "Rank rows with ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC), keep ranks 1 to 3",
-      "ORDER BY revenue DESC LIMIT 3, which is applied to each category separately once rows are grouped",
-      "GROUP BY category HAVING COUNT(*) <= 3, which keeps the three best-selling products in each group"
+      "Rank rows with ROW_NUMBER() OVER (ORDER BY revenue DESC) across the table, keep ranks 1 to 3",
+      "Keep each product whose revenue is above the average revenue of the products in its category"
      ],
      "correct": "b",
-     "why": "LIMIT applies to the whole result, not to each group. A window function ranks rows within each partition.",
+     "why": "LIMIT and an unpartitioned window apply to the whole result. PARTITION BY restarts the ranking in each category.",
      "id": "q2",
      "kind": "scenario"
     },
     {
-     "prompt": "A report joins orders (50 million rows) with order_items (200 million rows). EXPLAIN shows a full scan of order_items for the join on order_id. Which first change is most likely to help?",
+     "prompt": "A report lists the items of the 200 orders placed today. orders has 50 million rows and order_items 200 million. EXPLAIN ANALYZE shows the 200 orders are found quickly through an index, then a sequential scan reads all of order_items and discards almost every row. Which first change is most likely to help?",
      "options": [
-      "Add SELECT DISTINCT to the query so that the join produces fewer rows",
+      "Give the query more memory, so that a hash of all of order_items fits without spilling",
       "Create an index on order_items(order_id) and look at the plan again",
-      "Drop the foreign key from order_items to orders so that the join is cheaper",
-      "Select fewer columns, because the width of the rows decides the join strategy"
+      "Add another index on orders(id), so that the join can start from the items instead",
+      "Rewrite the table with VACUUM FULL, so that the sequential scan reads a smaller file"
      ],
      "correct": "b",
-     "why": "A join column without an index forces large scans. Measure the plan after adding it rather than assuming.",
+     "why": "The query needs a tiny share of order_items, and a foreign key does not by itself index the referencing column. When a report reads most of both tables, a sequential scan can be the better plan, so judge by how few rows are needed, then measure.",
      "id": "q3",
      "kind": "scenario"
     }

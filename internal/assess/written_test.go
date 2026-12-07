@@ -316,7 +316,7 @@ func TestGoCodeReviewQuestion(t *testing.T) {
 	if !ok {
 		t.Fatal("missing")
 	}
-	if set.Skill != "px:52" || set.Aspect != learning.Practice || set.Level != learning.LevelWorking || set.Version != 1 {
+	if set.Skill != "px:52" || set.Aspect != learning.Practice || set.Level != learning.LevelWorking || set.Version != 2 {
 		t.Errorf("set = %+v", set)
 	}
 	if !strings.Contains(set.Code, "func (s *Server) getOrder") || !strings.Contains(set.Limitation(), "never run") ||

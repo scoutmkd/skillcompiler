@@ -92,7 +92,7 @@
   },
   {
    "id": "docker-written-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:13",
    "aspect": "practice",
    "level": 2,
@@ -109,8 +109,8 @@
     {
      "id": "c2",
      "required": true,
-     "understanding": "The fix is to put both containers on the same user-defined network (or use Compose) and connect using the database container's or service's name as the host.",
-     "satisfied": "The answer proposes a shared network or Docker Compose and connecting to the database by its container or service name instead of localhost."
+     "understanding": "The fix makes the web container connect to an address that really reaches the database, normally a shared user-defined network (or Compose) with the database's container or service name as the host.",
+     "satisfied": "The answer proposes a fix that would work: a shared network or Docker Compose with the database's container or service name as the host, or another correct route such as the database's published port through the host's address, or the two containers sharing a network namespace."
     },
     {
      "id": "c3",
@@ -122,7 +122,7 @@
   },
   {
    "id": "python-written-concept-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:75",
    "aspect": "concept",
    "level": 2,
@@ -145,8 +145,8 @@
     {
      "id": "c3",
      "required": true,
-     "understanding": "The safe pattern uses None as the default and creates a new list inside the function.",
-     "satisfied": "The answer shows or describes a default of None and creating a new list inside the function when the argument is None."
+     "understanding": "A safe version never shares a mutable default between calls, typically a default of None with a new list created inside the function.",
+     "satisfied": "The answer shows or describes a safe version: None or another sentinel as the default with a new list created inside the function, or an immutable default that is copied into a new list."
     }
    ]
   },
@@ -242,7 +242,7 @@
   },
   {
    "id": "go-written-practice-2-a",
-   "version": 1,
+   "version": 2,
    "skill": "px:52",
    "aspect": "practice",
    "level": 2,
@@ -261,7 +261,7 @@
      "id": "c2",
      "required": true,
      "understanding": "The consequence is that failures look like success to the client.",
-     "satisfied": "The answer says the client receives 200 OK with a null or empty body when the order is missing or the lookup fails, so the failure is not signalled (or that using the nil order would panic)."
+     "satisfied": "The answer says the client receives 200 OK with a null or empty body when the order is missing or the lookup fails, so the failure is not signalled."
     },
     {
      "id": "c3",

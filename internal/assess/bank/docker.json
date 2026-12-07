@@ -152,7 +152,7 @@
   },
   {
    "id": "docker-concept-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:13",
    "aspect": "concept",
    "level": 3,
@@ -186,7 +186,7 @@
      "kind": "concept"
     },
     {
-     "prompt": "Which statement about running a container's process as root is correct?",
+     "prompt": "With Docker's default settings (no user-namespace remapping), which statement about running a container's process as root is correct?",
      "options": [
       "Root inside a container has no special rights, because the container is isolated from the host",
       "Root inside a container can never reach files on the host, whatever is mounted into it",
@@ -252,7 +252,7 @@
   },
   {
    "id": "docker-practice-2-b",
-   "version": 2,
+   "version": 3,
    "skill": "px:13",
    "aspect": "practice",
    "level": 2,
@@ -278,10 +278,10 @@
       "Run docker commit after every change, so that the data is saved in the image",
       "Store the data in the container's writable layer, which is kept after removal",
       "Start the container with --rm so that it is cleaned up properly",
-      "Mount a named volume at /var/lib/postgresql/data when starting the container"
+      "Mount a named volume at the image's documented data directory when starting it"
      ],
      "correct": "d",
-     "why": "A volume lives outside the container's lifecycle.",
+     "why": "A volume lives outside the container's lifecycle. Mount it where that image version keeps its data: the official PostgreSQL images changed the directory in version 18.",
      "id": "q2",
      "kind": "scenario"
     },
@@ -302,7 +302,7 @@
   },
   {
    "id": "docker-practice-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:13",
    "aspect": "practice",
    "level": 3,
@@ -325,13 +325,13 @@
     {
      "prompt": "A container exits with code 137 under load in production but not on a developer's machine. What do you check first?",
      "options": [
-      "Remove the memory limits from every container on the host, so that none of them can be killed",
-      "Add a restart policy and ignore the exit code, since the container comes back on its own",
-      "Rebuild the image with a newer base image, in case the old base image has a memory bug",
+      "Whether it received SIGTERM during a deployment, which Docker reports as exit code 137",
+      "Whether the host's disk is full, since the kernel then kills the largest running process",
+      "Whether the image was built for another CPU architecture than the production host uses",
       "Whether it was killed for exceeding its memory limit; compare the limit with real usage"
      ],
      "correct": "d",
-     "why": "Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer.",
+     "why": "137 is 128 plus 9: the process received SIGKILL, commonly from the out-of-memory killer, which docker inspect reports as OOMKilled. SIGTERM would give 143.",
      "id": "q2",
      "kind": "scenario"
     },
@@ -340,8 +340,8 @@
      "options": [
       "Give the containers more CPU, so that every request finishes before the old version stops",
       "Handle SIGTERM in the app, allow a stop grace period, and route only to healthy containers",
-      "Deploy the new version under the latest tag, so that it replaces the old one in one step",
-      "Run the old and new versions on the same host port, so that the traffic is shared out evenly"
+      "Add a HEALTHCHECK to the image, which makes Docker finish open requests before stopping it",
+      "Stop the old containers with SIGKILL, so that clients retry at once against the new ones"
      ],
      "correct": "b",
      "why": "Graceful shutdown and readiness checks let old instances finish their work and keep traffic away from instances not yet ready.",

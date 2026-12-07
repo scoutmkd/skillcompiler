@@ -1,6 +1,6 @@
 # Status
 
-Last updated: Mon 7 Dec 2026 (M8A: release preparation). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Mon 7 Dec 2026 (M8A.1: assessment content review). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 All development milestones (M0 to M7C) are built; features and design are frozen.
@@ -8,7 +8,8 @@ The owner and advisor reviewed the M7C screenshots and visually accepted the
 result (the advisor reviewed 20 screenshots; no one has claimed to run formal
 usability testing). The owner ran the 18-case live evaluation (see M5). M8A
 (release preparation) is done: audit, compliance check, documentation and a
-recording runbook ([RUNBOOK.md](RUNBOOK.md)). The repository is still private. M8B
+recording runbook ([RUNBOOK.md](RUNBOOK.md)). M8A.1 (assessment content review,
+below) is done. The repository is still private. M8B
 (independent release audit), recording, publication and submission have not been
 done.
 
@@ -332,10 +333,11 @@ Fold skipping an invalid record is a second line of defence, not a data path; 15
 not reachable: only completions can be retracted.
 
 ### Assessment bank (keyed, 120 questions, 40 sets)
-Option wording was rewritten in 92 of 120 questions to remove length cues. Questions,
-keys and explanations are unchanged; every set changed, so all 40 went to version 2,
-so earlier attempts keep their record and repeat protection (by set ID) still
-applies. Measured by script before and after:
+Option wording was rewritten in 92 of 120 questions to reduce length cues.
+Prompts, key letters and explanations were kept, but one rewrite moved a false
+statement under a key (found in M8A.1, below). Every set changed, so all 40 went
+to version 2: earlier attempts keep their record and repeat protection (by set ID)
+still applies. Measured by script before and after:
 
 | Metric | Before | After |
 |---|---|---|
@@ -352,7 +354,7 @@ questions, or the mean length ratio leaves 0.9 to 1.1. This was the agent's own
 technical review, not independent expert validation.
 
 ### SQL and PostgreSQL checklist for the owner
-For each of the 22 SQL and 15 PostgreSQL questions (`internal/assess/bank/sql.json`,
+For each of the 21 SQL and 15 PostgreSQL questions (`internal/assess/bank/sql.json`,
 `postgresql.json`):
 1. Exactly one option is correct for PostgreSQL 15+ and standard SQL; no distractor
    is defensible under a common dialect or setting.
@@ -454,16 +456,44 @@ a screen reader, browsers other than Chrome, and the owner's visual acceptance.
 - Not done: the live model step of the runbook, the video, a person's browser
   walkthrough, CI for the M8A commit.
 
+## M8A.1 assessment content review (7 Dec)
+All 120 keyed questions (40 sets) and 9 written sets were read against
+correctness and fairness criteria by the coding agent. This is an AI review, not
+validation by a human expert.
+
+- **A wrong answer key was found and fixed.** `go-concept-2-b` question 3
+  (`errors.Is`) scored a false statement as correct and the true one as wrong,
+  from 86da23c (the M7A rewrite) until this commit. Any attempt recorded on
+  version 2 of that set is unreliable; evidence is left as recorded.
+- 23 questions in 13 keyed sets changed (ambiguity, version-specific assumptions,
+  implausible distractors at level 3, and the key above); those sets are version
+  3. Three written rubrics changed and are version 2.
+- Each keyed answer's text is now pinned in `internal/assess/testdata/keys.json`.
+- Bias after the change: key longest in 32 of 120 (27%), shortest in 31, mean
+  length ratio 1.01, positions a 29, b 31, c 29, d 31. Other wording cues may
+  remain.
+- Executed locally: SQL options in SQLite, Python and Go behaviour. PostgreSQL,
+  Docker and Java claims were checked against official documentation or not
+  executed; no PostgreSQL, JDK or Docker daemon was available.
+- **Live evaluation:** the 18/18 result still applies to the 11 cases on
+  unchanged rubrics. The 4 Python cases and 3 Go code-review cases ran against
+  version 1 of rubrics that are now version 2, and need a new run
+  (`SKILLCOMPILER_LIVE_EXTRA=1`). The changed Docker practice rubric has no live
+  case.
+- The demonstration quiz (`sql-practice-2-a`) is unchanged.
+
 ## Open items (owner)
 Nothing below is marked done without evidence.
 - [ ] Read the sanitized session logs and decide what to include; add the logs from
   the first machine (4 Dec), or state that they are not included. Regenerate the
   copies after the last agent session.
-- [ ] Answer the work-log reflection questions and fill in "Looking back".
+- [x] Reflection answers given and recorded in the work log (7 Dec).
+- [ ] Re-run the live written evaluation (the 4 Python and 3 Go code-review cases
+  changed).
 - [ ] Walk through the app in a browser by hand, including keyboard only, a narrow
   window and 200% zoom; a screen reader if available.
 - [ ] Review the SQL and PostgreSQL questions (checklist above), and ideally the
-  other four skills.
+  other four skills; the M8A.1 review was the agent's own.
 - [ ] Take one assessment and judge whether the result page's claims are fair.
 - [ ] Check one deadline calculation by hand against the stated formulas.
 - [ ] Read the simulator wording for fairness to the fictional developers.

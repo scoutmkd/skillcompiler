@@ -102,7 +102,7 @@
   },
   {
    "id": "go-concept-2-b",
-   "version": 2,
+   "version": 3,
    "skill": "px:52",
    "aspect": "concept",
    "level": 2,
@@ -140,11 +140,11 @@
      "options": [
       "It compares the text of err and target, after trimming any wrapping prefixes",
       "It converts err into the type of target and returns whether that succeeded",
-      "It reports whether err or any error it wraps matches target",
-      "It reports whether err and target were created by the same errors.New call"
+      "It reports whether err and target were created by the same errors.New call",
+      "It reports whether err or any error it wraps matches target"
      ],
      "correct": "d",
-     "why": "Wrapping with %w keeps the chain that errors.Is and errors.As walk.",
+     "why": "errors.Is walks the chain of wrapped errors, which wrapping with %w keeps. errors.As is the function that also converts to a type.",
      "id": "q3",
      "kind": "concept"
     }
@@ -152,7 +152,7 @@
   },
   {
    "id": "go-concept-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:52",
    "aspect": "concept",
    "level": 3,
@@ -175,10 +175,10 @@
     {
      "prompt": "How does a goroutine leak happen?",
      "options": [
-      "A goroutine that returns normally is kept by the runtime and is never freed",
-      "A goroutine leaks whenever it calls panic, even if the panic is recovered",
-      "It blocks forever, for example on a channel that no other goroutine will use",
-      "The garbage collector cannot free goroutines, so every goroutine leaks a little"
+      "It finishes, but no sync.WaitGroup ever waits for it, so the runtime keeps its stack",
+      "It ranges over a channel that another goroutine closes, so it is never able to leave the loop",
+      "It stays blocked forever, for example sending on a channel that nothing will receive from",
+      "Its context is cancelled while it is still running, which detaches it from the runtime"
      ],
      "correct": "c",
      "why": "A blocked goroutine keeps its stack and anything it references. Give goroutines a way to stop, for example with a context.",
@@ -188,10 +188,10 @@
     {
      "prompt": "What does cancelling a context.Context do?",
      "options": [
-      "It closes the Done channel: a signal that code must check; it does not stop goroutines",
+      "It closes the Done channel, a signal code must check; it does not stop goroutines by force",
       "It forcibly terminates every goroutine that was started with that context or its children",
-      "It matters only for deadlines and timeouts; a manual cancel call has no effect on the work",
-      "It must happen before a goroutine can be started, so that the runtime can register it"
+      "It sends an error value on Done to each goroutine, which then returns automatically",
+      "It makes the next channel operation of each derived goroutine panic and so unwind it"
      ],
      "correct": "a",
      "why": "Cancellation is cooperative: code has to select on Done or pass the context to calls that honour it.",

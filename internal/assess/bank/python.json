@@ -152,7 +152,7 @@
   },
   {
    "id": "python-concept-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:75",
    "aspect": "concept",
    "level": 3,
@@ -164,11 +164,11 @@
      "options": [
       "Threads run in parallel on all cores; the lock slows down only I/O-bound work",
       "Only one thread runs Python bytecode at a time, so CPU-bound threads do not run in parallel",
-      "The GIL stops asyncio from running more than one task on its event loop at a time",
-      "The GIL makes threads slower only when they share no data with each other at all"
+      "The lock makes count += 1 on a shared variable safe, so CPU-bound threads need no other lock",
+      "CPU-bound functions run in parallel on all cores once they are submitted to a ThreadPoolExecutor"
      ],
      "correct": "b",
-     "why": "Threads still help for I/O waits, but CPU-bound Python code needs multiprocessing or code that releases the lock.",
+     "why": "Threads still help with I/O waits, but CPU-bound Python code needs processes or code that releases the lock. The lock does not make compound updates safe.",
      "id": "q1",
      "kind": "concept"
     },
@@ -302,7 +302,7 @@
   },
   {
    "id": "python-practice-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:75",
    "aspect": "practice",
    "level": 3,
@@ -312,22 +312,22 @@
     {
      "prompt": "A service handles each request by calling three slow, independent external APIs one after another, taking about 900 ms. How can latency fall without adding CPU?",
      "options": [
-      "Start a multiprocessing pool of three worker processes for every request",
-      "Rewrite the three calls as a list comprehension so that they run as one step",
+      "Reuse one HTTP session for the three calls, so that their waiting times no longer add up",
+      "Put the three calls in a generator expression, which runs them in parallel when consumed",
       "Lower the timeouts so that the slow calls fail sooner and return a default",
       "Make the three calls concurrently, e.g. with asyncio.gather or a thread pool"
      ],
      "correct": "d",
-     "why": "The time is spent waiting on I/O, so overlapping the waits helps. Processes add cost without addressing the wait.",
+     "why": "The time is spent waiting on independent I/O, so overlapping the waits brings latency close to that of the slowest call.",
      "id": "q1",
      "kind": "scenario"
     },
     {
-     "prompt": "A long-running worker's memory grows steadily. It caches results in a module-level dict keyed by request ID, so keys are never reused. What is the best fix?",
+     "prompt": "A long-running worker's memory grows steadily. It keeps each result in a module-level dict keyed by request ID, in case a client retries, and never removes entries. What is the best fix?",
      "options": [
       "Call gc.collect() once a minute to free the unused entries",
       "Bound the cache, for example with an LRU or a time limit",
-      "Replace the dict with a list to use less memory per entry",
+      "Move the dict into an attribute of an object, so Python can free old entries",
       "Raise the process's memory limit so that the growth can continue"
      ],
      "correct": "b",

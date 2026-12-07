@@ -102,7 +102,7 @@
   },
   {
    "id": "pg-concept-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:14",
    "aspect": "concept",
    "level": 3,
@@ -123,28 +123,28 @@
      "kind": "concept"
     },
     {
-     "prompt": "Why can a transaction that stays open for hours harm a busy database even if it only reads?",
+     "prompt": "A REPEATABLE READ transaction runs a query and then stays open for hours without writing. Why can this harm a busy database?",
      "options": [
-      "It holds back cleanup, so dead row versions cannot be removed and tables and indexes bloat",
+      "It holds back cleanup: row versions its old snapshot might still see cannot be removed",
       "It locks every table it has read against writes until it ends, which blocks other sessions",
       "It stops the write-ahead log from being flushed to disk until the long transaction has ended",
       "It makes other sessions ignore the indexes of the tables it reads while it remains open"
      ],
      "correct": "a",
-     "why": "VACUUM cannot remove row versions that an old snapshot might still need.",
+     "why": "A REPEATABLE READ transaction keeps one snapshot until it ends, so VACUUM must keep row versions that snapshot might see, and tables bloat. READ COMMITTED takes a new snapshot for each statement, so there the effect depends on what the transaction is doing.",
      "id": "q2",
      "kind": "concept"
     },
     {
      "prompt": "What does the planner use the statistics gathered by ANALYZE for?",
      "options": [
-      "To decide which roles may read which tables, based on how large each of the tables is",
-      "To compress rarely used columns automatically once a table grows beyond a set size",
+      "To record which pages are all visible, so that index-only scans can skip reading the table",
+      "To free the space of dead row versions before the query that needs the space is planned",
       "To estimate row counts and choose plans, such as an index scan or a sequential scan",
-      "To decide how many client connections the server accepts at once under heavy load"
+      "To keep the results of frequent queries, so that they can be returned without being run"
      ],
      "correct": "c",
-     "why": "Row estimates come from table statistics. Stale statistics can lead to poor plan choices.",
+     "why": "Row estimates come from table statistics, and stale statistics can lead to poor plans. Reclaiming space and keeping the visibility map are VACUUM's work.",
      "id": "q3",
      "kind": "concept"
     }
@@ -202,7 +202,7 @@
   },
   {
    "id": "pg-practice-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:14",
    "aspect": "practice",
    "level": 3,
@@ -213,12 +213,12 @@
      "prompt": "A heavily updated table has grown to ten times the size of its live data. Statistics show many dead tuples and autovacuum is falling behind. Which response is most sound?",
      "options": [
       "Look for long transactions that hold back cleanup, and tune autovacuum for this table",
-      "Disable autovacuum on the table to reduce disk activity, and let the dead tuples age out",
+      "Raise this table's autovacuum_vacuum_scale_factor, so that it vacuums in larger batches",
       "Run VACUUM FULL during business hours, since it rewrites the table without blocking queries",
-      "Add an index on every column of the table, so that reads skip over the dead tuples quickly"
+      "Run plain VACUUM more often, which will shrink the file back to the size of the live data"
      ],
      "correct": "a",
-     "why": "Find what holds cleanup back and make autovacuum keep up. VACUUM FULL takes an exclusive lock.",
+     "why": "Find what holds cleanup back and make autovacuum run often enough. Plain VACUUM makes space reusable but usually does not shrink the file, and VACUUM FULL takes an exclusive lock.",
      "id": "q1",
      "kind": "scenario"
     },
@@ -228,10 +228,10 @@
       "Raise deadlock_timeout so high that the deadlock check effectively never triggers",
       "Run both services at SERIALIZABLE isolation, which makes deadlocks between them impossible",
       "Add an index to both tables so that each update holds its row locks for less time",
-      "Touch the rows in the same order on every code path, keep transactions short, and retry"
+      "Take the row locks in the same order on every code path, keep transactions short, and retry"
      ],
      "correct": "d",
-     "why": "Deadlocks come from inconsistent lock ordering. A consistent order prevents them; a retry handles the rare remainder.",
+     "why": "This deadlock comes from taking the same locks in opposite orders, and one shared order removes that cycle. Other patterns can still deadlock, so applications should also be ready to retry.",
      "id": "q2",
      "kind": "scenario"
     },

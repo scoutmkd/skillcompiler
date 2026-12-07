@@ -302,7 +302,7 @@
   },
   {
    "id": "java-practice-3-a",
-   "version": 2,
+   "version": 3,
    "skill": "px:56",
    "aspect": "practice",
    "level": 3,
@@ -318,7 +318,7 @@
       "Add synchronized to every method of the service, so only one request runs at a time"
      ],
      "correct": "c",
-     "why": "SimpleDateFormat keeps internal state and is not thread-safe. volatile does not make its methods safe.",
+     "why": "SimpleDateFormat keeps internal state and is not thread-safe, and volatile does not make its methods safe. Synchronising every method would hide the problem by running one request at a time.",
      "id": "q1",
      "kind": "scenario"
     },
@@ -326,8 +326,8 @@
      "prompt": "The heap grows until the service fails. A heap dump shows millions of objects held by a static HashMap used as a cache with no eviction. What is the best fix?",
      "options": [
       "Raise -Xmx and leave the cache unbounded",
-      "Call System.gc() at regular intervals to clear the cache",
-      "Declare the map volatile so that every thread sees it",
+      "Switch to ConcurrentHashMap, which releases entries that are no longer used",
+      "Declare the map final, so its entries can be collected sooner",
       "Bound the cache with a size limit or an expiry time"
      ],
      "correct": "d",
@@ -340,8 +340,8 @@
      "options": [
       "Remove the timeouts so that slow requests are never abandoned too early",
       "Set timeouts, limit the concurrency used for that dependency, and fail fast",
-      "Retry every failed call immediately and without limit until it succeeds",
-      "Reduce the pool to one thread, so that requests queue up in arrival order"
+      "Retry each failed call five times at once, without delay, so that a slow moment passes",
+      "Grow the pool to 2,000 request threads, so that slow calls can never occupy all of them"
      ],
      "correct": "b",
      "why": "Without limits, slow calls hold every thread. Timeouts and isolation keep one dependency from taking the whole service down.",
