@@ -94,13 +94,49 @@ func (c *Client) ExtractRequirements(ctx context.Context, kind learning.GoalKind
 		return out, err
 	}
 
-	// A pointer tells a missing field apart from an empty list.
-	var parsed struct {
-		Requirements *[]learning.Candidate `json:"requirements"`
+	cands, err := parseExtraction(content)
+	if err != nil {
+		return out, fmt.Errorf("%w: %w", ErrInvalidResponse, err)
 	}
-	if err := json.Unmarshal([]byte(content), &parsed); err != nil || parsed.Requirements == nil {
-		return out, fmt.Errorf("%w: content does not match the schema", ErrInvalidResponse)
-	}
-	out.Candidates = *parsed.Requirements
+	out.Candidates = cands
 	return out, nil
+}
+
+// MaxCandidates bounds the items one reply may hold. The rules ask for at most
+// 15 and learning.Build keeps at most learning.MaxRequirements distinct skills;
+// a reply far beyond both ignored the rules, so none of it is used.
+const MaxCandidates = 2 * learning.MaxRequirements
+
+var candidateFields = []string{"skill_id", "name", "concept_level", "practice_level", "importance", "origin", "quote", "alt_group"}
+
+// parseExtraction checks a reply against extractionSchema's shape: one object
+// with exactly "requirements", an array of objects with exactly the candidate
+// fields, none null and each of its type.
+func parseExtraction(content string) ([]learning.Candidate, error) {
+	raw, err := single(content)
+	if err != nil {
+		return nil, err
+	}
+	var top struct {
+		Requirements json.RawMessage `json:"requirements"`
+	}
+	if err := object(raw, &top, "requirements"); err != nil {
+		return nil, err
+	}
+	items, err := list(top.Requirements)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) > MaxCandidates {
+		return nil, fmt.Errorf("%w: %d items, more than %d", errShape, len(items), MaxCandidates)
+	}
+	cands := make([]learning.Candidate, 0, len(items))
+	for i, item := range items {
+		var c learning.Candidate
+		if err := object(item, &c, candidateFields...); err != nil {
+			return nil, fmt.Errorf("item %d: %w", i+1, err)
+		}
+		cands = append(cands, c)
+	}
+	return cands, nil
 }

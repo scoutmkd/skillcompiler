@@ -100,31 +100,41 @@ func (c *Client) EvaluateAnswer(ctx context.Context, set assess.WrittenSet, skil
 		return out, err
 	}
 
-	dec := json.NewDecoder(strings.NewReader(content))
-	dec.DisallowUnknownFields()
-	// Pointers tell a missing field from a false or empty one.
-	var parsed struct {
-		Refused  *bool `json:"refused"`
-		Criteria *[]struct {
-			ID          *string `json:"id"`
-			Met         *bool   `json:"met"`
-			Uncertain   *bool   `json:"uncertain"`
-			Quote       *string `json:"quote"`
-			Explanation *string `json:"explanation"`
-		} `json:"criteria"`
-		Feedback *string `json:"feedback"`
+	j, err := parseEvaluation(content)
+	if err != nil {
+		return out, fmt.Errorf("%w: %w", ErrInvalidResponse, err)
 	}
-	if err := dec.Decode(&parsed); err != nil || parsed.Refused == nil || parsed.Criteria == nil || parsed.Feedback == nil {
-		return out, fmt.Errorf("%w: content does not match the schema", ErrInvalidResponse)
-	}
-	out.Judgement = assess.Judgement{Refused: *parsed.Refused, Feedback: *parsed.Feedback}
-	for _, c := range *parsed.Criteria {
-		if c.ID == nil || c.Met == nil || c.Uncertain == nil || c.Quote == nil || c.Explanation == nil {
-			return out, fmt.Errorf("%w: a criterion is incomplete", ErrInvalidResponse)
-		}
-		out.Judgement.Criteria = append(out.Judgement.Criteria, assess.Judged{
-			ID: *c.ID, Met: *c.Met, Uncertain: *c.Uncertain, Quote: *c.Quote, Explanation: *c.Explanation,
-		})
-	}
+	out.Judgement = j
 	return out, nil
+}
+
+// parseEvaluation checks a reply against evaluationSchema's shape: one object
+// with exactly refused, criteria and feedback, and criteria entries with exactly
+// their five fields, none null and each of its type. Nothing may follow it.
+func parseEvaluation(content string) (assess.Judgement, error) {
+	raw, err := single(content)
+	if err != nil {
+		return assess.Judgement{}, err
+	}
+	var top struct {
+		Refused  bool            `json:"refused"`
+		Criteria json.RawMessage `json:"criteria"`
+		Feedback string          `json:"feedback"`
+	}
+	if err := object(raw, &top, "refused", "criteria", "feedback"); err != nil {
+		return assess.Judgement{}, err
+	}
+	items, err := list(top.Criteria)
+	if err != nil {
+		return assess.Judgement{}, err
+	}
+	j := assess.Judgement{Refused: top.Refused, Feedback: top.Feedback}
+	for i, item := range items {
+		var c assess.Judged
+		if err := object(item, &c, "id", "met", "uncertain", "quote", "explanation"); err != nil {
+			return assess.Judgement{}, fmt.Errorf("criterion %d: %w", i+1, err)
+		}
+		j.Criteria = append(j.Criteria, c)
+	}
+	return j, nil
 }
