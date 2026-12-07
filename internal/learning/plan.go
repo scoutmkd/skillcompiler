@@ -58,22 +58,28 @@ type Prereq struct {
 // and kind keep the same ID when the target or estimate changes, so a later path
 // can say "changed" instead of "removed and added".
 type Step struct {
-	ID         string      `json:"id"`
-	Kind       StepKind    `json:"kind"`
-	Skill      taxonomy.ID `json:"skill"`
-	Name       string      `json:"name"`
-	Aspect     Aspect      `json:"aspect"`
-	From       Level       `json:"from"`
-	Target     Level       `json:"target"`
-	Minutes    int         `json:"minutes"` // an estimate
-	Must       bool        `json:"must"`
-	Reason     Reason      `json:"reason"`
-	Prereqs    []Prereq    `json:"prereqs,omitempty"`
-	ServesReqs []string    `json:"serves,omitempty"` // requirements this step is for, sorted
-	Activity   string      `json:"activity,omitempty"`
-	Outcome    string      `json:"outcome,omitempty"`
-	Show       string      `json:"demonstrate,omitempty"` // a suggested way to show completion
-	Curated    bool        `json:"curated"`               // false: built from a template
+	ID      string      `json:"id"`
+	Kind    StepKind    `json:"kind"`
+	Skill   taxonomy.ID `json:"skill"`
+	Name    string      `json:"name"`
+	Aspect  Aspect      `json:"aspect"`
+	From    Level       `json:"from"`
+	Target  Level       `json:"target"`
+	Minutes int         `json:"minutes"` // an estimate
+	Must    bool        `json:"must"`
+	// MustTarget is set when only part of a mandatory step is mandatory: required
+	// work needs this level, and a nice-to-have requirement asks for the higher
+	// Target. MustMinutes is the estimate from From to MustTarget. Both are zero
+	// when the whole step has one priority, so older snapshots read the same.
+	MustTarget  Level    `json:"must_target,omitempty"`
+	MustMinutes int      `json:"must_minutes,omitempty"`
+	Reason      Reason   `json:"reason"`
+	Prereqs     []Prereq `json:"prereqs,omitempty"`
+	ServesReqs  []string `json:"serves,omitempty"` // requirements this step is for, sorted
+	Activity    string   `json:"activity,omitempty"`
+	Outcome     string   `json:"outcome,omitempty"`
+	Show        string   `json:"demonstrate,omitempty"` // a suggested way to show completion
+	Curated     bool     `json:"curated"`               // false: built from a template
 }
 
 // Needs lists the IDs of the steps that must come first.
@@ -122,6 +128,23 @@ func (p Plan) Step(id string) (Step, bool) {
 	return Step{}, false
 }
 
+// Blockers lists the prerequisites of a step that are learning steps still on
+// this plan. A learning step with blockers cannot be marked done yet. A check
+// never blocks: it is closed only by an assessment.
+func (p Plan) Blockers(id string) []Prereq {
+	s, ok := p.Step(id)
+	if !ok {
+		return nil
+	}
+	var out []Prereq
+	for _, pre := range s.Prereqs {
+		if dep, on := p.Step(pre.StepID); on && dep.Kind == StepLearn {
+			out = append(out, pre)
+		}
+	}
+	return out
+}
+
 // Hash identifies the content of a plan: equal inputs give equal hashes.
 func (p Plan) Hash() string {
 	raw, err := json.Marshal(p)
@@ -164,6 +187,8 @@ type builder struct {
 	// notes collects, per step, why prerequisites are on the path.
 	prereqOf map[string][]string
 	direct   map[string]Verdict
+	// mustTarget is, per step, the highest level that mandatory work asks for.
+	mustTarget map[string]Level
 }
 
 // BuildPlan compiles an analysis into a path.
@@ -173,7 +198,7 @@ type builder struct {
 // is never a prerequisite. A step needed twice appears once, with the highest
 // target. The same input always gives the same plan, whatever order it arrives in.
 func BuildPlan(an Analysis, comp Competency, g PlanGraph) (Plan, error) {
-	b := &builder{graph: g, comp: comp, steps: map[string]*Step{}, prereqOf: map[string][]string{}, direct: map[string]Verdict{}}
+	b := &builder{graph: g, comp: comp, steps: map[string]*Step{}, prereqOf: map[string][]string{}, direct: map[string]Verdict{}, mustTarget: map[string]Level{}}
 
 	// Walk requirements in a fixed order, so merged steps are built the same way.
 	reqs := slices.Clone(an.Reqs)
@@ -282,6 +307,9 @@ func (b *builder) demand(d demand, stack []taxonomy.ID) error {
 	step.From = min(step.From, d.from)
 	step.Target = max(step.Target, d.target)
 	step.Must = step.Must || d.must
+	if d.must {
+		b.mustTarget[id] = max(b.mustTarget[id], d.target)
+	}
 	if d.direct != "" {
 		if !slices.Contains(step.ServesReqs, d.direct) {
 			step.ServesReqs = append(step.ServesReqs, d.direct)
@@ -390,6 +418,12 @@ func (b *builder) finish(s *Step) {
 	}
 	if isDirect && len(required) > 0 {
 		parts = append(parts, fmt.Sprintf("It is also a prerequisite for %s, which comes later.", joinNames(required)))
+	}
+	// Only the part that mandatory work needs is mandatory (audit finding G-01).
+	if mt := b.mustTarget[s.ID]; s.Must && mt < s.Target {
+		s.MustTarget = mt
+		s.MustMinutes = EffortMinutes(s.Aspect, s.From, mt, b.graph.EffortPercent(s.Skill))
+		parts = append(parts, fmt.Sprintf("Required work needs level %d; the rest, to level %d, is nice to have.", mt, s.Target))
 	}
 	s.Reason = Reason{Code: code, Text: strings.Join(parts, " ")}
 

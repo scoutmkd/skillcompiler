@@ -89,6 +89,7 @@
     <section class="card">
       <span class="n">3</span>
       <h3>A hypothetical requirement change</h3>
+      <p class="hint"><strong>Neutral arithmetic, not a proposal.</strong> Each line is what the planner computes if that one requirement were desirable instead of required. Every requirement is listed the same way, including ones central to the work, such as a project's main language, where changing it is rarely a real option.</p>
       {{if $d.Hypo}}
       <ul class="plain">
       {{range $d.Hypo}}
@@ -102,7 +103,7 @@
       {{if not $any}}<p><strong>No single requirement change closes the shortfall.</strong> Combinations are not tried.</p>{{end}}
       {{else}}<p><strong>No single requirement change reduces the mandatory work.</strong></p>{{end}}
       {{if $d.Unchanged}}<p class="hint">Would change nothing: {{range $i, $n := $d.Unchanged}}{{if $i}}, {{end}}{{$n}}{{end}}.</p>{{end}}
-      <p class="hint">Scenarios for the people who own the requirements to review: not recommendations to weaken a specification. Nothing is changed here; to change a requirement, edit it on the <a href="/goals/{{$goal.ID}}">requirements page</a> and confirm again.</p>
+      <p class="hint">For the people who own the requirements to review, not recommendations to weaken a specification. Nothing is changed here; to change a requirement, edit it on the <a href="/goals/{{$goal.ID}}">requirements page</a> and confirm again.</p>
     </section>
   </div>
   <details class="more"><summary>How these are calculated</summary>
@@ -133,7 +134,7 @@
     {{range $i, $it := $p.Schedule}}
     <tr>
       <td data-label="Order">{{inc $i}}</td>
-      <th scope="row">{{$it.Step.Name}} <span class="hint">({{aspectLabel $it.Step.Aspect}}{{if eq $it.Step.Kind "verify"}}, check{{end}})</span></th>
+      <th scope="row">{{$it.Step.Name}} <span class="hint">({{aspectLabel $it.Step.Aspect}}{{if eq $it.Step.Kind "verify"}}, check{{end}}{{if $it.Partial}}, level {{levelNum $it.Step.From}} → {{levelNum $it.Step.Target}}{{end}})</span></th>
       <td data-label="Type">{{if $it.Step.Must}}Mandatory{{else}}Desirable{{end}}</td>
       <td class="num" data-label="Estimate">{{mins $it.Minutes}}</td>
       <td class="num" data-label="Running total">{{mins $it.Cumulative}}</td>
@@ -170,7 +171,7 @@
     <ul class="hint">
       <li>Weekly time is spread evenly over the week. Capacity is whole days from today up to the deadline, times one seventh of your weekly time, rounded down.</li>
       <li>The baseline is the path's own rough estimate (a table of minutes per level, not measured learning times). A check keeps its estimate: a failed check adds learning these numbers do not include, so the upper estimate is not a worst case.</li>
-      <li>A prerequisite shared by several steps is counted once. A prerequisite of any mandatory step is itself mandatory.</li>
+      <li>A prerequisite shared by several steps is counted once. A prerequisite of any mandatory step is itself mandatory, up to the level that step needs; a higher level asked only by a desirable requirement counts as desirable.</li>
       <li>Nothing here changes your evidence or your path.</li>
     </ul>
   </details>

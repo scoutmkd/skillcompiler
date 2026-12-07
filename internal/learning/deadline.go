@@ -172,6 +172,9 @@ type ScheduleItem struct {
 	Week       int // planning week it would end in, at the weekly time
 	Fits       bool
 	Reason     string // why it is not reached, when it is not
+	// Partial is set when the item is one part of a learning step whose lower
+	// levels are mandatory and higher levels desirable; Step then holds that part.
+	Partial bool
 }
 
 // Projection is a path laid over the time available.
@@ -220,14 +223,35 @@ func (p Policy) estimate(s Step) Estimate {
 	}
 }
 
+func (e Estimate) sub(o Estimate) Estimate {
+	return Estimate{e.Low - o.Low, e.Base - o.Base, e.High - o.High}
+}
+
+// split divides a learning step whose lower levels are mandatory and higher
+// levels desirable (Step.MustTarget) into those two parts. The desirable part's
+// estimate is the whole step's minus the mandatory part's, so the parts always
+// add up to the step and nothing is counted twice.
+func (p Policy) split(s Step) (must, nice Step, mustEst, niceEst Estimate) {
+	must, nice = s, s
+	must.Target, must.Minutes = s.MustTarget, s.MustMinutes
+	nice.From, nice.Minutes, nice.Must = s.MustTarget, s.Minutes-s.MustMinutes, false
+	for _, part := range []*Step{&must, &nice} {
+		part.MustTarget, part.MustMinutes = 0, 0
+	}
+	mustEst = p.estimate(must)
+	return must, nice, mustEst, p.estimate(s).sub(mustEst)
+}
+
 // Project lays a path over the time before a deadline.
 //
 // The whole path is kept: nothing is removed or hidden. Steps are listed with
 // mandatory ones first (a mandatory step's prerequisites are mandatory too, so
-// every prerequisite still comes first), then desirable ones in path order. The
-// schedule fills the capacity in that order and stops at the first step that
-// does not fit, so no step is shown as reached while one it depends on is not.
-// The baseline estimate is used for the schedule.
+// every prerequisite still comes first), then desirable ones in path order. A
+// step that is mandatory only up to a lower level is listed twice: that part
+// with the mandatory steps, the rest with the desirable ones. The schedule
+// fills the capacity in that order and stops at the first step that does not
+// fit, so no step is shown as reached while one it depends on is not. The
+// baseline estimate is used for the schedule.
 func Project(in Inputs) Projection {
 	pol := in.Policy
 	if pol.Validate() != nil {
@@ -235,22 +259,28 @@ func Project(in Inputs) Projection {
 	}
 	pr := Projection{Capacity: in.Capacity, Policy: pol, Pending: in.Plan.Pending}
 
-	var mandatory, desirable []Step
+	var mandatory, desirable []ScheduleItem
 	for _, s := range in.Plan.Steps {
 		est := pol.estimate(s)
 		switch {
 		case s.Must && s.Kind == StepVerify:
 			pr.RequiredChecks = pr.RequiredChecks.add(est)
-			mandatory = append(mandatory, s)
+			mandatory = append(mandatory, ScheduleItem{Step: s})
+		case s.Must && s.MustTarget > 0 && s.MustTarget < s.Target:
+			must, nice, mustEst, niceEst := pol.split(s)
+			pr.MandatoryLearn = pr.MandatoryLearn.add(mustEst)
+			pr.DesirableLearn = pr.DesirableLearn.add(niceEst)
+			mandatory = append(mandatory, ScheduleItem{Step: must, Partial: true})
+			desirable = append(desirable, ScheduleItem{Step: nice, Partial: true})
 		case s.Must:
 			pr.MandatoryLearn = pr.MandatoryLearn.add(est)
-			mandatory = append(mandatory, s)
+			mandatory = append(mandatory, ScheduleItem{Step: s})
 		case s.Kind == StepVerify:
 			pr.DesirableChecks = pr.DesirableChecks.add(est)
-			desirable = append(desirable, s)
+			desirable = append(desirable, ScheduleItem{Step: s})
 		default:
 			pr.DesirableLearn = pr.DesirableLearn.add(est)
-			desirable = append(desirable, s)
+			desirable = append(desirable, ScheduleItem{Step: s})
 		}
 	}
 	pr.Mandatory = pr.MandatoryLearn.add(pr.RequiredChecks)
@@ -267,11 +297,11 @@ func Project(in Inputs) Projection {
 
 func (in Inputs) unassessable(s Step) bool { return in.NoAssessment != nil && in.NoAssessment(s) }
 
-func hasUnsupportedCheck(in Inputs, mandatory []Step) bool {
-	return slices.ContainsFunc(mandatory, func(s Step) bool { return s.Kind == StepVerify && in.unassessable(s) })
+func hasUnsupportedCheck(in Inputs, mandatory []ScheduleItem) bool {
+	return slices.ContainsFunc(mandatory, func(it ScheduleItem) bool { return it.Step.Kind == StepVerify && in.unassessable(it.Step) })
 }
 
-func limits(in Inputs, mandatory []Step) []string {
+func limits(in Inputs, mandatory []ScheduleItem) []string {
 	var out []string
 	if n := len(in.Plan.Pending); n > 0 {
 		var names []string
@@ -281,13 +311,13 @@ func limits(in Inputs, mandatory []Step) []string {
 		out = append(out, fmt.Sprintf("%d group(s) of alternatives are still undecided (%s). Work for them is not in these numbers.", n, strings.Join(names, "; ")))
 	}
 	var open []string
-	for _, s := range mandatory {
-		if s.Kind == StepVerify && in.unassessable(s) {
+	for _, it := range mandatory {
+		if s := it.Step; s.Kind == StepVerify && in.unassessable(s) {
 			open = append(open, fmt.Sprintf("%s (%s)", s.Name, s.Aspect))
 		}
 	}
 	if len(open) > 0 {
-		out = append(out, fmt.Sprintf("No curated assessment exists for %d required check(s): %s. Their time is counted, but they cannot be closed in this tool.", len(open), strings.Join(open, ", ")))
+		out = append(out, fmt.Sprintf("No assessment that can still count is available for %d required check(s): %s. None exists for that level, or each one has been taken already. Their time is counted, but they cannot be closed in this tool.", len(open), strings.Join(open, ", ")))
 	}
 	return out
 }
@@ -315,12 +345,13 @@ func label(pr Projection, unsupportedChecks bool) Feasibility {
 	return l
 }
 
-func (pr *Projection) schedule(steps []Step) {
+func (pr *Projection) schedule(items []ScheduleItem) {
 	pending := map[string]bool{} // steps that are not reached
 	cum, closed := 0, false
 	weekly := pr.Capacity.WeeklyMinutes
-	for _, s := range steps {
-		item := ScheduleItem{Step: s, Minutes: s.Minutes}
+	for _, item := range items {
+		s := item.Step
+		item.Minutes = s.Minutes
 		cum += s.Minutes
 		item.Cumulative = cum
 		if weekly > 0 {
