@@ -26,7 +26,8 @@ ORM or agent framework. HTMX only if a concrete interaction needs it.
     cmd/skillcompiler    configuration and startup
     internal/taxonomy    skill graph and typed overlay
     internal/learning    domain types and rules (pure)
-    internal/assess      probes and scoring (later)
+    internal/assess      probe bank, written rubrics, judging rules
+    internal/simulate    the fictional client scenario, through the real engine
     internal/llm         Groq client, extraction schema, fault injection
     internal/store       SQLite
     internal/app         use cases and fallback choice

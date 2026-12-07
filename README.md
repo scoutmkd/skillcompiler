@@ -85,8 +85,9 @@ data is never sent to the model.
   unusable answers fall back to keyword matching (extraction) or an *unscored*
   attempt that records nothing about your level (written answers). Your text is
   kept: an opportunity is saved before the call, and a written answer is stored
-  with the attempt even when it could not be scored. At most one retry. Provider
-  error text is not shown or logged.
+  with the attempt even when it could not be scored. At most one retry. The provider's
+  error message is not shown or logged; only the HTTP status and a short error
+  type are kept.
 - The usage record holds token counts and outcomes, not keys or prompt text.
 
 To see failure handling without a key, set `SKILLCOMPILER_LLM_FAULT=server` (or
@@ -207,7 +208,7 @@ of security. Results are in [docs/STATUS.md](docs/STATUS.md).
 - Transfer and prerequisite relationships are few and are the authors' judgement.
 - The simulator is one scenario and four invented people.
 - No accounts and no multi-user support: it is a local, single-user tool. It has
-  been checked in a real browser (Chrome, by script) but not with a screen reader
+  been checked in headless Chrome, driven by a script, but not by a person, with a screen reader
   or in other browsers, and no formal usability testing was done.
 - More are listed in [docs/STATUS.md](docs/STATUS.md).
 

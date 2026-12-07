@@ -171,7 +171,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 ### D32. Visual system: one stylesheet, system fonts, diff-style changes (day 3 · M7B)
 - **Context and options:** the pages worked but read as plain forms. Options: a CSS framework or web fonts; a frontend framework (excluded by the brief); a small hand-written system on the existing templates.
 - **Choice and why:** the last: system fonts with monospace for figures, four semantic colours always paired with words or signs, a numbered stepper, the path as a sequence, Git-style change lists, three headline figures on deadline and simulator pages. Works offline; no dependency. Trade-off: hand-written CSS, checked by headless Chrome and screenshots, not by a designer or a user.
-- **Agent's role:** designed and implemented; owner review of the screenshots pending.
+- **Agent's role:** designed and implemented; checked by headless Chrome and screenshots.
 - **Commits:** 484b0bb · **Looking back:** the owner withheld visual and usability acceptance (admin-portal feel); see D33.
 ### D33. Product-experience refinement after the owner withheld visual acceptance (day 3 · M7C)
 - **Context and options:** the owner and advisor accepted M7A and M7B technically but withheld visual and usability acceptance: the screenshots read as an internal admin portal (long scrolling, repeated disclaimers, forms dominating, a repetitive simulator, hard mobile use). Options: restyle the same layout again; redesign each screen around its decision with presentation-only view helpers; a frontend framework (excluded).

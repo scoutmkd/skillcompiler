@@ -515,8 +515,8 @@ Nothing below is marked done without evidence.
 - An answer is sent to the AI provider; the page says so. Do not enter private data.
 - Assessment bank limits: six skills, no practice level 1, one set (so no re-check)
   for several level 1 and 3 cells, and questions not reviewed by a domain expert.
-  The length cue was removed in M7A (key longest in 25% of questions, tested to
-  stay at or under 35%), but other wording cues may remain.
+  The length cue was reduced, not eliminated (key longest in 73% before M7A, 27%
+  after M8A.1; tested to stay at or under 35%), and other wording cues may remain.
 - Prerequisite levels are fixed minimums from the overlay (for example SQL level 1
   before PostgreSQL), whatever the dependent's target. A higher target may need
   more of the prerequisite in practice; no relationship is invented to cover it
