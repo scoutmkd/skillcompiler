@@ -1,17 +1,17 @@
 # Status
 
-Last updated: Mon 7 Dec 2026 (M8B: release audit). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Mon 7 Dec 2026 (M8C: corrective release). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 All development milestones (M0 to M7C) are built; features and design are frozen.
 The owner and advisor reviewed the M7C screenshots and visually accepted the
 result (the advisor reviewed 20 screenshots; no one has claimed to run formal
 usability testing). The owner ran the 18-case live evaluation (see M5). M8A
-(release preparation) is done: audit, compliance check, documentation and a
-recording runbook ([RUNBOOK.md](RUNBOOK.md)). M8A.1 (assessment content review,
-below) is done. The repository is still private. M8B
-(independent release audit), recording, publication and submission have not been
-done.
+(release preparation), M8A.1 (assessment content review) and M8B (release audit)
+are done. An independent Codex audit of a2d9080 followed; M8C (below) corrected
+the defects it reproduced, with the owner's authorisation. The repository is
+still private. Independent revalidation, the owner's live revalidation,
+recording, publication and submission have not been done.
 
 The milestone sections below are records made at the time; "open" and "not done"
 in them describe that moment. Current state is above and under "Open items".
@@ -486,6 +486,35 @@ validation by a human expert.
   answers, not a measure of accuracy or security.
 - The demonstration quiz (`sql-practice-2-a`) is unchanged.
 
+## M8C corrective release (7 Dec)
+An independent Codex audit of a2d9080 (outside the repository) gave a weighted
+score of 78.55/100 and a positive shortlist recommendation. Its tests reproduced
+four runtime defects; the owner authorised a narrow correction (D36), with
+features and design still frozen. Each item below has a regression test.
+
+| Finding | Correction |
+|---|---|
+| G-01 shared prerequisite counted wholly mandatory | A step records the level mandatory work needs; the projection splits it. Audit scenario: 575 mandatory, 865 desirable (was 1,440 and 0) |
+| G-02 completion past an open prerequisite | Refused while the current path still has the prerequisite as learning; the page shows no button for it |
+| G-03 old completion form applied to a newer target | The form names its path version; another version is refused |
+| L-01 reply breaking the schema accepted | Exact fields, types and a single JSON value checked locally, for both model operations |
+| L-02 older failed extraction overwrote a newer live result | Decided under the lock from the current goal; an older result never replaces a newer live one |
+| L-03 duplicate model call on a resubmitted written form | The nonce is claimed before the saved-attempt lookup |
+| L-05 empty live retry relabelled keyword rows as live | Rows keep their label; a note says what the retry found |
+| A-02 SQL question asked for every calendar month | Narrowed to months with orders (`sql-practice-2-b` v4) |
+| A-03 old assessment form scored against a newer version | Forms name their set version; another version is refused |
+| U-01, U-02 | Effort labels say whether checks are included; the neutral-arithmetic caveat comes before the requirement what-ifs |
+| G-04, G-05, G-06, G-08, G-09 | Exhausted checks flagged on the deadline page; diffs report priority and prerequisite changes; route suggestion says it leaves prerequisites out; a required row with no target level cannot be confirmed; a retry cannot merge unrelated alternative groups |
+
+Verified locally on Windows: gofmt, `go vet`, golangci-lint (0 issues), all eight
+test packages, the audit's unchanged overlay (all groups pass except
+`schema_gap`, which expects the defect and cannot pass either way; a native test
+covers its reply), 52 of 52 headless-Chrome checks on a fresh database, the
+runbook figures (unchanged) and model-call counts (unchanged: 1 per extraction,
+1 per written answer, 0 elsewhere). Only a scripted provider was used: the
+changed reply checks have not yet met the real model. The race detector runs in
+CI only.
+
 ## Open items (owner)
 Nothing below is marked done without evidence.
 - [ ] Read the sanitized session logs and decide what to include; add the logs from
@@ -503,7 +532,11 @@ Nothing below is marked done without evidence.
 - [ ] Two full dry runs of the runbook with your key, then record the video.
 - [ ] Confirm the first commit is after the official kickoff time, and that Go is
   one of your assigned stacks.
-- [ ] Check CI for the latest commit, then approve M8B.
+- [ ] Check CI for the M8C commits (race detector included).
+- [ ] Re-run the live tests once, because the reply checks changed (M8C):
+  `$env:SKILLCOMPILER_LIVE_TEST = "1"; $env:SKILLCOMPILER_LIVE_EXTRA = "1"; go test -count=1 -run Live -v -timeout 15m ./internal/llm`
+  (one extraction call and 18 written answers, about 2 minutes).
+- [ ] Independent revalidation of M8C (Codex).
 
 ## Known limitations
 - Written assessments exist for nine sets only, need a live model, and are one
@@ -533,7 +566,19 @@ Nothing below is marked done without evidence.
 - Learning estimates are one table of minutes per level, scaled for a few skills.
   They are rough guesses, labelled as estimates, not measured or sourced.
 - A step covers a whole range of levels (for example 0 to 2); progress inside
-  it is not tracked.
+  it is not tracked. When only its lower levels are required, the deadline
+  projection counts those as mandatory, but the step is still completed as one,
+  so a dependent waits for the whole step.
+- Not corrected in M8C (audit findings): a past result's standing is cut off by
+  time, so a record from the same second can be included (G-07); creating an
+  opportunity twice makes two goals and two model calls (L-04); attempts on
+  version 2 of `go-concept-2-b` keep their recorded outcome (A-01); keyed answer
+  patterns repeat across sets (A-04); the revised Docker practice rubric has no
+  diagnostic step requirement and no live case (A-05); a simulator fixture
+  limit and two minor read and usage-log points (G-10 to G-12).
+- Extraction ordering and the written-answer guard are held in memory, which is
+  correct for the one process this app runs as; several processes on one
+  database would need more.
 - Profile edits do not recompile the path by themselves; a banner asks for it.
 - Transfer and prerequisite edges are the agent's judgement, few and unsourced (technical review pending). Transfers are capped at level 1 and never complete a target.
 - Deadline numbers inherit the rough minutes-per-level table. The 75% and 150%
@@ -555,6 +600,8 @@ Nothing below is marked done without evidence.
 
 ## Before the repository becomes public
 - Done in M8A: history and file scan; starter-kit requirements re-read.
-- Remaining: owner review of the sanitized logs; M8B audit; explicit approval.
+- Done: M8B release audit; independent Codex audit; M8C corrections.
+- Remaining: owner review of the sanitized logs; independent revalidation of
+  M8C; explicit approval.
 - After publication, GitHub Actions run logs become visible too: look at one run
   before changing visibility.

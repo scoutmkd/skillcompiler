@@ -22,7 +22,9 @@ Ground rules for the recording:
 ## What was and was not rehearsed
 
 The whole sequence below was rehearsed in headless Chrome on 6 Dec 2026 from the
-seeded database, and the figures are what the engine produced. Two things could
+seeded database, and the figures are what the engine produced. It was rehearsed
+again on 7 Dec after the M8C corrections, from a newly seeded database: every
+figure was unchanged, and the two labels described below are now on the pages. Two things could
 not be rehearsed without the owner's key: the live model call itself, and what
 the live model proposes. The rehearsal used keyword matching for that one step
 and then set the requirements to the target table in step 2, as you will do after
@@ -121,15 +123,15 @@ fixed with Edit, then Save (about 8 seconds each). The later figures depend on i
 | 5 | 1:12 | In the check card click **Take assessment**. Title "SQL scenarios: queries". Answer a, c, b. **Submit answers**. | "Passed, 3 of 3". Recompilation: about 24 h 15 min to about 23 h 55 min; "Removed SQL (Practice), about 20 min to no time needed". Path version 2. | "A passed check now supports the claimed level, and the path recompiled. The diff shows what changed and why." | Progress check (what happens when evidence changes) |
 | 6 | 1:38 | **Open your learning path**. On the open step (Docker, Concept) click **Mark complete**. | Version 3: "+1 added Docker check, -1 removed Docker learning, =1 kept". Completed work: 1. Effort about 22 h 55 min. Next: Golang (Concept). | "Finishing learning is recorded, but it is not an assessment, so a check appears. What is next is always shown." | Progress check |
 | 7 | 1:50 | Switch to the **failure tab**. Paste the same description, title, **Find requirements**. | "Fallback result, not AI". Note: "The live analysis failed: the model service is unavailable. These are keyword matches instead." Text kept; **Try live analysis** offered; every item unconfirmed. | "Here a provider outage is simulated. The text is kept, the app says what happened, and nothing pretends to be AI output." | Agent feature: failure |
-| 8 | 2:04 | Back to the live tab. Sidebar **Deadline plan**. Enter today + 21 days, **Save**. Scroll to the three cards. | Available time 15 h (21 days at 5 h a week). Mandatory baseline 17 h 20 min, 2 h 20 min short; range 13 h 5 min to 25 h 50 min; "Estimated preparation exceeds available capacity", and a sentence that the lower estimate would still fit. Cards: **+1 h a week**; **+4 days**; **Docker as desirable: 17 h 20 min to 11 h (6 h 20 min less)**. | "The baseline is short, but the lower estimate fits, so this is a signal, not a verdict. Three hypothetical adjustments: more weekly time, a later start, or Docker as desirable, which the client called negotiable." The third card lists Golang first (17 h 20 min to 6 h 20 min): point past it; it is neutral arithmetic, not a proposal to drop Go from a Go project. | Extension |
+| 8 | 2:04 | Back to the live tab. Sidebar **Deadline plan**. Enter today + 21 days, **Save**. Scroll to the three cards. | Available time 15 h (21 days at 5 h a week). Mandatory baseline 17 h 20 min, 2 h 20 min short; range 13 h 5 min to 25 h 50 min; "Estimated preparation exceeds available capacity", and a sentence that the lower estimate would still fit. Cards: **+1 h a week**; **+4 days**; **Docker as desirable: 17 h 20 min to 11 h (6 h 20 min less)**. | "The baseline is short, but the lower estimate fits, so this is a signal, not a verdict. Three hypothetical adjustments: more weekly time, a later start, or Docker as desirable, which the client called negotiable." The third card opens with "Neutral arithmetic, not a proposal" and then lists Golang first (17 h 20 min to 6 h 20 min): point past it to Docker. | Extension |
 | 9 | 2:28 | Sidebar **Client Bridgeability Simulator**. Point at the banner and the date. Click **See it as desirable (hypothetical)** under Docker. | Synthetic data, simulated date 2026-12-14. Devon: "1 h 25 min short" becomes "7 h 35 min spare" (label "May fit": the upper estimate still does not fit). Others unchanged or improved. | "Four fictional developers, same engine, one negotiable requirement. No ranking, no scores. A scenario to discuss." | Extension |
 | 10 | 2:42 | Stay on the page, or click **Reset to the original brief**. | | "Prove what you know. Build what's missing." | |
 
 **Two effort figures, on purpose.** The path page's "Learning effort" counts
-learning activities only (23 h 55 min). The result page's before-and-after counts
-learning plus checks, so it starts at 24 h 15 min: the extra 20 minutes are the
-SQL check itself, which the pass removes. Say "including the check" in step 5 if
-anyone could compare the two numbers.
+learning activities only (23 h 55 min) and says "learning only; checks add
+20 min". The result page's before-and-after counts learning plus checks, so it
+starts at 24 h 15 min, and says so under the figures: the extra 20 minutes are
+the SQL check itself, which the pass removes.
 
 Total about 2:45. If you run long, drop the Git addition (step 2), the reset
 (step 10) and the second card in step 3. Do not cut the live call or the

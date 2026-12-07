@@ -105,7 +105,9 @@ test applied reasoning, and every page says they are not proof that someone can
 write or run production code. No user code is ever run, and no model writes or
 scores a keyed question.
 
-A submission carries the probe set, a one-time nonce and the answers. Skill,
+A submission carries the probe set, the set version the form showed, a one-time
+nonce and the answers; a form for another version is refused, unless its nonce
+was already saved, which returns that attempt (D36). Skill,
 aspect, level and profile come from the probe set and the goal, never from the
 form, and the latest path must hold a check for exactly that skill, aspect and
 level: a result cannot be recorded for a level the path does not ask about (D30).
@@ -153,7 +155,8 @@ answer again (new form token) and the multiple-choice assessment, labelled as a
 different kind of evidence that is not equivalent. Without a configured model
 written assessments are not offered at all. The model call runs without holding
 the path lock; the form token is claimed in memory so a second click cannot call
-the model twice, and the saved attempt's unique token covers the rest.
+the model twice. The token is claimed before the saved attempts are searched, so
+a resubmission either finds it taken or finds the saved attempt (D36).
 
 An alternative group needs one member. Order: a supported member satisfies it;
 otherwise the developer's choice; otherwise the member with strictly the least
@@ -184,10 +187,14 @@ code, never written by the model.
 
 A path is saved as an immutable snapshot, numbered per goal. Completion is a
 record in the evidence log tied to the step and the snapshot version; it never
-raises assessed support, and a completed must-have gets a check step. Completing
+raises assessed support, and a completed must-have gets a check step. The form
+names the version it showed: a completion for another version is refused, as is
+one whose prerequisite is still a learning step on the path compiled from the
+current inputs (a check never blocks) (D36). Completing
 or undoing a step recompiles in the same transaction; other changes show a stale
 banner and a preview until the developer recalculates. The diff lists added,
-removed and changed steps with a reason code, and completed work as kept.
+removed and changed steps with a reason code (including a change of priority or
+of the steps it waits for), and completed work as kept.
 
 ## Deadline mode
 A goal may carry a preparation deadline (a civil date; set, changed or cleared;
@@ -203,14 +210,17 @@ stored in the goal, so evidence and saved paths are untouched). The pure code in
   desirable learning and checks, the total, capacity and the margin (shortfall
   or spare) are separate rows. A prerequisite shared by steps is counted once
   because the path already holds one step for it; a prerequisite of a mandatory
-  step is mandatory (the planner's closure).
+  step is mandatory (the planner's closure), but only up to the level mandatory
+  work needs: a higher level asked only by desirable work is counted as
+  desirable, and the schedule lists the two parts separately (D36).
 - **Range.** One policy: lower and upper scale each learning estimate by 75% and
   150% of the baseline (`SKILLCOMPILER_ESTIMATE_RANGE`). Checks are not scaled.
   It is illustrative, not statistical, and does not cover a failed check that
   adds learning. Evidence is never changed by time.
 - **Labels.** Only four, plus "No deadline set": fits the estimated learning
   budget (upper estimate fits and nothing is left unresolved); may fit
-  (baseline fits, upper does not, or a check has no assessment); exceeds the
+  (baseline fits, upper does not, or a required check has no assessment left
+  that can count: none exists, or each has been taken); exceeds the
   available capacity; cannot estimate until unresolved requirements are
   addressed (an alternative group is undecided). Never "ready", never a
   percentage, never a date promise.
@@ -275,8 +285,9 @@ time. Focus is always visible, including on date fields (D32).
 
 ## LLM
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
-JSON schema (all fields required, no extra properties, no numeric limits), then
-validation in code. One deadline per user action, at most one retry. Refusal,
+JSON schema (all fields required, no extra properties, no numeric limits),
+checked again locally (exact fields, types, one JSON value; D36), then validation
+in code. One deadline per user action, at most one retry. Refusal,
 truncation, malformed or invalid output rejects the whole result and falls back.
 An opportunity's text is saved before the model is called; a written answer is
 stored with its attempt when the call ends, including when it could not be

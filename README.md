@@ -66,14 +66,15 @@ data is never sent to the model.
 | Skill profile | Store a profile: headline, years of experience, weekly learning time, and skills with separate **concept** (understanding) and **practice** (doing) levels, plus the goal as an opportunity (a job, a client project, a target stack or an objective). |
 | Gap analysis | Requirements are proposed from the pasted text, matched to the supplied skill graph (`skills.json`, 100 skills), then reviewed by you: add, remove, edit importance and levels, group alternatives ("Java or Go"), confirm. Gaps are listed per requirement with the reason. |
 | Learning path | A deterministic, ordered path with prerequisites, reasons, activities and time estimates. |
-| Progress check | Mark a learning step complete (or undo it), see what comes next, and see **what changed** when anything changes: every recompilation shows a diff (added, removed, changed, kept) with before and after effort. |
+| Progress check | Mark a learning step complete once its prerequisites are done (or undo it), see what comes next, and see **what changed** when anything changes: every recompilation shows a diff (added, removed, changed, kept) with before and after effort. |
 | Agent feature | An LLM turns free text into proposed requirements, and reads short written answers against fixed rubrics. Code validates everything and decides; if the model fails, the app says so, keeps your text and falls back. |
 
 ### How the AI is kept in check
 
-- The model **proposes; code validates and decides.** Extraction output must match
-  a strict JSON schema, then pass validation: known skills, valid levels, and a
-  quote that really occurs in your text. An invented quote downgrades an item to
+- The model **proposes; code validates and decides.** Extraction output is requested
+  in a strict JSON schema and checked against it again locally (exact fields,
+  types, a single JSON value), then must pass validation: known skills, valid
+  levels, and a quote that really occurs in your text. An invented quote downgrades an item to
   "inferred".
 - A written answer is judged only against fixed criteria. The model says which
   criteria an answer meets and quotes the passage; the program checks every
@@ -124,7 +125,9 @@ check recompiles the path; a failed one adds learning.
 
 - **Deadline plan and Deadline Unblocker.** Set a date. Capacity is whole days
   times one seventh of the weekly time, rounded down. The page shows the
-  mandatory preparation as a range against that capacity, and says plainly
+  mandatory preparation as a range against that capacity (a prerequisite shared
+  with desirable work counts as mandatory only up to the level required work
+  needs), and says plainly
   whether the baseline fits, only the lower estimate fits, or even the lower
   estimate does not. When it does not fit, three hypothetical adjustments are
   computed, each alone and never combined: more weekly time, a later start, and
@@ -185,7 +188,7 @@ offline.
 
     go test ./...
 
-About 240 tests, with no credentials or network needed. CI (GitHub Actions) runs
+About 275 tests, with no credentials or network needed. CI (GitHub Actions) runs
 `gofmt`, `go vet`, `golangci-lint`, the tests with the race detector on Linux, and
 the tests on Windows. Two opt-in tests call the real model with invented text
 (they need `GROQ_API_KEY` set):
@@ -210,13 +213,13 @@ of security. Results are in [docs/STATUS.md](docs/STATUS.md).
 - No accounts and no multi-user support: it is a local, single-user tool. It has
   been checked in headless Chrome, driven by a script, but not by a person, with a screen reader
   or in other browsers, and no formal usability testing was done.
-- More are listed in [docs/STATUS.md](docs/STATUS.md).
+- An independent audit's findings that were not corrected, and more limits, are listed in [docs/STATUS.md](docs/STATUS.md).
 
 ## How it was built
 
 Built with coding agents. Every commit was made through Claude Code and names
 the model in its trailer: Claude Sonnet 5.5 built most of it, and Claude Opus 5.5
-made the final review fixes, branding and interface refinement. The owner reports
+made the final review fixes, branding, interface refinement and the corrections after an independent audit. The owner reports
 using Gemini for external product research and ChatGPT for orchestration,
 checkpoint verification and product review, outside the repository. The decision
 log is
