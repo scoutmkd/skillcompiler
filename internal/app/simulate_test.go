@@ -61,7 +61,7 @@ func TestDemonstrationInTheWorkspace(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	goal := confirmedGoalText(t, s, pid, "Fictional Harbour Freight order-tracking service. Written in Golang, with SQL, Docker and PostgreSQL.", map[string]Judgement{
+	goal := confirmedGoalText(t, s, pid, "Fictional order-tracking service for an invented freight company. Written in Golang, with SQL, Docker and PostgreSQL.", map[string]Judgement{
 		"Golang": decide(learning.Must, 2, 2), "SQL": decide(learning.Must, 0, 2),
 		"Docker": decide(learning.Must, 1, 2), "PostgreSQL": decide(learning.Nice, 1, 1),
 	})
@@ -116,6 +116,14 @@ func TestDemonstrationInTheWorkspace(t *testing.T) {
 	}
 	if v = view(); v.Projection.Mandatory.Base != 1040 || v.Projection.Margin.Base != -140 || v.PathSeq != 3 {
 		t.Errorf("after the activity: mandatory %d, margin %d, path %d", v.Projection.Mandatory.Base, v.Projection.Margin.Base, v.PathSeq)
+	}
+	// The figures shown in docs/RUNBOOK.md at this point: +1 h a week or +4 days
+	// for the baseline, and Docker as desirable removing 6 h 20 min of mandatory work.
+	if u := v.Unblock[0]; u.Target != "baseline" || u.ExtraWeekly != 60 || u.ExtraDays != 4 || u.WeeklyMinutes != 360 {
+		t.Errorf("baseline unblocking = %+v", u)
+	}
+	if h := hypo(v, "Docker"); h.Difference != 380 || h.Simulated.Mandatory.Base != 660 || !h.FitsBase || h.FitsUpper {
+		t.Errorf("Docker what-if: removes %d, simulated %d", h.Difference, h.Simulated.Mandatory.Base)
 	}
 	// A later start date, kept as a separate scenario, is what removes the pressure.
 	if err := s.SetDeadline(ctx, goal, "2027-01-18", asOf); err != nil {

@@ -3,7 +3,7 @@
 ## Product
 Turn existing experience into readiness for the next opportunity. A developer
 states a goal (job text, project, target stack or objective), reviews the
-extracted requirements, proves or skips what they already know, and follows a
+extracted requirements, checks what they already know, and follows a
 learning path that recompiles when evidence or requirements change, explaining
 each change. Developer-controlled: no hiring or ranking decisions.
 
@@ -277,7 +277,9 @@ One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
 JSON schema (all fields required, no extra properties, no numeric limits), then
 validation in code. One deadline per user action, at most one retry. Refusal,
 truncation, malformed or invalid output rejects the whole result and falls back.
-Input is saved before any call. Without a key the app uses keyword matching and
+An opportunity's text is saved before the model is called; a written answer is
+stored with its attempt when the call ends, including when it could not be
+scored (shutdown waits for that). Without a key the app uses keyword matching and
 labels it. `SKILLCOMPILER_LLM_FAULT` injects failures through the HTTP transport.
 Imported text is untrusted data: it goes only in the user message, the model has
 no tools, and it never writes evidence or status.

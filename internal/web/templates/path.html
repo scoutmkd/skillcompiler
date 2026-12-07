@@ -119,7 +119,7 @@
             <form method="post" action="/goals/{{$goal.ID}}/path/complete" class="actions">
               <input type="hidden" name="step_id" value="{{.ID}}">
               <button type="submit" {{if not .Next}}class="secondary"{{end}}>Mark complete<span class="sr">: {{.Name}}, {{aspectLabel .Aspect}}</span></button>
-              <span class="hint">Records that you did the work; only a check proves the level.</span>
+              <span class="hint">Records that you did the work; only a passed check supports the assessed level.</span>
             </form>
             {{else}}
             <p class="hint">Marking complete is paused until the requirements are confirmed again, so that it updates the path you will follow. Nothing you completed is lost. <a href="/goals/{{$goal.ID}}#confirm">Confirm the requirements</a>.</p>

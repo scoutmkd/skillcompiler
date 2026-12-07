@@ -13,6 +13,8 @@
 *.exe
 *.test
 *.out
+*.log
+*.tmp
 
 # Local agent settings and raw session logs
 .claude/settings.local.json

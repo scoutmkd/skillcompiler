@@ -1,20 +1,19 @@
 # Status
 
-Last updated: Sun 6 Dec 2026 (M7C: product experience refinement). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Mon 7 Dec 2026 (M8A: release preparation). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
-M0 (foundation), M1 (goal and requirement review), M2 (profiles, evidence,
-confirmation, gaps), M3 (deterministic path, completion, diff) and M4 (keyed
-assessments with automatic recompilation) and M5 (AI-assisted written
-assessments against fixed rubrics) and M6 (deadline-aware preparation with the
-Deadline Unblocker) and M6.5 (client simulator) are built. Features are frozen.
-M7A (independent review, defect fixes, assessment-bank rewrite, browser
-acceptance in headless Chrome) and M7B (visual design and the public name
-StackRebase) are technically accepted by the owner. The owner withheld visual and
-usability acceptance of M7B; M7C reworked the product experience and awaits the
-owner's visual acceptance. M8 (submission) has not been started. The owner ran the live written evaluation of the original
-15 fixtures (see M5) and will run the 18-case evaluation, including the three
-Go code-review cases.
+All development milestones (M0 to M7C) are built; features and design are frozen.
+The owner and advisor reviewed the M7C screenshots and visually accepted the
+result (the advisor reviewed 20 screenshots; no one has claimed to run formal
+usability testing). The owner ran the 18-case live evaluation (see M5). M8A
+(release preparation) is done: audit, compliance check, documentation and a
+recording runbook ([RUNBOOK.md](RUNBOOK.md)). The repository is still private. M8B
+(independent release audit), recording, publication and submission have not been
+done.
+
+The milestone sections below are records made at the time; "open" and "not done"
+in them describe that moment. Current state is above and under "Open items".
 
 ## M1 acceptance (results reported by the owner on the new machine)
 
@@ -149,8 +148,10 @@ passed, including Linux vet, lint and the race detector.
 | M6.5 | 74465c4 | 47668972703 | Success |
 | Work-log hashes | 1c9d7f6 | 47668991232 | Success |
 | M7 (after M7A and M7B) | 2625a5378cfd55f2bddef38d0438aad8b05d5045 | 47696570092 | Success (reported by the owner) |
+| M7C | f0353d6 | 47703854005 | Success (checked by the owner's advisor) |
+| M7C hash record | 428730c | 47703863595 | Success (checked by the owner's advisor) |
 
-M6 and M6.5 are provisionally accepted; the feature freeze is in effect.
+M6 to M7C are accepted; features and design are frozen.
 
 ## M5 acceptance
 
@@ -409,8 +410,8 @@ screen reader was used.
 - Clean clone of 484b0bb into a temporary folder: gofmt clean, `go vet` clean,
   `go test -count=1 ./...` passed in every package; the built binary started on a
   new database without a key and served the home page (title "Home ·
-  StackRebase"), the simulator and the favicon. CI for 86da23c and 484b0bb is
-  not yet confirmed.
+  StackRebase"), the simulator and the favicon. CI passed afterwards (see the CI
+  table: run 47696570092 for 2625a53).
 
 ## M7C product experience refinement
 The owner and advisor inspected the M7 screenshots and withheld visual and
@@ -440,20 +441,36 @@ developers in the chart (the last row at the fold). Before and after viewport
 screenshots are kept outside the repository. Not done: a person using the pages,
 a screen reader, browsers other than Chrome, and the owner's visual acceptance.
 
-## Open items
-- Owner: repeat the browser checks by hand once (the agent's pass was headless
-  Chrome driven by script; see "M7A browser acceptance"), including a screen
-  reader if available.
-- Owner: confirm the CI result of each new pushed checkpoint in the Actions tab.
-- Owner: work through the SQL and PostgreSQL checklist below.
-- Owner: read the simulator and `docs/DEMO.md` aloud once; check the wording is
-  fair to the fictional developers and does not read as a verdict.
-- Owner: read the deadline page in a browser, especially the Unblocker wording.
-- Owner: the 18-case live evaluation, including the three Go code-review cases
-  (`SKILLCOMPILER_LIVE_EXTRA=1`).
-- Owner or a developer: review the Go, Java, Python and Docker questions too;
-  the M7A rewrite is the agent's own technical review, not an expert's.
-- Fill in work log "Looking back" lines as experience accumulates.
+## M8A release preparation (7 Dec)
+- Audit of all tracked files, all reachable history and commit metadata: no
+  credential, personal email, local user path, database or raw log found. Commit
+  metadata uses the GitHub noreply address (allowed by the project rules).
+- Competition requirements re-read and checked; the open items are the owner's.
+- Release materials (compliance matrix, audit report, session-log manifest,
+  proposed reflections, sanitized logs) are kept outside the repository until the
+  owner has reviewed them.
+- README rewritten for a new reader; a recording runbook added, rehearsed in
+  headless Chrome without a key, its setup commands tested in PowerShell.
+- Not done: the live model step of the runbook, the video, a person's browser
+  walkthrough, CI for the M8A commit.
+
+## Open items (owner)
+Nothing below is marked done without evidence.
+- [ ] Read the sanitized session logs and decide what to include; add the logs from
+  the first machine (4 Dec), or state that they are not included. Regenerate the
+  copies after the last agent session.
+- [ ] Answer the work-log reflection questions and fill in "Looking back".
+- [ ] Walk through the app in a browser by hand, including keyboard only, a narrow
+  window and 200% zoom; a screen reader if available.
+- [ ] Review the SQL and PostgreSQL questions (checklist above), and ideally the
+  other four skills.
+- [ ] Take one assessment and judge whether the result page's claims are fair.
+- [ ] Check one deadline calculation by hand against the stated formulas.
+- [ ] Read the simulator wording for fairness to the fictional developers.
+- [ ] Two full dry runs of the runbook with your key, then record the video.
+- [ ] Confirm the first commit is after the official kickoff time, and that Go is
+  one of your assigned stacks.
+- [ ] Check CI for the latest commit, then approve M8B.
 
 ## Known limitations
 - Written assessments exist for nine sets only, need a live model, and are one
@@ -504,7 +521,7 @@ a screen reader, browsers other than Chrome, and the owner's visual acceptance.
 - The race detector runs only in CI (no C compiler locally).
 
 ## Before the repository becomes public
-- Scan the full history for secrets, emails and local paths.
-- Sanitise copies of the agent session logs and read them through before adding
-  them. The raw logs contain an email address and local paths.
-- Re-read the starter kit's submission requirements.
+- Done in M8A: history and file scan; starter-kit requirements re-read.
+- Remaining: owner review of the sanitized logs; M8B audit; explicit approval.
+- After publication, GitHub Actions run logs become visible too: look at one run
+  before changing visibility.

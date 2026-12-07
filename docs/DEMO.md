@@ -4,9 +4,11 @@ A coherent, reproducible story for the final demonstration. Everything in it is
 fictional. Every figure below comes from the engine and is asserted by a test
 (`TestDemonstrationResults` in `internal/simulate`, `TestDemonstrationInTheWorkspace`
 in `internal/app`); if the engine changes, those tests fail and this page must be
-updated with them. No language model is needed for any step.
+updated with them. No language model is needed for any step here (the recording
+script in [RUNBOOK.md](RUNBOOK.md) adds a live model step on top of this
+scenario, and uses a different order of actions with figures from the same engine).
 
-**Story.** Harbour Freight (invented) is starting an order-tracking service in Go
+**Story.** An invented freight company is starting an order-tracking service in Go
 on 18 January 2027. Developers are moving to Go from Java or Python. Go at working
 level is mandatory, but Docker is a requirement a platform team could cover at
 first, so it is open to discussion. A short window does not make anyone a
@@ -68,9 +70,9 @@ after. "Reset" returns to the original brief.
 ## Part 2: the developer workspace
 
 Fictional developer Jordan Example: 7 years, Python 3/3 claimed, SQL practice 2
-claimed, Docker practice 1 claimed, 5 hours a week. Goal text: "Fictional Harbour
-Freight order-tracking service. Written in Golang, with SQL, Docker and PostgreSQL."
-Decide Golang mandatory 2/2, SQL mandatory practice 2, Docker mandatory 1/2,
+claimed, Docker practice 1 claimed, 5 hours a week. Goal text: "Fictional
+order-tracking service for an invented freight company. Written in Golang, with
+SQL, Docker and PostgreSQL." Decide Golang mandatory 2/2, SQL mandatory practice 2, Docker mandatory 1/2,
 PostgreSQL nice 1/1, confirm, calculate the path, then set the preparation deadline.
 
 **Dates.** The workspace uses the computer's real date; nothing fixes or alters

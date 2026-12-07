@@ -1,7 +1,7 @@
 {
   "as_of": "2026-12-14",
   "brief": {
-    "client": "Fictional Harbour Freight (invented for this demonstration)",
+    "client": "An invented freight company (fictional, for this demonstration)",
     "title": "Order-tracking service in Go",
     "start": "2027-01-18",
     "requirements": [
