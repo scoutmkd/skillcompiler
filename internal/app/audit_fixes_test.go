@@ -1,10 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"runtime"
 	"strings"
@@ -19,7 +21,8 @@ import (
 )
 
 // Regression tests for the defects found by the independent audit of a2d9080
-// (M8C). Each test names its finding. Every model here is a scripted stand-in.
+// (M8C) and its revalidation of df7c07e (M8D). Each test names its finding.
+// Every model here is a scripted stand-in.
 
 func inputError(t *testing.T, err error, want string) {
 	t.Helper()
@@ -574,6 +577,42 @@ func TestAReplyBreakingTheExtractionSchemaFallsBack(t *testing.T) {
 	}
 	if v.Goal.Confirmed || v.Goal.Text == "" {
 		t.Error("the goal must be kept and unconfirmed")
+	}
+}
+
+// R-01: the model can echo the user's text into a malformed field. The local
+// warning names the outcome and the field, never the value.
+func TestAMalformedReplyValueIsNotLogged(t *testing.T) {
+	const sentinel = "17307264150216119949038881531"
+	reply := `{"requirements":[{"skill_id":"px:92","name":"SQL","concept_level":0,"practice_level":` + sentinel +
+		`,"importance":"must","origin":"explicit","quote":"Fictional SQL","alt_group":0}]}`
+	quoted, err := json.Marshal(reply)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := llm.New(llm.Config{APIKey: "synthetic-only", BaseURL: "http://127.0.0.1:1", Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		_ = r.Body.Close()
+		body := `{"choices":[{"finish_reason":"stop","message":{"content":` + string(quoted) + `}}]}`
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})})
+	s, _ := newService(t, c)
+	var logged bytes.Buffer
+	s.log = slog.New(slog.NewTextHandler(&logged, nil))
+	ctx := context.Background()
+	goal, err := s.CreateGoal(ctx, profileFor(t, s), learning.KindProject, "Fictional", "Fictional SQL. Reference "+sentinel+".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _ := s.Goal(ctx, goal)
+	if v.Goal.Source != learning.SourceFallback {
+		t.Fatalf("source %s", v.Goal.Source)
+	}
+	out := logged.String()
+	if strings.Contains(out, sentinel[:8]) || strings.Contains(v.Goal.Note, sentinel[:8]) {
+		t.Fatalf("a value from the reply was logged or shown:\n%s", out)
+	}
+	if !strings.Contains(out, "outcome=invalid_response") || !strings.Contains(out, "practice_level") {
+		t.Errorf("the warning lost its diagnosis:\n%s", out)
 	}
 }
 

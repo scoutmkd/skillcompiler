@@ -130,7 +130,9 @@ func (s *Service) Extract(ctx context.Context, goalID int64) error {
 	if s.live != nil {
 		reqs, notes, callErr = s.extractLive(ctx, goal)
 		if callErr != nil {
-			s.log.Warn("live extraction failed", "goal", goalID, "error", callErr)
+			// The outcome code, and the error in the client's own words: never a
+			// value from the provider's reply (audit finding R-01).
+			s.log.Warn("live extraction failed", "goal", goalID, "outcome", outcome(callErr), "error", callErr)
 		}
 	}
 

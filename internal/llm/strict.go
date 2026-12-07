@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -17,13 +18,35 @@ import (
 
 var errShape = errors.New("content does not match the schema")
 
+// Every error here is in our own words. encoding/json's errors quote the reply:
+// a wrong-typed number appears in full, a syntax error names the character. The
+// reply is the provider's, and it can echo the user's text, so those errors are
+// never wrapped or logged (audit finding R-01). What is kept is safe to log:
+// the kind of problem, a byte offset, and a field name only when it is one of
+// the schema's own.
+func shapeError(err error, keys ...string) error {
+	var syntax *json.SyntaxError
+	var typ *json.UnmarshalTypeError
+	switch {
+	case errors.As(err, &syntax):
+		return fmt.Errorf("%w: not valid JSON near byte %d", errShape, syntax.Offset)
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return fmt.Errorf("%w: the JSON ends early", errShape)
+	case errors.As(err, &typ) && slices.Contains(keys, typ.Field):
+		return fmt.Errorf("%w: field %q has the wrong type or is out of range", errShape, typ.Field)
+	case errors.As(err, &typ):
+		return fmt.Errorf("%w: a value has the wrong type or is out of range", errShape)
+	}
+	return fmt.Errorf("%w: the JSON could not be read", errShape)
+}
+
 // single reads content as exactly one JSON value. Anything after it other than
 // white space, such as a second object, is an error.
 func single(content string) (json.RawMessage, error) {
 	dec := json.NewDecoder(strings.NewReader(content))
 	var raw json.RawMessage
 	if err := dec.Decode(&raw); err != nil {
-		return nil, fmt.Errorf("%w: %w", errShape, err)
+		return nil, shapeError(err)
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("%w: unexpected content after the JSON value", errShape)
@@ -55,7 +78,7 @@ func object(raw json.RawMessage, v any, keys ...string) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		return fmt.Errorf("%w: %w", errShape, err)
+		return shapeError(err, keys...)
 	}
 	return nil
 }

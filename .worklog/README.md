@@ -6,7 +6,7 @@
 |---|---|
 | Stack you built in | Go |
 | Interface (API, CLI, UI, other) | Server-rendered web UI |
-| Coding agent(s) and model(s) | Claude Code: Sonnet 5.5 built M0 to M6.5 and prepared the release; Opus 5.5 did the M7 review fixes, branding and interface, and the M8C corrections. Owner-reported, outside the repo: Gemini (product research), ChatGPT (orchestration, checkpoint checks, product review) |
+| Coding agent(s) and model(s) | Claude Code: Sonnet 5.5 built M0 to M6.5 and prepared the release; Opus 5.5 did the M7 review fixes, branding and interface, and the M8C and M8D corrections. Owner-reported, outside the repo: Gemini (product research), ChatGPT (orchestration, checkpoint checks, product review) |
 | LLM used in the agent feature | openai/gpt-oss-120b on Groq, free tier |
 | Extensions built, if any | Deadline plan with the Deadline Unblocker; Client Bridgeability Simulator |
 
@@ -45,8 +45,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 ### D7. Server-rendered HTML, no JavaScript yet (day 1 · UI)
 - **Context and options:** review and correction screens; the owner reads no Go. Single-page app; command line; `html/template` forms, with or without HTMX.
 - **Choice and why:** `html/template`, form posts that redirect, one stylesheet. One language and binary, automatic escaping, strict content policy. Trade-off: full page reloads.
-- **Agent's role:** challenged the suggested HTMX as not yet needed; the owner approved the plan.
-- **Commits:** 6c21b0e · **Looking back:** server rendering held to the end; a small optional script was added later for busy messages.
+- **Agent's role:** challenged the suggested HTMX as not yet needed; the owner approved the plan. · **Commits:** 6c21b0e · **Looking back:** server rendering held to the end; a small optional script was added later for busy messages.
 ### D8. Profiles with an explicit migration, no accounts (day 3 · data)
 - **Context and options:** gaps need to know whose knowledge is compared; M1 goals have no owner. One implicit user; profiles without login; accounts. Old data: drop or attach.
 - **Choice and why:** profiles without login. Schema 2 attaches saved goals to an "Imported profile", not marked confirmed; the database refuses a goal without a profile or a move to another. Trade-off: anyone with access sees every profile.
@@ -70,8 +69,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 ### D12. Refuse unexpected Host headers (day 3 · security)
 - **Context and options:** no login, so DNS rebinding could reach the app. Accept any host; check Origin only; allow-list host names.
 - **Choice and why:** allow `localhost`, `127.0.0.1`, `::1`, the listen host and `SKILLCOMPILER_ALLOWED_HOSTS`; others get 403; the port is not checked. Trade-off: a proxy under another name needs configuring.
-- **Agent's role:** implemented it; the owner's brief named the gap.
-- **Commits:** 74c8452 · **Looking back:** no problem found.
+- **Agent's role:** implemented it; the owner's brief named the gap. · **Commits:** 74c8452 · **Looking back:** no problem found.
 ### D13. A deterministic planner with stable step identities (day 3 · architecture)
 - **Context and options:** the path must be explainable, repeatable and comparable. Ask the model; a graph library; plain Go expansion of overlay prerequisites with Kahn ordering and a fixed tie-break.
 - **Choice and why:** the last. A step ID is kind, skill and aspect, so a new target is "changed", not removed and added. Parent skills are never prerequisites; cycles fail loudly; checks first, then required, then nice. Shuffled inputs give an identical plan (tested). Trade-off: one step covers a range of levels.
@@ -140,8 +138,7 @@ Each entry keeps the template's fields, written as short labelled sentences.
 ### D26. Product identity and scope freeze (day 3 · direction)
 - **Context and options:** the owner's brief names the public product StackRebase ("Prove what you know. Build what's missing.") and freezes features after M6.5. Options: rename the repository, module and settings now; or keep every technical name and apply the public name once, in M7.
 - **Choice and why:** the second. A rename now would touch the module path, settings and database file names for no scored benefit and could break the working build late. The brief is the owner's direction; it cites no research here, and none is claimed. Trade-off: the pages still say SkillCompiler until M7.
-- **Agent's role:** recorded the direction and the freeze; no renaming done.
-- **Commits:** 74465c4 · **Looking back:** the name was applied to what people see only; trademark status is unchecked.
+- **Agent's role:** recorded the direction and the freeze; no renaming done. · **Commits:** 74465c4 · **Looking back:** the name was applied to what people see only; trademark status is unchecked.
 ### D27. Client simulator as fixtures through the real engine, state in the address (day 3 · M6.5)
 - **Context and options:** show a client what preparation each developer would need. Options: client workspaces with stored briefs and consent; a second scoring model; one embedded brief and four invented developers run through the existing engine, with what-ifs held in the query string.
 - **Choice and why:** the third. No tables, no sign-in and no real profile can reach it; every figure is the engine's own, so there is nothing separate to defend or to drift (the demo figures are asserted in tests). Alphabetical order, no scores or rankings, a stated hypothesis and limits. Trade-off: it demonstrates an idea; it is not a client product, and one scenario is a narrow sample.
@@ -165,13 +162,11 @@ Each entry keeps the template's fields, written as short labelled sentences.
 ### D31. Apply StackRebase to the interface and documents only (day 3 · M7B)
 - **Context and options:** the owner approved the public name, tagline and description in the M7 brief. Options: rename everything (module, settings, database); rename only what people see.
 - **Choice and why:** what people see: header, titles, landing page, footer, README, DEMO, mark and favicon. Technical names stay, as D26 planned; a late rename would risk the working build for no user benefit. No trademark clearance is claimed. Trade-off: two names in the repository, explained in the README.
-- **Agent's role:** applied the owner's decision and drew the mark.
-- **Commits:** 484b0bb · **Looking back:** two names in one repository, explained in the README.
+- **Agent's role:** applied the owner's decision and drew the mark. · **Commits:** 484b0bb · **Looking back:** two names in one repository, explained in the README.
 ### D32. Visual system: one stylesheet, system fonts, diff-style changes (day 3 · M7B)
 - **Context and options:** the pages worked but read as plain forms. Options: a CSS framework or web fonts; a frontend framework (excluded by the brief); a small hand-written system on the existing templates.
 - **Choice and why:** the last: system fonts with monospace for figures, four semantic colours always paired with words or signs, a numbered stepper, the path as a sequence, Git-style change lists, three headline figures on deadline and simulator pages. Works offline; no dependency. Trade-off: hand-written CSS, checked by headless Chrome and screenshots, not by a designer or a user.
-- **Agent's role:** designed and implemented; checked by headless Chrome and screenshots.
-- **Commits:** 484b0bb · **Looking back:** the owner withheld visual and usability acceptance (admin-portal feel); see D33.
+- **Agent's role:** designed and implemented; checked by headless Chrome and screenshots. · **Commits:** 484b0bb · **Looking back:** the owner withheld visual and usability acceptance (admin-portal feel); see D33.
 ### D33. Product-experience refinement after the owner withheld visual acceptance (day 3 · M7C)
 - **Context and options:** the owner and advisor accepted M7A and M7B technically but withheld visual and usability acceptance: the screenshots read as an internal admin portal (long scrolling, repeated disclaimers, forms dominating, a repetitive simulator, hard mobile use). Options: restyle the same layout again; redesign each screen around its decision with presentation-only view helpers; a frontend framework (excluded).
 - **Choice and why:** the second: a dark sidebar workspace with real stage status; compact requirement rows with editing on demand; the path with the latest diff on top and the next learning activity and the next check apart; a deadline decision panel with an SVG range bar; a simulator dashboard with one shared-scale chart. Helpers only scale engine values; no route, schema, scoring or engine change. Trade-off: more template logic, judged from headless-Chrome screenshots, not by users.
@@ -191,7 +186,13 @@ Each entry keeps the template's fields, written as short labelled sentences.
 - **Context and options:** an independent Codex audit of a2d9080 scored it 78.55/100 and recommended it for the shortlist, and its tests reproduced four runtime defects: a shared prerequisite counted wholly mandatory (G-01), completion past an open prerequisite (G-02), a reply breaking the schema accepted (L-01), an older failed extraction overwriting a newer live one (L-02). It also confirmed from the source G-03, L-03, L-05, A-02, A-03, U-01 and U-02. Options: disclose and narrate; also take on its larger design items; correct the defects narrowly, features and design still frozen.
 - **Choice and why:** the third, authorised by the owner. A shared step keeps one ID and records its mandatory part, which the projection splits off; completion checks current prerequisites and the path version shown; replies are checked locally (exact fields, types, one JSON value); extraction decides under the lock from the goal as it is then; the nonce is claimed before the saved-attempt lookup; forms name their set version; one SQL prompt narrowed (sql-practice-2-b v4); effort and what-if labels. Small fixes for G-04, G-05, G-06 (label only), G-08 and G-09. Trade-off: in-process callers may pass no version (zero); the web layer always sends one.
 - **Agent's role:** reproduced the failures with the audit's unchanged overlay, found the causes, fixed and tested them; the audit and the scope are the owner's. Deferred: G-07, G-10 to G-12, L-04, A-01, A-04, A-05.
-- **Commits:** b368fbb, b762cc0, 4f3dc6d, 1df6156 · **Looking back:** overlay: three failing groups down to one, schema_gap, which expects the defect and cannot pass (a native test covers its reply); 52/52 browser checks; demo figures unchanged. Owner live revalidation pending.
+- **Commits:** b368fbb, b762cc0, 4f3dc6d, 1df6156, df7c07e (docs) · **Looking back:** overlay: three failing groups down to one, schema_gap, which expects the defect and cannot pass (a native test covers its reply); 52/52 browser checks; demo figures unchanged. Codex revalidated df7c07e at 81.65/100 and confirmed the four defects corrected; it found three residuals (D37). The owner's live run on df7c07e passed (below).
+### D37. Close the residuals the revalidation reproduced, nothing more (day 4 · quality, M8D)
+- **Context and options:** Codex revalidated df7c07e (81.65/100, up from 78.55; shortlist still recommended) and reproduced three residuals: a nice-to-have's evidence lowered where a shared step's mandatory part starts (G-01a, +60 baseline min); a nice-to-have's higher check replaced an available mandatory one, which then looked impossible (G-01b); a value from a malformed reply reached the local warning log (R-01). An older screenshot also showed the simulator overflowing on a phone. Options: disclose them under the freeze; correct them narrowly; redesign merged steps.
+- **Choice and why:** the second, authorised by the owner. The mandatory part keeps its own start (`must_from`, omitted when equal, so older hashes hold); a check keeps the level mandatory work needs, and a higher nice-to-have check waits until that level is settled; reply errors use the client's own words and the warning names the outcome code; a requirement chip may wrap. Trade-off: that waiting check's 20 min are not counted until then (nor were they before), and a desirable rest can be two level ranges.
+- **Agent's role:** reproduced the three with the revalidation's unchanged tests and the overflow at 390 and 320 px in headless Chrome, then fixed and tested them; the revalidation and the scope are the owner's.
+- **Commits:** listed when the release is documented · **Looking back:** prompt, schema and provider are unchanged, so the df7c07e live results still apply to the reply format.
 ## Anything else
 - Verification reported by the owner on 6 Dec: CI run 47696570092 for 2625a53 passed (Windows and Linux, race detector included); the 18-case live written evaluation passed 18/18 in 103.01 s (3/3 code-review cases, 4/4 injection cases not passed, 0 unscored). A smoke test on invented answers, not a measure of accuracy or security.
+- Owner's live run on df7c07e, 7 Dec (openai/gpt-oss-120b): written evaluation 18/18 (5/5 correct answers passed, 4/4 injection cases not passed, 3/3 code-review cases, 0 unscored, 104.72 s); extraction passed (1.437 s, 1,275 tokens in, 600 out; SQL and PostgreSQL mandatory, Java or Golang as group 1, Python not required, Docker desirable); package 108.497 s. It shows the stricter M8C reply checks accept the real provider's replies on these cases; not accuracy or security. Codex's revalidation reports CI run 47853060335 passed at df7c07e (Linux race included).
 - Owner, on what to improve next: cannot yet name specific technical changes, since Go development is outside their professional domain.
