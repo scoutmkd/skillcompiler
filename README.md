@@ -88,7 +88,9 @@ data is never sent to the model.
   kept: an opportunity is saved before the call, and a written answer is stored
   with the attempt even when it could not be scored. At most one retry. The provider's
   error message is not shown or logged; only the HTTP status and a short error
-  type are kept.
+  type are kept. A malformed reply is described in the app's own words (an outcome
+  code and a field name), never by quoting a value from it, since the model can
+  echo your text.
 - The usage record holds token counts and outcomes, not keys or prompt text.
 
 To see failure handling without a key, set `SKILLCOMPILER_LLM_FAULT=server` (or
@@ -188,7 +190,7 @@ offline.
 
     go test ./...
 
-About 275 tests, with no credentials or network needed. CI (GitHub Actions) runs
+About 280 tests, with no credentials or network needed. CI (GitHub Actions) runs
 `gofmt`, `go vet`, `golangci-lint`, the tests with the race detector on Linux, and
 the tests on Windows. Two opt-in tests call the real model with invented text
 (they need `GROQ_API_KEY` set):

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: Mon 7 Dec 2026 (M8C: corrective release). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
+Last updated: Mon 7 Dec 2026 (M8D: final release patch). Deadline: Wed 9 Dec 09:00 CET (target Tue 8 Dec evening).
 
 ## Where we are
 All development milestones (M0 to M7C) are built; features and design are frozen.
@@ -9,9 +9,11 @@ result (the advisor reviewed 20 screenshots; no one has claimed to run formal
 usability testing). The owner ran the 18-case live evaluation (see M5). M8A
 (release preparation), M8A.1 (assessment content review) and M8B (release audit)
 are done. An independent Codex audit of a2d9080 followed; M8C (below) corrected
-the defects it reproduced, with the owner's authorisation. The repository is
-still private. Independent revalidation, the owner's live revalidation,
-recording, publication and submission have not been done.
+the defects it reproduced, with the owner's authorisation. Codex revalidated
+M8C at df7c07e (81.65/100) and the owner's live run on df7c07e passed; M8D
+(below) corrected the three residuals the revalidation reproduced. The
+repository is still private. Targeted verification of M8D, recording,
+publication and submission have not been done.
 
 The milestone sections below are records made at the time; "open" and "not done"
 in them describe that moment. Current state is above and under "Open items".
@@ -515,6 +517,38 @@ runbook figures (unchanged) and model-call counts (unchanged: 1 per extraction,
 changed reply checks have not yet met the real model. The race detector runs in
 CI only.
 
+## M8D final release patch (7 Dec)
+Codex revalidated df7c07e (outside the repository): 81.65/100, up from 78.55,
+shortlist still recommended; the four original defects behave correctly at
+their original inputs. The owner ran both live tests on df7c07e
+(`openai/gpt-oss-120b`): written evaluation 18/18 (5/5 correct answers passed,
+4/4 injection cases not passed, 3/3 code-review cases, 0 unscored, 104.72 s) and
+extraction passed (1.437 s, 1,275 input and 600 output tokens; SQL and
+PostgreSQL mandatory, Java or Golang as alternatives in group 1, Python not
+required, Docker desirable); 108.497 s for the package. That shows the stricter
+M8C reply checks accept the real provider's replies on these cases; it is not a
+measure of accuracy or security, and it does not exercise the revised Docker
+practice rubric. Codex reported CI run 47853060335 passed at df7c07e, Linux race
+detector included. The revalidation reproduced three residuals, and an older
+screenshot showed a phone overflow; the owner authorised a narrow correction
+(D37). Each has a regression test.
+
+| Finding | Correction |
+|---|---|
+| G-01a a nice-to-have's evidence moved where a shared step's mandatory part starts | The mandatory part keeps its own start as well as its target. Revalidation scenario: 270/360/540 min with or without the nice-to-have (was 315/420/630 with it) |
+| G-01b a nice-to-have's higher check replaced an available mandatory check | A check keeps the level mandatory work needs; a higher nice-to-have check is planned once that level is settled. Revalidation scenario: check at level 2, "Fits" with no limit (was level 3, "May fit" and an unavailable-check limit) |
+| R-01 a value from a malformed reply in the local warning | Reply errors are in the client's own words (field name, byte offset, never a value); the warning also names the outcome code |
+| Simulator overflow on a phone with Docker hypothetically desirable | A requirement chip wraps its tags: page width 497 px became 390 and 320 px at those screens; 200% zoom already fitted |
+
+Verified locally on Windows: gofmt, `go vet`, golangci-lint (0 issues), all eight
+test packages, the revalidation's unchanged tests (all pass, the three residuals
+included), the first audit's unchanged overlay (as after M8C: only `schema_gap`),
+52 of 52 headless-Chrome checks on a fresh database, both simulator states at
+390 px, 320 px and 200% zoom, the runbook figures (unchanged) and model-call
+counts (unchanged). Prompts, the response schema and the provider are unchanged;
+only error wording and the log line changed on the model path, so the df7c07e
+live results still apply to the reply format.
+
 ## Open items (owner)
 Nothing below is marked done without evidence.
 - [ ] Read the sanitized session logs and decide what to include; add the logs from
@@ -532,11 +566,10 @@ Nothing below is marked done without evidence.
 - [ ] Two full dry runs of the runbook with your key, then record the video.
 - [ ] Confirm the first commit is after the official kickoff time, and that Go is
   one of your assigned stacks.
-- [ ] Check CI for the M8C commits (race detector included).
-- [ ] Re-run the live tests once, because the reply checks changed (M8C):
-  `$env:SKILLCOMPILER_LIVE_TEST = "1"; $env:SKILLCOMPILER_LIVE_EXTRA = "1"; go test -count=1 -run Live -v -timeout 15m ./internal/llm`
-  (one extraction call and 18 written answers, about 2 minutes).
-- [ ] Independent revalidation of M8C (Codex).
+- [x] Live tests re-run on df7c07e after M8C: written 18/18, extraction passed (owner, 7 Dec).
+- [x] Independent revalidation of M8C (Codex, 7 Dec): 81.65/100; residuals corrected in M8D.
+- [ ] Check CI for the M8D commits (race detector included).
+- [ ] Targeted independent verification of the M8D corrections.
 
 ## Known limitations
 - Written assessments exist for nine sets only, need a live model, and are one
@@ -569,6 +602,16 @@ Nothing below is marked done without evidence.
   it is not tracked. When only its lower levels are required, the deadline
   projection counts those as mandatory, but the step is still completed as one,
   so a dependent waits for the whole step.
+- Completion is blocked only by a learning prerequisite still on the path. A
+  prerequisite check is ordered first but does not block, since it is closed by
+  an assessment, never by marking it done.
+- When mandatory work needs a check at a lower level than a nice-to-have, the
+  higher check is planned only once the lower level is settled, and its time is
+  not counted until then.
+- Goals confirmed by an older build with a required or nice-to-have row at level
+  0 for both aspects stay confirmed and add no work for that row until it is
+  edited; a new confirmation of such a row is refused (G-08). Start the
+  demonstration from a fresh database.
 - Not corrected in M8C (audit findings): a past result's standing is cut off by
   time, so a record from the same second can be included (G-07); creating an
   opportunity twice makes two goals and two model calls (L-04); attempts on
@@ -600,8 +643,10 @@ Nothing below is marked done without evidence.
 
 ## Before the repository becomes public
 - Done in M8A: history and file scan; starter-kit requirements re-read.
-- Done: M8B release audit; independent Codex audit; M8C corrections.
-- Remaining: owner review of the sanitized logs; independent revalidation of
-  M8C; explicit approval.
+- Done: M8B release audit; independent Codex audit; M8C corrections; Codex
+  revalidation of M8C; M8D corrections (the warning-log redaction it asked for
+  before publication included).
+- Remaining: owner review of the sanitized logs (they must now cover M8D);
+  targeted verification of M8D; explicit approval.
 - After publication, GitHub Actions run logs become visible too: look at one run
   before changing visibility.

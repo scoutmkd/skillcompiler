@@ -176,8 +176,13 @@ against the same evidence rules; one that is claimed or completed but not
 assessed is accepted as a labelled planning assumption, never as support. A
 prerequisite whose evidence is conflicting, awaiting a re-check or inconclusive is
 never treated as satisfied: a check for it is added, mandatory when the dependent
-is, and the dependent waits for it (D28). Prerequisite levels are fixed minimums
-from the overlay, whatever the dependent's target. A route choice is forgotten as
+is, and ordered before the dependent (D28). It does not block marking the
+dependent complete: only a learning prerequisite still on the path does (see
+below). Prerequisite levels are fixed minimums from the overlay, whatever the
+dependent's target. A check that mandatory work needs keeps that work's level: a
+nice-to-have request for a higher level of the same check is planned once the
+mandatory level is settled, so an assessment used up at the higher level never
+makes the mandatory check impossible (D37). A route choice is forgotten as
 soon as its alternative stops being a required or desirable member of the group. Order: checks first (they can change the
 path), then topological order with required before nice-to-have, concept before
 practice, then name and ID, so input order never matters. Cycles and unknown
@@ -211,8 +216,10 @@ stored in the goal, so evidence and saved paths are untouched). The pure code in
   or spare) are separate rows. A prerequisite shared by steps is counted once
   because the path already holds one step for it; a prerequisite of a mandatory
   step is mandatory (the planner's closure), but only up to the level mandatory
-  work needs: a higher level asked only by desirable work is counted as
-  desirable, and the schedule lists the two parts separately (D36).
+  work needs and from the level it starts at: a higher level asked only by
+  desirable work, or a lower start that only desirable work's evidence gives,
+  is counted as desirable, and the schedule lists the parts separately (D36,
+  D37).
 - **Range.** One policy: lower and upper scale each learning estimate by 75% and
   150% of the baseline (`SKILLCOMPILER_ESTIMATE_RANGE`). Checks are not scaled.
   It is illustrative, not statistical, and does not cover a failed check that
@@ -287,7 +294,10 @@ time. Focus is always visible, including on date fields (D32).
 One live provider: Groq, `openai/gpt-oss-120b`, free tier, plain HTTP. Strict
 JSON schema (all fields required, no extra properties, no numeric limits),
 checked again locally (exact fields, types, one JSON value; D36), then validation
-in code. One deadline per user action, at most one retry. Refusal,
+in code. Errors and log lines describe a bad reply in the client's own words (an
+outcome code, a field name, a byte offset), never with a value from it, since
+the model can echo the user's text (D37). One deadline per user action, at most
+one retry. Refusal,
 truncation, malformed or invalid output rejects the whole result and falls back.
 An opportunity's text is saved before the model is called; a written answer is
 stored with its attempt when the call ends, including when it could not be

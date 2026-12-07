@@ -24,7 +24,8 @@ Ground rules for the recording:
 The whole sequence below was rehearsed in headless Chrome on 6 Dec 2026 from the
 seeded database, and the figures are what the engine produced. It was rehearsed
 again on 7 Dec after the M8C corrections, from a newly seeded database: every
-figure was unchanged, and the two labels described below are now on the pages. Two things could
+figure was unchanged, and the two labels described below are now on the pages.
+It was rehearsed once more after the M8D corrections: unchanged again. Two things could
 not be rehearsed without the owner's key: the live model call itself, and what
 the live model proposes. The rehearsal used keyword matching for that one step
 and then set the requirements to the target table in step 2, as you will do after
